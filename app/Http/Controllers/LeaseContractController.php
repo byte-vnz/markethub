@@ -22,7 +22,8 @@ class LeaseContractController extends Controller
                 $q->where("control_number", "like", "%" . $search . "%")->orWhereHas(
                     "tenant",
                     function ($q) use ($search) {
-                        $q->where("name", "like", "%" . $search . "%");
+                        $q->where("name", "like", "%" . $search . "%")
+                            ->orWhere("reference", "like", "%" . $search . "%");
                     },
                 );
             });
@@ -46,7 +47,7 @@ class LeaseContractController extends Controller
             }
             $tenantId = $selected->tenant_id;
         }
-        $scopedAssignments = StallAssignment::with(["tenant", "agreement.assessment"])
+        $scopedAssignments = StallAssignment::with(["tenant", "stall", "business.businessCategory", "agreement.assessment"])
                 ->where("status", "active")
                 ->whereHas("tenant", function ($query) {
                     $query->where("status", "active");

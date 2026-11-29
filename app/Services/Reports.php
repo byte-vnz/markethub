@@ -240,7 +240,7 @@ class Reports
             $q = DB::table('rental_assessments AS ra')
                 ->join('stall_assignments AS a','a.id','=','ra.stall_assignment_id')
                 ->join('stalls AS s','s.id','=','a.stall_id')
-                ->selectRaw('ra.id AS assessment,ra.period,ra.purpose,a.tenant_id,ra.market_name AS assessed_market,ra.stall_code AS assessed_stall,ra.business_category_name,ra.location_type,ra.floor_area,ra.minimum_rate,ra.maximum_rate,ra.rental_rate_sqm AS applied_rate,ra.daily_rental,ra.billing_days,ra.monthly_rental AS period_rent,ra.daily_cusa,ra.monthly_cusa AS period_cusa,ra.total_monthly_rental_cusa AS period_payable,ra.business_category_rental_rate_id AS rate_schedule,ra.rental_policy_id AS policy,ra.created_at')
+                ->selectRaw('ra.id AS assessment,ra.revision,ra.period,ra.purpose,a.tenant_id,ra.market_name AS assessed_market,ra.stall_code AS assessed_stall,ra.business_category_name,ra.location_type,ra.floor_area,ra.minimum_rate,ra.maximum_rate,ra.rental_rate_sqm AS applied_rate,ra.daily_rental,ra.billing_days,ra.monthly_rental AS period_rent,ra.daily_cusa,ra.monthly_cusa AS period_cusa,ra.total_monthly_rental_cusa AS period_payable,ra.business_category_rental_rate_id AS rate_schedule,ra.rental_policy_id AS policy,ra.created_at')
                 ->selectRaw("CASE WHEN {$fixedDays} THEN ra.period END AS coverage_start, CASE WHEN {$fixedDays} THEN {$end} END AS coverage_end, CASE WHEN {$fixedDays} THEN 'Records only' ELSE 'Chargeable' END AS cusa_treatment")
                 ->selectRaw("COALESCE(ra.market_section_name, {$sectionSnapshot}) AS assessed_section")
                 ->orderByDesc('ra.id');

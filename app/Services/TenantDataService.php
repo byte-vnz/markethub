@@ -6,7 +6,6 @@ use App\Models\{Tenant, TenantHelper, StallAssignment, User};
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{DB, Validator};
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TenantDataService
@@ -39,7 +38,6 @@ class TenantDataService
                     throw ValidationException::withMessages(['registration_version'=>'This draft changed in another session. Reload it before continuing.']);
                 }
                 $data['status'] = $action === 'draft' ? 'draft' : 'active';
-                Validator::make($data, ['reference'=>['nullable', Rule::unique('tenants', 'reference')->ignore($id)]])->validate();
             } elseif (($data['status'] ?? null) === 'draft' || $tenant->status === 'draft') {
                 throw ValidationException::withMessages(['status'=>'Use the registration form to continue this draft.']);
             }
@@ -50,6 +48,7 @@ class TenantDataService
             $helpers = $data['helpers'] ?? [];
             $assignmentId = $data['helper_assignment_id'] ?? null;
             $data = Arr::except($data, ['helpers','helper_assignment_id','profile_form','registration_action','submission_key','registration_version','businesses','pending_assignments']);
+            unset($data['reference']);
             if (!empty($data['last_name']) && !empty($data['first_name'])) {
                 $initial = trim($data['middle_initial'] ?? '');
                 if ($initial === '' && !empty($data['middle_name'])) {
@@ -66,11 +65,6 @@ class TenantDataService
                 if (empty($data['name'])) {
                     unset($data['name']);
                 }
-            }
-            if (!$tenant->exists && empty($data['reference'])) {
-                $data['reference'] = 'T-'.Str::uuid();
-            } elseif ($tenant->exists && empty($data['reference'])) {
-                unset($data['reference']);
             }
             if (empty($data['government_id_number'])) {
                 unset($data['government_id_number']);
@@ -189,17 +183,20 @@ class TenantDataService
         })->exists();
     }
 
-    public function contractData(Tenant $tenant, StallAssignment $assignment)
+    public function contractData(Tenant $tenant, ?StallAssignment $assignment = null)
     {
-        if ((int)$assignment->tenant_id !== (int)$tenant->id) {
+        if ($assignment && (int)$assignment->tenant_id !== (int)$tenant->id) {
             throw ValidationException::withMessages(['tenant'=>'The assignment does not belong to this tenant.']);
         }
-        $helpers = $tenant->helpers()->where('stall_assignment_id',$assignment->id)->where('status','authorized')->orderBy('slot')->limit(2)->pluck('full_name')->values();
+        $helpers = $assignment
+            ? $tenant->helpers()->where('stall_assignment_id',$assignment->id)->where('status','authorized')->orderBy('slot')->limit(2)->pluck('full_name')->values()
+            : collect();
         $issued = implode(' / ',array_filter([$tenant->government_id_date_issued,$tenant->government_id_place_issued]));
         if ((!$tenant->government_id_date_issued || !$tenant->government_id_place_issued) && $tenant->government_id_issuance_exception_reason) {
             $issued .= ($issued ? ' / ' : '').'Not specified on ID: '.$tenant->government_id_issuance_exception_reason;
         }
         return [
+            'tenant_reference'=>$tenant->reference,
             'lessee_full_name'=>$tenant->name,
             'civil_status'=>$tenant->civil_status ? ucfirst(strtolower($tenant->civil_status)) : null,
             'gender'=>$tenant->gender,

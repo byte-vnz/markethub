@@ -261,15 +261,13 @@ class WorkflowTest extends TestCase
     public function test_stall_and_tenant_http_crud_and_scope_validation()
     {
         $this->post("/manage/tenants", [
-            "reference" => "NEW",
             "name" => "New tenant",
             "status" => "active",
         ])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
-        $this->assertDatabaseHas("tenants", ["reference" => "NEW"]);
+        $this->assertMatchesRegularExpression('/^SPPM\d{4}-\d{2}-\d{2}-\d{4}$/',Tenant::where('name','New tenant')->firstOrFail()->reference);
         $this->put("/manage/tenants/" . $this->tenant->id, [
-            "reference" => "T1",
             "name" => "Updated name",
             "status" => "active",
         ])

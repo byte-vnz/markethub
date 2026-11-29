@@ -4,11 +4,11 @@
 
 # Complete User Manual
 
-**Operational reference v1.6 — prepared for LGU review**
+**Operational reference v1.9 — prepared for LGU review**
 
-**Preparation date:** 26 November 2026
+**Preparation date:** 27 November 2026
 
-**Application:** MarketHub, Laravel 8.83.29, working source snapshot of 26 November 2026
+**Application:** MarketHub, Laravel 8.83.29, working source snapshot of 27 November 2026
 
 **Source revision:** recorded in the export build manifest.
 
@@ -18,6 +18,7 @@ Screenshots show the actual application using synthetic records in an isolated d
 
 | Revision | Date | Description | Approval status |
 | --- | --- | --- | --- |
+| 1.9 | 2026-11-27 | Unissued v04 lease working copies with advisory missing-information review | LGU review pending |
 | 1.5 | 2026-11-26 | Optional assignment information and automatic agreement references | LGU review pending |
 | 1.4 | 2026-11-26 | Optional fixed-day assignments and separate billing periods | LGU review pending |
 | 1.3 | 2026-11-20 | Keyboard navigation, form recovery, scrollable tables and contract confirmations | LGU review pending |
@@ -410,6 +411,8 @@ Figure 63. Map showing current and assessed sections and the applicable rental p
 
 Open **Management → Tenant Management → Register tenant**. Use the seven sections in order. You can save a verified tenant without a stall selection.
 
+The **Tenant reference** field is read-only. A new record shows **Automatically generated upon saving**. After saving, its reference has the form `SPPMYYYY-MM-DD-####` using the Manila calendar date and a four-digit daily sequence. Existing references remain as recorded and cannot be edited. The tenant list, profile, reports and search show the saved value.
+
 1. **Personal:** enter verified last and first names, middle name/initial where supplied, civil status, gender, citizenship, residential address and contact information.
 2. **Identification:** enter previous and present account numbers as text, preserving leading zeroes. Record verified government-ID information and issuance details or a documented exception where supported.
 3. **Businesses.** Add one or more businesses under the same tenant. Select an active business category for a business that will use a stall. Enter trade information, permitted goods or services, permit reference and registration reference when available. Staff can confirm an otherwise eligible assignment with these reference fields and the permitted goods or services blank.
@@ -418,9 +421,13 @@ Open **Management → Tenant Management → Register tenant**. Use the seven sec
 6. **Helpers:** enter up to two helpers for each pending assignment.
 7. **Review:** select **Save draft** if more evidence or assignment authority is needed. Select **Confirm registration** after review if authorized. This saves the tenant and any submitted assignments together. Contracts are prepared separately.
 
-**Expected response:** **“Registration draft saved.”** or **“Tenant saved.”** A blank tenant reference is generated on creation. Structured names display as `LAST NAME, FIRST NAME, M.I.`. **Validation:** drafts keep pending selections without reserving a stall. Confirmation rechecks ownership, eligibility, authority and calculation. A failed confirmation rolls back the related save. The next officer can use **Resume registration** and recheck eligibility. **Common mistakes:** assuming a preview guarantees availability, or attempting to confirm a draft with pending assignments while signed in as Market Staff.
+**Expected response:** **“Registration draft saved.”** or **“Tenant saved.”** The system assigns the tenant reference on creation. Structured names display as `LAST NAME, FIRST NAME, M.I.`. **Validation:** drafts keep pending selections without reserving a stall. Confirmation rechecks ownership, eligibility, authority and calculation. A failed confirmation rolls back the related save. The next officer can use **Resume registration** and recheck eligibility. **Common mistakes:** assuming a preview guarantees availability, or attempting to confirm a draft with pending assignments while signed in as Market Staff.
 
 After a server validation error, read **Please check the following** and follow an error link to its field when a link appears. Review messages without links in the relevant section or resolve the record or permission issue they describe. Re-enter any protected ID value required for the correction before resubmitting.
+
+![Tenant registration showing the read-only generated reference notice](screenshots/tenants/74-generated-reference.png)
+
+Figure 74. Fictional registration form before saving; the tenant reference is assigned by the server.
 
 ![Tenant list](screenshots/tenants/06-list.png)
 
@@ -444,7 +451,7 @@ Figure 08. Validation feedback from the isolated demonstration.
 
 ### 6.2 Tenant data dictionary
 
-“Optional” below describes saving a tenant profile. Contract generation imposes stricter completeness checks described in Chapter 7. Dates use `YYYY-MM-DD`. Text limits are server limits; long text still requires document layout review.
+“Optional” below describes saving a tenant profile. Formal contract generation imposes stricter completeness checks described in Chapter 7; the separate unissued working copy can use incomplete records. Dates use `YYYY-MM-DD`. Text limits are server limits; long text still requires document layout review.
 
 | Field / group | Required to save | Format and validation / treatment |
 | --- | --- | --- |
@@ -599,11 +606,11 @@ Figure 14. Template registry; the training screen does not grant legal or policy
 ### 7.3 Create and calculate a lease draft
 
 1. Open **Management → Lease Contracts** and select the create-draft action. You can also select **Prepare lease contract** from the active tenant’s **Lease Contracts** tab to show only assignments for that tenant.
-2. Select an active monthly assessed assignment and the approved v04 template version. The assessment must contain 1–180 characters of verified permitted goods or services. If the saved assessment lacks this information or the business details have changed, record the verified current details and use an eligible monthly renewal before creating the draft. A legacy assignment also needs an eligible monthly renewal. Fixed-day assignments need a separately approved compatible contract workflow.
+2. Select an active monthly assessed assignment and the approved v04 template version. The assessment must contain 1–180 characters of verified permitted goods or services. If business name, trade, goods or category changed before the first contract, correct the business record, then choose **Review and Update Assignment Details**. Compare old/current fields and approved rental amounts, enter a reason, and confirm. The earlier assessment remains in history. A legacy assignment needs an eligible monthly renewal. Fixed-day assignments need a separately approved compatible contract workflow.
 3. Enter effectivity, expiration and execution dates. Contract dates must fall within the assignment.
 4. Select **Save draft**. Review the permitted goods, location, area, applied rate, billing days, base rent, CUSA and initial advance/deposit breakdown. The effectivity month is the contract’s reference billing period.
 
-**Expected response:** the draft uses the agreement’s frozen business and rental basis. **Validation:** expiration must follow effectivity and overlapping in-force lease records are rejected. Relevant changes to business details require an authorized renewal before drafting a new contract. **Common mistake:** using the draft to change assessed trade details, rent, CUSA or billing days.
+**Expected response:** the draft uses the agreement’s current reviewed, frozen business and rental basis. **Validation:** expiration must follow effectivity and overlapping in-force lease records are rejected. A pending draft must be voided before initial correction; approved, issued or signed contracts, saved bills and rental overrides preserve their historical basis and require the appropriate authorized correction, amendment or renewal. Permit and registration reference updates alone are administrative; the reassessment action is not offered and no issued contract changes. If stall area or location changes during review, reload the rental comparison. **Common mistake:** using the draft to change assessed trade details, rent, CUSA or billing days.
 
 ![Lease contract registry](screenshots/contracts/10-registry.png)
 
@@ -612,6 +619,8 @@ Figure 10. Lease Contracts registry with search and status controls.
 ![Contract draft form](screenshots/contracts/11-draft-form.png)
 
 Figure 11. Lease draft form for an active assessed assignment, approved template and lease dates.
+
+![Figure 75. Fictional first-lease correction review.](screenshots/contracts/75-initial-assignment-correction.png)
 
 ![Assessed lease draft breakdown](screenshots/contracts/12-draft.png)
 
@@ -631,6 +640,28 @@ Figure 12. Saved lease draft showing the assessed basis and calculation for revi
 ![Generated contract status](screenshots/contracts/13-ready.png)
 
 Figure 13. Generated-document `ready` stage, preserved download controls and review gate; not proof of authorized issuance or Word layout acceptance.
+
+### 7.4a Generate an unissued working copy with incomplete information
+
+Use **Management → Lease Contracts → Unissued working copy** when an authorized officer needs a DOCX for review before the formal contract details are complete. This is a temporary document, not a saved lease contract, approval, signature or issuance. Access requires contract generation and download permissions. Printable PDF also requires print permission and a configured working converter.
+
+1. Select the tenant. If the tenant has one or more stalls, select the **intended assignment**; the application never chooses one implicitly. If no assignment is selected, stall, business and rent fields remain blank.
+2. Supply commencement, expiration and execution dates only if known. When both term dates are supplied, expiration must follow commencement.
+3. Select **Review available information**. The expandable **Incomplete Contract Information** notice lists missing items in plain language. Collapse it if needed. Missing information does not disable generation; the optional link opens the tenant profile for later correction.
+4. Select **Generate and download DOCX**. Open the file in a compatible document application to preview and print. If **Preview printable PDF** appears, it can open a converted copy in a new tab; if conversion fails, use the DOCX. The status message reports success or a technical error and restores the buttons.
+5. After authorized record corrections, repeat the selection and download. The new copy reads the current recorded tenant and business information. Earlier formal contracts, frozen assessments, posted bills and payments are unchanged.
+
+**Expected response:** the DOCX uses the checksum-verified private v04 source. Missing values render blank, including unsupported civil-status checkboxes; recorded zero is preserved as zero. A selected monthly assignment supplies its saved initial rental assessment only when no approved manual override may apply to the term. If an override overlaps or dates are too incomplete to rule it out, rent fields remain blank with a warning instead of showing an obsolete amount. A fixed-day assignment cannot be represented as monthly rent in this v04 document, so monthly fields also remain blank with a warning. The working copy is logged and its temporary private files are removed after the download; abandoned copies older than a day are pruned. It is never added to the Lease Contract Registry.
+
+**Blocking technical checks:** access control, CSRF, a valid tenant and owned assignment, dates in the accepted format and order when supplied, a matching v04 source checksum, safe template data and file generation. These are separate from advisory data completeness. Formal draft, original generation, review and issuance still require their existing approved rate, template, business and legal conditions.
+
+![Fictional unissued working-copy selection screen](screenshots/contracts/76-unissued-working-copy.png)
+
+Figure 76. Fictional tenant selected with optional assignment and dates left blank.
+
+![Fictional incomplete-information notice and enabled DOCX action](screenshots/contracts/77-unissued-working-copy-warning.png)
+
+Figure 77. One expandable advisory notice lists missing information while the DOCX action remains enabled.
 
 ### 7.5 Controlled issuance and closure
 
@@ -901,7 +932,7 @@ Figure 22. Tenant Statement of Account for the assessed November bill and partia
 | Rental Rate History | Market, classification, amount, effective dates, approval reference/status. | rates.view | M, D by effective-from; no tenant/stall filter. |
 | Audit Trail Report | Time, actor, action, entity type/ID and reason. | audit.view | D by created timestamp. |
 | Business Category Report | Categories, associated businesses and active stall counts, Inner/Outer rates, revision status, dates and references. | rates.view | BC, D by rate effective-from date. |
-| Rental Assessment Report | Frozen category, location, area, applied rate, period and calculated amounts. Fixed-day rows include coverage and CUSA treatment. | reports.financial | M, S, St, T, BC, L, D by creation time, recorded by date, and saved computation mode with override viewing permission. |
+| Rental Assessment Report | Frozen category, location, area, applied rate, revision, period and calculated amounts. Earlier initial revisions remain visible. Fixed-day rows include coverage and CUSA treatment. | reports.financial | M, S, St, T, BC, L, D by creation time, recorded by date, and saved computation mode with override viewing permission. |
 | Rental Override Report | Request terms, approval and exception authority, proposed and applicable daily rent, and status at the selected applicability date. | rentals.override.report | M, S, St, T, BC, applicability date, computation mode and request status. Section refers to the frozen assessment. |
 | Lease Contract Registry | Control number, assessed category/location where present, lease dates/status, rental figures and document milestones. | contracts.view | M, S, St, T, BC, L, D by lease effectivity date. |
 
@@ -1113,7 +1144,7 @@ Figure L09. Actual Outer Vegetables assessment preview for the fictional exercis
 
 1. Select Elena’s TRAIN-A-001 assessed assignment and the eligible template.
 2. Enter synthetic **2026-11-01 to 2027-01-31** lease dates and the applicable execution date.
-3. Review the frozen goods and November total **8,364.00**, along with the advance/deposit breakdown. Use the authorized assignment renewal workflow if the underlying business or rental terms need a new basis.
+3. Review the frozen goods and November total **8,364.00**, along with the advance/deposit breakdown. Before the first contract, use **Review and Update Assignment Details** for a verified change when no billing or contract obligations exist. Use the authorized amendment or renewal workflow when history requires it.
 
 **Input:** assessed assignment, lease dates and approved template. **Expected:** saved contract draft and breakdown. **Validation:** missing template, overlapping contract period or invalid dates block saving. **Common mistake:** expecting a draft to post rent or collect an advance. **Next:** permitted generation and genuine review.
 

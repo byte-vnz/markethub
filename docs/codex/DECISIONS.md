@@ -75,3 +75,18 @@ An orphan-business reassociation requires its target tenant identifier because i
 ## v04 lease source integration — 2026-11-26
 
 Use separate checksum-pinned v02 and v04 paragraph maps. New contract drafts require a v04 template; existing v02 generated originals and legacy rendering remain. Preserve the v04 source text and structure. Render Outer as the recorded application classification without treating it as Corner. Keep the approval and issuance gates until authorized staff resolve the invalid source sample date, Inner/Corner terminology and CUSA/weekly collection language.
+
+## Tenant reference sequence — 2026-11-26
+
+Allocate tenant references through the Manila-date sequence table under a date-row lock. Keep the tenant unique index and immutable saved references. Never allocate by tenant count. Preserve sequence rows across code rollback, and do not renumber existing tenant, assignment, payment or contract records.
+
+## Initial lease correction — 2026-11-26
+
+Treat business name, trade, goods and category as material to the first lease. Normalize NULL/blank/spacing before comparing. Permit and registration reference edits are administrative and leave contract history untouched. For a reviewed pre-obligation correction, append an immutable assessment revision and encrypted before/after record, then atomically rebind the current agreement with an audit reason. Retain older assessment and voided draft versions. Reject correction when approved/issued/signed contract, active draft, bill, billing assessment or rental override history would be affected. Keep live migration operator-controlled.
+
+27 November clarification: only material differences open the correction action or permit an assessment revision. For confirmation, lock the market before reloading and locking its stall, following the occupied-stall edit order; recalculate and recheck the preview fingerprint from current stall values. Reference-only changes stay on the business record without repricing.
+
+## Unissued lease working copy — 2026-11-27
+
+Use an ephemeral, explicitly labeled working copy for incomplete early lease information. Never turn missing monetary data into zero or select a stall implicitly. Keep persisted formal leases strict and preserve their frozen assessment, original file, approval and issuance gates. The working copy uses the checksum-pinned private v04 source and audited temporary output only; it has no migration. PDF is optional where a reviewed converter is configured.
+If an approved manual override may apply to the selected term, leave the v04 rental amounts blank with an advisory instead of printing the initial assessment as current. Prune abandoned private output after one day through the scheduler and on later generation.

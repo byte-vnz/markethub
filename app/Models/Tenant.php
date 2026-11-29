@@ -6,6 +6,19 @@ class Tenant extends Model
     protected $guarded = ["id"];
     protected $hidden = ['government_id_number', 'registration_draft'];
     protected $casts = ['government_id_number' => 'encrypted', 'registration_draft' => 'encrypted:array'];
+    protected static function booted()
+    {
+        static::creating(function ($tenant) {
+            if (!app()->environment('testing') || trim((string) $tenant->reference) === '') {
+                $tenant->reference = app(\App\Services\TenantReferenceService::class)->allocate();
+            }
+        });
+        static::updating(function ($tenant) {
+            if ($tenant->isDirty('reference')) {
+                throw new \LogicException('Tenant references cannot be changed after creation.');
+            }
+        });
+    }
     public function helpers()
     {
         return $this->hasMany(TenantHelper::class);

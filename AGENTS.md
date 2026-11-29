@@ -1,5 +1,7 @@
 # MarketHub development
 Active lease source: private v04, mapped in docs/V04_CONTRACT_UPGRADE.md. Keep v02 and issued originals for history; register and obtain authorized visual approval of a v04 working copy before use. Outer/Corner terminology and the source's invalid sample end date require office review. Never edit the source DOCX.
+The separate unissued working-copy route uses current encoded information with advisory blanks and private temporary v04 output. It does not create or relax a formal lease; preserve the strict approval and issuance flow. See docs/SEAMLESS_LEASE_WORKING_COPY.md.
+Tenant references: new records use the Manila-date `SPPMYYYY-MM-DD-####` sequence via TenantReferenceService. Preserve existing references and `tenant_reference_sequences` high-water marks. The forward migration and MySQL concurrency rehearsal are operator gates; see docs/operations/TENANT_REFERENCE_SEQUENCE.md.
 Read docs/codex/PROJECT_MEMORY.md, CURRENT_STATE.md, DECISIONS.md and HANDOFF.md before coding. Inspect actual source. Follow docs/MASTER_SPEC.md and preserve completed functionality and user data.
 
 PHP 7.4 syntax; Laravel 8.83; locally compiled Tailwind 3. Use Form Requests, policies, transactions, foreign keys, DECIMAL and exact money arithmetic. Preserve posted financial records; append corrections with reasons. Scheduler never auto-posts bills without configured LGU policy.
@@ -13,6 +15,8 @@ Apache routing (2026-11-17): live httpd.conf includes docs/operations/apache-mar
 Navigation is centralized in config/navigation.php and App/Support/Navigation.php; render via components/sidebar.blade.php. Use permissions and route parameters, hide empty groups, and keep active-route coverage when extending it. See docs/architecture/NAVIGATION.md.
 
 Tenant/lease rules: read docs/CONTRACT_IMPLEMENTATION_REPORT.md and field/template mappings. Preserve source XLSX/DOCX, issued encrypted snapshots, private documents and legal wording. Helpers belong to assignments (maximum two); never import real inventory into tests. No issuance without approved template, explicit policy references and authorized visual review. Weekly billing changes are a separate approval.
+
+Initial lease corrections: read docs/INITIAL_LEASE_CORRECTION.md. Before the first lease, reviewed business/category changes create a new immutable assessment revision only when no dependent billing, override or active/approved contract history exists. Preserve old assessments, voided drafts, issued documents and financial records; never silently reprice them. The additive migration and live rollout remain operator-controlled.
 
 Documentation maintenance: whenever a feature, workflow, navigation item, permission or UI changes, update affected docs/user-manual text, screenshots, workflow diagrams and COVERAGE_MATRIX.md, rebuild PDF/DOCX exports per BUILD.md and verify authenticated Help routes. Use only fictional/sanitized screenshots. Never claim Word visual fidelity or official approval without actual review.
 

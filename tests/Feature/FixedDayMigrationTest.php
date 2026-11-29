@@ -118,7 +118,8 @@ class FixedDayMigrationTest extends TestCase
 
     private function upgrade(): void
     {
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->artisan('migrate', ['--realpath'=>true,
+            '--path'=>database_path('migrations/'.self::MIGRATION.'.php')])->assertExitCode(0);
         $this->assertTrue(Schema::hasColumns('rental_bills', ['coverage_start', 'coverage_end']), 'Bills need both coverage dates.');
     }
 

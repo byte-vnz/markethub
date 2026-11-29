@@ -11,7 +11,7 @@
 </div>
 <section class="panel" aria-label="Tenant list">
     <form class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5" method="get">
-        <div class="sm:col-span-2"><label for="q">Tenant, business, stall, account or contact</label><input type="search" id="q" name="q" value="{{ request('q') }}" maxlength="100"></div>
+        <div class="sm:col-span-2"><label for="q">Tenant reference, name, business, stall, account or contact</label><input type="search" id="q" name="q" value="{{ request('q') }}" maxlength="100"></div>
         <div><label for="status">Tenant status</label><select id="status" name="status"><option value="">All statuses</option>@foreach($tenantStatuses as $status)<option value="{{ $status }}" @if(request('status')===$status)selected @endif>{{ ucfirst($status) }}</option>@endforeach</select></div>
         <div><label for="stall">Stall code</label><input id="stall" name="stall" value="{{ request('stall') }}" maxlength="40"></div>
         @foreach(['business_category_id'=>['Business category',$businessCategories],'category_id'=>['Physical stall category',$categories],'market_id'=>['Market',$markets]] as $field=>[$label,$options])

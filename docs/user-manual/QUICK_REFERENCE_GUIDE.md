@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.5 | Updated 26 November 2026 | Prepared for LGU review
+Version 1.9 | Updated 27 November 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -46,11 +46,13 @@ Role grants do not override record-state checks, approval requirements or LGU au
 
 1. Search **Management → Tenant Management** by name, business, stall or account number before creating a record.
 2. In **Register tenant**, complete **Personal**, **Identification**, **Businesses**, **Stall selections**, **Rental preview**, **Helpers** and **Review**. Preserve leading zeroes in account numbers and use verified identity/ID details.
-3. Add the business and active category under the tenant. Enter verified permitted goods or services, permit details and registration details if available. The tenant reference is generated if left blank.
+3. Add the business and active category under the tenant. Enter verified permitted goods or services, permit details and registration details if available. The tenant reference is read-only and generated on saving as `SPPMYYYY-MM-DD-####` using the Manila date.
 4. Select each eligible stall and linked business. Enter the assignment dates. Leave the agreement reference blank to use a generated internal reference. Additional occupancy still needs a reason and policy approval for the total count in every involved market. The authorization reference is optional.
 5. Review the preview. Inner uses the approved category minimum and Outer the maximum. The server multiplies the daily rate by verified area. If fixed-day entry is available, choose 1 to 366 days and check the period base rent and recorded CUSA. Seven days is the installation default unless MIS configures a different value. An ordinary fixed-day assignment needs an approved category rate. Concurrent occupancy still requires the usual policy approval.
 6. Add up to two helpers per assignment. **Save draft** keeps pending selections without reserving a stall. An authorized officer selects **Confirm registration** after the eligibility checks. For an existing tenant, **Stall Assignments → Assign a tenant** also uses the approved assessment basis.
 7. Review the saved assignment, **Rental Information** and authorized helper records. Check occupied status on the map.
+
+Before the first monthly lease draft, changed business name, trade, goods or category needs **Review and Update Assignment Details**. Compare old/current fields and rent, give a reason and confirm. Reload the comparison if stall details change. Reference-only edits do not trigger reassessment. A saved bill, override or contract may require an authorized correction or renewal instead. Existing assessments and issued documents remain in history.
 
 ## Manage sections and rental overrides
 
@@ -60,6 +62,8 @@ Role grants do not override record-state checks, approval requirements or LGU au
 - Review applicable rent in the profile or map. Use **Rental Override Report** for the proposal, policy, status and applicable amount by date. **Return to automatic** applies from an eligible future month.
 
 ## Generate and retain a lease contract
+
+For an early document with missing tenant, stall, rent or date information, use **Management → Lease Contracts → Unissued working copy**. Choose the tenant and intended assignment (if known), review the consolidated advisory list, then download DOCX for preview or printing. Missing values remain blank; rent also stays blank if an approved manual override may apply. A PDF preview appears only with authorized print access and a configured converter. This file is temporary and unissued; it does not create a saved contract or relax formal approval and issuance checks.
 
 1. In **Management → Lease Contracts**, create a draft using an active assessed assignment, the approved v04 template and valid lease dates. An authorized template manager must register and visually review the private v04 working copy first. A legacy assignment requires an authorized renewal before a new assessed contract.
 2. Review the frozen business and rental basis of the monthly assignment. A lease draft needs 1–180 characters of verified goods or services in the assessment. If these are missing, complete the business details and use an eligible renewal. Fixed-day assignments need a separately approved compatible contract workflow.

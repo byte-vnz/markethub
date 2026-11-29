@@ -19,7 +19,7 @@ class RentalCalculationService
         "equivalent_rate_per_sqm", "contract_rate_consistent",
     ];
 
-    public function resolve(Business $business, Stall $stall, $date, $period, array $terms = []): array
+    public function resolve(Business $business, Stall $stall, $date, $period, array $terms = [], ?bool $fixedDays = null): array
     {
         Validator::make(["effective_from" => $date], ["effective_from" => "required|date_format:Y-m-d"])->validate();
         $this->check($business->status === "active" && optional($business->tenant)->status === "active",
@@ -46,7 +46,7 @@ class RentalCalculationService
             "category_rate",
             "Choose a category with exactly one approved rate effective on the agreement start.",
         );
-        $fixed = (bool) config('billing.fixed_day_enabled', false);
+        $fixed = $fixedDays === null ? (bool) config('billing.fixed_day_enabled', false) : $fixedDays;
         // Only AssignmentService supplies this already-validated concurrency authority.
         $policy = $fixed ? ($terms['concurrency_policy'] ?? null) : $this->marketPolicy($market->id, $date);
         if ($fixed) {
@@ -247,6 +247,25 @@ class RentalCalculationService
         ];
     }
 
+    public function reviseInitial(User $actor, StallAssignment $assignment, RentalAssessment $prior, array $resolved, array $businessSnapshot): RentalAssessment
+    {
+        $this->check(DB::transactionLevel() > 0 && $actor->active && $actor->can('assignments.manage'),
+            'assessment', 'An authorized assignment correction transaction is required.');
+        $revision = (int) RentalAssessment::where('stall_assignment_id',$assignment->id)
+            ->where('period',$prior->period)->where('purpose','initial')->max('revision') + 1;
+        $replacement = $prior->replicate();
+        $replacement->fill(Arr::only($resolved, self::ASSESSMENT_COLUMNS));
+        $replacement->basis = Arr::except($resolved, self::ASSESSMENT_COLUMNS);
+        $snapshot = is_array($prior->snapshot) ? $prior->snapshot : [];
+        $snapshot['business'] = $businessSnapshot;
+        $snapshot['tenant'] = $snapshot['tenant'] ?? app(TenantDataService::class)->contractData($assignment->tenant, $assignment);
+        $replacement->snapshot = $snapshot;
+        $replacement->revision = $revision;
+        $replacement->created_by = $actor->id;
+        $replacement->save();
+        return $replacement;
+    }
+
     public function assess(User $actor, StallAssignment $assignment, $period, $purpose = "initial", array $terms = []): RentalAssessment
     {
         $fixed = $purpose === 'initial' ? (bool) config('billing.fixed_day_enabled', false)
@@ -267,8 +286,11 @@ class RentalCalculationService
                 ? Stall::whereKey($assignment->stall_id)->lockForUpdate()->firstOrFail()
                 : null;
             $assignment = StallAssignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+            $agreement = $assignment->agreement()->lockForUpdate()->first();
+            $revision = $purpose === 'initial' ? 0 : (int) optional(optional($agreement)->assessment)->revision;
             $existing = RentalAssessment::where("stall_assignment_id", $assignment->id)
-                ->where("period", $period)->where("purpose", $purpose)->lockForUpdate()->first();
+                ->where("period", $period)->where("purpose", $purpose)
+                ->where('revision',$revision)->lockForUpdate()->first();
             if ($existing) {
                 return $existing;
             }
@@ -276,7 +298,6 @@ class RentalCalculationService
             $first = $fixed ? $period : $period . "-01";
             $last = $fixed && $purpose !== 'initial' ? $this->fixedPeriod($assignment, $period)['end']
                 : Carbon::parse($first)->endOfMonth()->toDateString();
-            $agreement = $assignment->agreement()->lockForUpdate()->first();
             if ($purpose === "initial") {
                 $this->check(!$agreement && $assignment->status === "active" && ($fixed ? $assignment->start_date : substr($assignment->start_date, 0, 7)) === $period,
                     "assessment", "An initial assessment requires a new active assignment in its commencement month.");
@@ -309,7 +330,8 @@ class RentalCalculationService
                 }
                 $resolved = $this->forAssignment($assignment, $period);
                 $peer = RentalAssessment::where('stall_assignment_id', $assignment->id)->where('period', $period)
-                    ->where('purpose', $purpose === 'billing' ? 'contract' : 'billing')->lockForUpdate()->first();
+                    ->where('purpose', $purpose === 'billing' ? 'contract' : 'billing')
+                    ->where('revision',$revision)->lockForUpdate()->first();
                 if ($peer) {
                     $this->check($this->financialBasis($peer->only(self::ASSESSMENT_COLUMNS) + $peer->basis) === $this->financialBasis($resolved),
                         'assessment', 'A saved assessment for this month has a different financial basis. Review the existing obligations.');
@@ -322,7 +344,7 @@ class RentalCalculationService
             }
             $assessment = RentalAssessment::create($values + [
                 "stall_assignment_id" => $assignment->id, "period" => $period, "purpose" => $purpose,
-                "created_by" => $actor->id,
+                "created_by" => $actor->id, 'revision'=>$revision,
             ]);
             if ($assessment->rental_override_id) {
                 Audit::record($actor, 'assessment.override_applied', $assessment, [], $assessment->getAttributes());

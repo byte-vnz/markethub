@@ -43,3 +43,12 @@ C:\xampp\php\php.exe vendor\phpunit\phpunit\phpunit -c phpunit.mysql.xml
 
 ## Scheduled drafts
 `billing:draft YYYY-MM --due=YYYY-MM-DD --actor=USER_ID` creates drafts only. Actor must be active with billing.generate; historical months additionally require financial.backdate. No automatic posting exists. Optional scheduler configuration: BILLING_SCHEDULED_DRAFTS=true, BILLING_ACTOR_ID and approved BILLING_DUE_DAY (1–28). Otherwise it remains disabled. In Windows Task Scheduler run `C:\xampp\php\php.exe C:\xampp\htdocs\market-stall\artisan schedule:run` every minute, with the project as working directory. Review skipped partial-month agreements and command failures.
+
+## Unissued lease working-copy cleanup
+
+Before enabling the unissued working-copy page for staff, configure one of these **required** private-file cleanup paths and verify a successful run:
+
+- If Laravel `schedule:run` already runs every minute, its 02:20 Asia/Manila entry invokes `contracts:prune-working-copies` daily.
+- Otherwise create a daily Windows Task Scheduler action: `C:\xampp\php\php.exe C:\xampp\htdocs\market-stall\artisan contracts:prune-working-copies`, with `C:\xampp\htdocs\market-stall` as the working directory and a service account permitted to remove files under `storage/app/private/contract-working-copies`.
+
+The command removes abandoned working-copy directories older than one day; ordinary downloads also clean up after streaming, and the next generation sweeps stale output. Check the task's exit status and application log. Do not expose the private storage path through Apache. No schema command or tenant-data rewrite is required for this feature. See `docs/SEAMLESS_LEASE_WORKING_COPY.md` for access, audit and acceptance limits.

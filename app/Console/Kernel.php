@@ -6,6 +6,8 @@ class Kernel extends ConsoleKernel
 {
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('contracts:prune-working-copies')
+            ->dailyAt('02:20')->timezone('Asia/Manila')->withoutOverlapping();
         if (
             config("billing.scheduled_drafts") &&
             config("billing.actor") &&

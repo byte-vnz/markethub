@@ -130,4 +130,8 @@ return [
     "stalls--71-optional-agreement-reference" => base_path("docs/user-manual/screenshots/stalls/71-optional-agreement-reference.png"),
     "tenants--72-optional-business-details" => base_path("docs/user-manual/screenshots/tenants/72-optional-business-details.png"),
     "contracts--73-optional-renewal-reference" => base_path("docs/user-manual/screenshots/contracts/73-optional-renewal-reference.png"),
+    "tenants--74-generated-reference" => base_path("docs/user-manual/screenshots/tenants/74-generated-reference.png"),
+    "contracts--75-initial-assignment-correction" => base_path("docs/user-manual/screenshots/contracts/75-initial-assignment-correction.png"),
+    "contracts--76-unissued-working-copy" => base_path("docs/user-manual/screenshots/contracts/76-unissued-working-copy.png"),
+    "contracts--77-unissued-working-copy-warning" => base_path("docs/user-manual/screenshots/contracts/77-unissued-working-copy-warning.png"),
 ];

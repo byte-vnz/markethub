@@ -151,7 +151,7 @@ class LeaseContractWorkflowTest extends TestCase
             app(LeaseContractService::class)->create($this->admin,$this->input());
             $this->fail('An assignment without verified goods cannot create a legal contract.');
         } catch (ValidationException $exception) {
-            $this->assertSame('Verify permitted goods of 1 to 180 characters and renew the assignment before creating a contract.',
+            $this->assertSame('Verified permitted goods or services must contain 1 to 180 characters. Review and Update Assignment Details before the first lease draft; an existing contract requires authorized amendment or renewal.',
                 $exception->errors()['contract'][0]);
         }
         $this->assertSame(0,LeaseContract::count());
@@ -378,7 +378,499 @@ class LeaseContractWorkflowTest extends TestCase
             ->assertSessionHasErrors("rental_rate_sqm");
         $this->assignment->business->update(["permitted_goods" => "Changed goods"]);
         $this->post("/contracts", $this->input())->assertSessionHasErrors("contract");
+        $this->assertStringContainsString('Synthetic permitted goods', session('errors')->first('contract'));
+        $this->assertStringContainsString('Changed goods', session('errors')->first('contract'));
+        $this->assertStringContainsString('Review and Update Assignment Details', session('errors')->first('contract'));
         $this->assertDatabaseCount("lease_contracts", 0);
+    }
+
+    public function test_first_lease_can_follow_a_reviewed_assignment_correction_without_rewriting_initial_assessment()
+    {
+        $initial = $this->assignment->agreement->assessment;
+        $this->assignment->business->update(['permitted_goods'=>'Corrected fictional goods']);
+        $review = app(\App\Services\InitialAssignmentCorrectionService::class)
+            ->preview($this->admin, $this->assignment);
+        $this->assertSame('Synthetic permitted goods', $review['changes']['permitted_goods']['original']);
+        $this->assertSame('Corrected fictional goods', $review['changes']['permitted_goods']['current']);
+        $corrected = app(\App\Services\InitialAssignmentCorrectionService::class)
+            ->apply($this->admin, $this->assignment, [
+                'fingerprint'=>$review['fingerprint'], 'confirmed'=>1,
+                'reason'=>'Corrected fictional trade details before first lease',
+            ]);
+        $this->assertNotSame($initial->id, $corrected->id);
+        $this->assertSame('Synthetic permitted goods', $initial->fresh()->snapshot['business']['permitted_goods']);
+        $this->assertSame($corrected->id, $this->assignment->agreement->fresh()->rental_assessment_id);
+        $contract = app(LeaseContractService::class)->create($this->admin, $this->input());
+        $this->assertSame('Corrected fictional goods', $contract->permitted_goods);
+        $this->assertSame(1, \App\Models\AssignmentBasisCorrection::count());
+        try {
+            app(\App\Services\InitialAssignmentCorrectionService::class)->apply($this->admin,$this->assignment,[
+                'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Duplicate fictional confirmation',
+            ]);
+            $this->fail('A repeated correction created another assessment.');
+        } catch (ValidationException $exception) {
+            $this->assertNotEmpty($exception->errors()['assignment']);
+        }
+        $this->assertDatabaseCount('assignment_basis_corrections',1);
+    }
+
+    public function test_blank_and_null_business_values_do_not_trigger_a_false_change()
+    {
+        $this->assignment->business->update(['permit_reference'=>'', 'registration_reference'=>'  ']);
+        $contract = app(LeaseContractService::class)->create($this->admin, $this->input());
+        $this->assertSame(0,$contract->assessment->revision);
+        $this->assertDatabaseCount('assignment_basis_corrections',0);
+    }
+
+    public function test_administrative_reference_update_does_not_force_first_lease_reassessment()
+    {
+        $this->assignment->business->update([
+            'permit_reference'=>'FICTIONAL-PERMIT-2',
+            'registration_reference'=>'FICTIONAL-REGISTRATION-2',
+        ]);
+        $contract = app(LeaseContractService::class)->create($this->admin,$this->input());
+        $this->assertSame('Synthetic permitted goods',$contract->permitted_goods);
+        $this->assertDatabaseCount('assignment_basis_corrections',0);
+    }
+
+    public function test_administrative_reference_only_edit_cannot_create_a_new_assessment_revision()
+    {
+        $initialId = $this->assignment->agreement->assessment->id;
+        $this->assignment->business->update(['permit_reference'=>'FICTIONAL-PERMIT-2']);
+        $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertDontSee('Review and Update Assignment Details');
+        try {
+            app(\App\Services\InitialAssignmentCorrectionService::class)
+                ->preview($this->admin,$this->assignment);
+            $this->fail('An administrative-only edit offered a financial reassessment.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('administrative',$exception->errors()['assignment'][0]);
+        }
+        $this->assertSame($initialId,$this->assignment->agreement->fresh()->rental_assessment_id);
+        $this->assertDatabaseCount('assignment_basis_corrections',0);
+    }
+
+    public function test_stall_area_change_invalidates_a_reviewed_rental_comparison()
+    {
+        $initialId = $this->assignment->agreement->assessment->id;
+        $this->assignment->business->update(['permitted_goods'=>'Revised fictional goods']);
+        $service = app(\App\Services\InitialAssignmentCorrectionService::class);
+        $review = $service->preview($this->admin,$this->assignment);
+        $this->assignment->stall->update(['area'=>'11.00']);
+        try {
+            $service->apply($this->admin,$this->assignment,[
+                'fingerprint'=>$review['fingerprint'],'confirmed'=>1,
+                'reason'=>'Fictional trade correction after stall measurement',
+            ]);
+            $this->fail('A stale rental comparison was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('Reload',$exception->errors()['assignment'][0]);
+        }
+        $this->assertSame($initialId,$this->assignment->agreement->fresh()->rental_assessment_id);
+        $this->assertDatabaseCount('assignment_basis_corrections',0);
+    }
+
+    public function test_sparse_tenant_can_generate_an_unissued_working_copy_without_dates_or_rent()
+    {
+        $tenant = $this->assignment->tenant;
+        $tenant->update([
+            'address'=>null, 'phone'=>null, 'government_id_type'=>null,
+            'government_id_number'=>null, 'civil_status'=>null,
+        ]);
+        $service = app(\App\Services\ContractWorkingCopyService::class);
+        $input = ['tenant_id'=>$tenant->id];
+        $review = $service->inspect($this->admin,$input);
+        $this->assertContains('Tenant residential address',$review['warnings']);
+        $this->assertContains('Stall assignment',$review['warnings']);
+        $this->assertContains('Monthly rental amount',$review['warnings']);
+        $this->assertContains('Contract commencement date',$review['warnings']);
+        $this->assertNull($review['snapshot']['monthly_rental']);
+        $result = $service->generate($this->admin,$input);
+        try {
+            $this->assertFileExists($result['path']);
+            $xml = app(ContractTemplateService::class)->readDocument($result['path']);
+            $this->assertStringContainsString('UNISSUED WORKING COPY',$xml);
+            $this->assertStringNotContainsString('${',$xml);
+            $this->assertStringNotContainsString('NULL',$xml);
+            $this->assertDatabaseCount('lease_contracts',0);
+            $this->assertDatabaseHas('audit_logs',['action'=>'contract.working_copy.generated',
+                'entity_type'=>'Tenant','entity_id'=>$tenant->id]);
+        } finally {
+            Storage::disk('local')->deleteDirectory($result['directory']);
+        }
+    }
+
+    public function test_working_copy_uses_selected_assignment_and_regeneration_reads_current_tenant_data()
+    {
+        $service = app(\App\Services\ContractWorkingCopyService::class);
+        $input = ['tenant_id'=>$this->assignment->tenant_id,
+            'assignment_id'=>$this->assignment->id,
+            'start_date'=>'2026-11-01','end_date'=>'2027-11-30','execution_date'=>'2026-11-01'];
+        $first = $service->generate($this->admin,$input);
+        try {
+            $old = app(ContractTemplateService::class)->readDocument($first['path']);
+            $this->assertStringContainsString('Fictional test address',$old);
+            $this->assertStringContainsString('A-001',$old);
+            $this->assertStringContainsString('6000.00',$old);
+            $this->assignment->tenant->update(['address'=>'Updated fictional address']);
+            $second = $service->generate($this->admin,$input);
+            try {
+                $new = app(ContractTemplateService::class)->readDocument($second['path']);
+                $this->assertStringContainsString('Updated fictional address',$new);
+                $this->assertStringContainsString('Fictional test address',$old);
+                $this->assertStringNotContainsString('Updated fictional address',$old);
+                $this->assertSame([],$second['warnings']);
+                $this->assertDatabaseCount('lease_contracts',0);
+            } finally {
+                Storage::disk('local')->deleteDirectory($second['directory']);
+            }
+        } finally {
+            Storage::disk('local')->deleteDirectory($first['directory']);
+        }
+    }
+
+    public function test_working_copy_rejects_cross_tenant_assignment_and_missing_source()
+    {
+        $other = Tenant::create(['reference'=>'T-OTHER-FICTIONAL','name'=>'Other fictional tenant','status'=>'active']);
+        $service = app(\App\Services\ContractWorkingCopyService::class);
+        try {
+            $service->inspect($this->admin,['tenant_id'=>$other->id,'assignment_id'=>$this->assignment->id]);
+            $this->fail('A stall assignment was used for another tenant.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('assignment_id',$exception->errors());
+        }
+        config(['contracts.source_path'=>storage_path('app/private/references/missing-v04.docx')]);
+        $this->expectException(\RuntimeException::class);
+        $service->generate($this->admin,['tenant_id'=>$this->assignment->tenant_id]);
+    }
+
+    public function test_working_copy_rejects_changed_source_and_unavailable_pdf_without_creating_a_contract()
+    {
+        $service = app(\App\Services\ContractWorkingCopyService::class);
+        $changedSource = storage_path('app/'.$this->folder.'/changed-source.docx');
+        file_put_contents($changedSource, 'Changed fictional source');
+        config(['contracts.source_path'=>$changedSource]);
+        try {
+            $service->generate($this->admin,['tenant_id'=>$this->assignment->tenant_id]);
+            $this->fail('A changed source template was accepted.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('source template',$exception->getMessage());
+        }
+        config(['contracts.source_path'=>storage_path('app/private/references/v04_San_Pedro_Public_Market_Lease_Template.docx'),
+            'contracts.pdf_executable'=>null]);
+        try {
+            $service->generate($this->admin,['tenant_id'=>$this->assignment->tenant_id,'format'=>'pdf']);
+            $this->fail('A PDF was reported as ready without a converter.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('DOCX',$exception->getMessage());
+        }
+        $this->assertDatabaseCount('lease_contracts',0);
+        $this->assertSame([],Storage::disk('local')->directories('private/contract-working-copies'));
+    }
+
+    public function test_working_copy_never_chooses_one_of_multiple_stalls_implicitly()
+    {
+        \Illuminate\Support\Facades\DB::table('rental_policies')
+            ->where('market_id',$this->assignment->stall->market_id)
+            ->update(['max_concurrent_assignments'=>2]);
+        $secondStall = $this->assignment->stall->replicate()->fill(['code'=>'A-002','status'=>'vacant']);
+        $secondStall->save();
+        $second = app(AssignmentService::class)->assign($this->admin,[
+            'stall_id'=>$secondStall->id,'tenant_id'=>$this->assignment->tenant_id,
+            'business_id'=>$this->assignment->business_id,'start_date'=>'2020-01-01',
+            'concurrent_authorization_reason'=>'Fictional second stall authorization',
+        ]);
+        $service = app(\App\Services\ContractWorkingCopyService::class);
+        $tenantOnly = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id]);
+        $this->assertNull($tenantOnly['snapshot']['stall_code']);
+        $this->assertContains('Stall assignment',$tenantOnly['warnings']);
+        $selected = $service->inspect($this->admin,[
+            'tenant_id'=>$this->assignment->tenant_id,'assignment_id'=>$second->id,
+        ]);
+        $this->assertSame('A-002',$selected['snapshot']['stall_code']);
+        $this->assertNotSame($this->assignment->agreement->assessment->id,
+            $selected['assignment']->agreement->assessment->id);
+    }
+
+    public function test_fixed_day_assessment_is_not_presented_as_monthly_contract_rent()
+    {
+        $initial = $this->assignment->agreement->assessment;
+        $basis = $initial->basis;
+        $basis['billing_cycle'] = 'fixed_days';
+        $basis['fixed_billing_days'] = 7;
+        \Illuminate\Support\Facades\DB::table('rental_assessments')->where('id',$initial->id)
+            ->update(['basis'=>json_encode($basis)]);
+        $review = app(\App\Services\ContractWorkingCopyService::class)->inspect($this->admin,[
+            'tenant_id'=>$this->assignment->tenant_id,'assignment_id'=>$this->assignment->id,
+        ]);
+        $this->assertNull($review['snapshot']['monthly_rental']);
+        $this->assertContains('Monthly rental basis for this assignment',$review['warnings']);
+    }
+
+    public function test_working_copy_does_not_print_obsolete_rent_when_approved_override_may_apply()
+    {
+        $initial = $this->assignment->agreement->assessment;
+        \App\Models\RentalOverride::create([
+            'stall_assignment_id'=>$this->assignment->id,'initial_assessment_id'=>$initial->id,
+            'revision'=>1,'submission_key'=>(string) Str::uuid(),'request_hash'=>str_repeat('a',64),
+            'override_type'=>'daily_amount','automatic_rate_per_sqm'=>$initial->rental_rate_sqm,
+            'automatic_daily_rental'=>$initial->daily_rental,'proposed_daily_rental'=>'100.00',
+            'override_daily_amount'=>'100.00','rental_difference'=>'-100.00',
+            'reason'=>'Fictional approved manual rent','effective_from'=>'2026-11-01',
+            'status'=>'approved','requested_by'=>$this->admin->id,'updated_by'=>$this->admin->id,
+            'approved_by'=>$this->admin->id,'approved_at'=>now(),
+        ]);
+        $service = app(\App\Services\ContractWorkingCopyService::class);
+        $current = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id,
+            'assignment_id'=>$this->assignment->id,'start_date'=>'2026-11-01','end_date'=>'2027-10-31']);
+        $this->assertNull($current['snapshot']['monthly_rental']);
+        $this->assertContains('Approved manual rent may apply to the selected term',$current['warnings']);
+        $undated = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id,
+            'assignment_id'=>$this->assignment->id]);
+        $this->assertNull($undated['snapshot']['monthly_rental']);
+        $prior = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id,
+            'assignment_id'=>$this->assignment->id,'start_date'=>'2026-09-01','end_date'=>'2026-10-31']);
+        $this->assertSame('6000.00',$prior['snapshot']['monthly_rental']);
+    }
+
+    public function test_abandoned_private_working_copies_are_pruned_after_one_day()
+    {
+        $base = 'private/contract-working-copies/';
+        $old = $base.Str::uuid();
+        $recent = $base.Str::uuid();
+        Storage::disk('local')->put($old.'/working-copy.docx','fictional old copy');
+        Storage::disk('local')->put($recent.'/working-copy.docx','fictional recent copy');
+        $oldPath = storage_path('app/'.$old);
+        $this->assertTrue(touch($oldPath,time()-90000));
+        try {
+            $this->artisan('contracts:prune-working-copies')->assertExitCode(0);
+            $this->assertDirectoryDoesNotExist($oldPath);
+            $this->assertDirectoryExists(storage_path('app/'.$recent));
+        } finally {
+            app(\App\Services\ContractWorkingCopyService::class)->cleanup($recent);
+        }
+    }
+
+    public function test_working_copy_remains_available_before_override_history_schema_is_installed()
+    {
+        \Illuminate\Support\Facades\Schema::drop('rental_overrides');
+        $review = app(\App\Services\ContractWorkingCopyService::class)->inspect($this->admin,[
+            'tenant_id'=>$this->assignment->tenant_id,'assignment_id'=>$this->assignment->id,
+        ]);
+        $this->assertNull($review['snapshot']['monthly_rental']);
+        $this->assertContains('Rental override history is unavailable for this assignment',$review['warnings']);
+    }
+
+    public function test_working_copy_page_warns_without_blocking_download_and_cleans_private_output()
+    {
+        $tenantId = $this->assignment->tenant_id;
+        $this->actingAs($this->admin)->get(route('contracts.working-copy',['tenant_id'=>$tenantId]))
+            ->assertOk()->assertSee('Incomplete Contract Information')
+            ->assertSee('Contract commencement date')
+            ->assertSee('Generate and download DOCX');
+        $response = $this->post(route('contracts.working-copy.download'),[
+            'tenant_id'=>$tenantId,'format'=>'docx',
+        ])->assertOk()->assertHeader('Cache-Control','no-store, private');
+        $this->assertStringStartsWith('PK', $response->streamedContent());
+        $this->assertSame([], Storage::disk('local')->directories('private/contract-working-copies'));
+        $this->assertDatabaseCount('lease_contracts',0);
+    }
+
+    public function test_working_copy_routes_require_generation_and_download_permissions()
+    {
+        $staff = User::create(['name'=>'Fictional staff','email'=>'working-copy-staff@example.test',
+            'password'=>'unused','active'=>true]);
+        $staff->assignRole('Market Staff');
+        $this->actingAs($staff)->get(route('contracts.working-copy'))->assertForbidden();
+        $this->post(route('contracts.working-copy.download'),[
+            'tenant_id'=>$this->assignment->tenant_id,'format'=>'docx',
+        ])->assertForbidden();
+        $this->assertDatabaseCount('lease_contracts',0);
+    }
+
+    public function test_literal_zero_goods_is_reported_as_a_value_in_the_change_message()
+    {
+        $this->assignment->business->update(['permitted_goods'=>'0']);
+        try {
+            app(LeaseContractService::class)->create($this->admin,$this->input());
+            $this->fail('A material goods change was missed.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('“0”',$exception->errors()['contract'][0]);
+            $this->assertStringNotContainsString('→ “(blank)”',$exception->errors()['contract'][0]);
+        }
+    }
+
+    public function test_missing_business_snapshot_can_be_reviewed_and_replaced_without_erasing_original()
+    {
+        $initial = $this->assignment->agreement->assessment;
+        \Illuminate\Support\Facades\DB::table('rental_assessments')->where('id',$initial->id)
+            ->update(['snapshot'=>\Illuminate\Support\Facades\Crypt::encryptString('{"tenant":{}}')]);
+        $review = app(\App\Services\InitialAssignmentCorrectionService::class)->preview($this->admin,$this->assignment);
+        $this->assertArrayHasKey('name',$review['changes']);
+        $replacement = app(\App\Services\InitialAssignmentCorrectionService::class)->apply($this->admin,$this->assignment,[
+            'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Restore verified fictional business snapshot',
+        ]);
+        $this->assertSame('Synthetic business',$replacement->snapshot['business']['name']);
+        $this->assertSame(1,$replacement->revision);
+        $this->assertSame('Synthetic permitted goods',app(LeaseContractService::class)->create($this->admin,$this->input())->permitted_goods);
+    }
+
+    public function test_category_correction_uses_approved_rate_and_retains_old_amount()
+    {
+        $old = $this->assignment->agreement->assessment;
+        $category = \App\Models\BusinessCategory::create(['code'=>'CORRECTED-TEST','name'=>'Corrected fictional category']);
+        \App\Models\BusinessCategoryRentalRate::create([
+            'business_category_id'=>$category->id,'minimum_rate'=>'30.00','maximum_rate'=>'35.00',
+            'status'=>'approved','effective_from'=>'2020-01-01','reference_document'=>'FICTIONAL-NEW-RATE',
+            'created_by'=>$this->admin->id,'approved_by'=>$this->admin->id,'approved_at'=>now(),
+        ]);
+        $this->assignment->business->update(['business_category_id'=>$category->id]);
+        $service = app(\App\Services\InitialAssignmentCorrectionService::class);
+        $review = $service->preview($this->admin,$this->assignment);
+        $this->assertSame('30.00',$review['resolved']['rental_rate_sqm']);
+        $replacement = $service->apply($this->admin,$this->assignment,[
+            'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Verified category correction before first lease',
+        ]);
+        $this->assertSame('9300.00',(string)$replacement->total_monthly_rental_cusa);
+        $this->assertSame('6300.00',(string)$old->fresh()->total_monthly_rental_cusa);
+        $this->assertSame('9300.00',(string)$this->assignment->agreement->fresh()->monthly_amount);
+        $this->assertSame(1,app(LeaseContractService::class)->create($this->admin,$this->input())->assessment->revision);
+        $this->assertSame($replacement->id,$this->assignment->agreement->fresh()->rental_assessment_id);
+    }
+
+    public function test_unapproved_replacement_category_cannot_reprice_agreement()
+    {
+        $oldId = $this->assignment->agreement->assessment->id;
+        $category = \App\Models\BusinessCategory::create(['code'=>'DRAFT-CORRECTION','name'=>'Unapproved category']);
+        $this->assignment->business->update(['business_category_id'=>$category->id]);
+        $this->expectException(ValidationException::class);
+        try {
+            app(\App\Services\InitialAssignmentCorrectionService::class)->preview($this->admin,$this->assignment);
+        } finally {
+            $this->assertSame($oldId,$this->assignment->agreement->fresh()->rental_assessment_id);
+            $this->assertDatabaseCount('assignment_basis_corrections',0);
+        }
+    }
+
+    public function test_existing_draft_must_be_voided_before_a_new_review_and_old_contract_stays_frozen()
+    {
+        $draft = app(LeaseContractService::class)->create($this->admin,$this->input());
+        $oldAssessment = $draft->assessment;
+        $this->assignment->business->update(['permitted_goods'=>'Updated fictional goods']);
+        try {
+            app(\App\Services\InitialAssignmentCorrectionService::class)->preview($this->admin,$this->assignment);
+            $this->fail('An active draft allowed reassessment.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('draft',$exception->errors()['assignment'][0]);
+        }
+        app(LeaseContractService::class)->transition($this->admin,$draft,'void',['reason'=>'Fictional draft replaced before issuance']);
+        $service = app(\App\Services\InitialAssignmentCorrectionService::class);
+        $review = $service->preview($this->admin,$this->assignment);
+        $service->apply($this->admin,$this->assignment,[
+            'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Corrected fictional goods after voiding draft',
+        ]);
+        $replacement = app(LeaseContractService::class)->create($this->admin,$this->input());
+        $this->assertSame(1,$replacement->assessment->revision);
+        $this->assertSame('void',$draft->fresh()->status);
+        $this->assertSame($oldAssessment->id,$draft->fresh()->rental_assessment_id);
+        $this->assertSame(0,$oldAssessment->fresh()->revision);
+    }
+
+    public function test_approved_contract_history_blocks_correction_even_after_void()
+    {
+        $draft = app(LeaseContractService::class)->create($this->admin,$this->input());
+        \Illuminate\Support\Facades\DB::table('lease_contracts')->where('id',$draft->id)
+            ->update(['approved_at'=>now(),'status'=>'void']);
+        $this->assignment->business->update(['permitted_goods'=>'Changed after approval']);
+        try {
+            app(LeaseContractService::class)->create($this->admin,$this->input());
+            $this->fail('An approved contract history permitted a new material draft.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('separate legal approval',$exception->errors()['contract'][0]);
+            $this->assertStringContainsString('Changed after approval',$exception->errors()['contract'][0]);
+        }
+        $this->expectException(ValidationException::class);
+        app(\App\Services\InitialAssignmentCorrectionService::class)->preview($this->admin,$this->assignment);
+    }
+
+    public function test_saved_bill_blocks_initial_basis_correction()
+    {
+        $bill = app(\App\Services\BillingService::class)->generate($this->admin,$this->assignment,
+            today()->format('Y-m'),today()->toDateString());
+        $this->assignment->business->update(['permitted_goods'=>'Changed after billing']);
+        try {
+            app(\App\Services\InitialAssignmentCorrectionService::class)->preview($this->admin,$this->assignment);
+            $this->fail('A bill allowed reassessment.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('Billing',$exception->errors()['assignment'][0]);
+        }
+        $this->assertSame('6300.00',(string)$bill->fresh()->amount);
+        $this->assertDatabaseCount('assignment_basis_corrections',0);
+    }
+
+    public function test_stale_confirmation_and_missing_role_cannot_change_assessment()
+    {
+        $this->assignment->business->update(['permitted_goods'=>'First correction']);
+        $service = app(\App\Services\InitialAssignmentCorrectionService::class);
+        $review = $service->preview($this->admin,$this->assignment);
+        $this->assignment->business->update(['permitted_goods'=>'Second correction']);
+        try {
+            $service->apply($this->admin,$this->assignment,[
+                'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Stale fictional comparison',
+            ]);
+            $this->fail('A stale review was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('Reload',$exception->errors()['assignment'][0]);
+        }
+        $staff = User::create(['name'=>'Fictional staff','email'=>'staff-correction@example.test',
+            'password'=>'unused','active'=>true]);
+        $staff->assignRole('Market Staff');
+        $this->actingAs($staff)->get(route('assignments.correct-initial',$this->assignment))->assertForbidden();
+        $this->post(route('assignments.correct-initial.apply',$this->assignment),[
+            'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Unauthorized fictional edit',
+        ])->assertForbidden();
+        $this->assertDatabaseCount('assignment_basis_corrections',0);
+    }
+
+    public function test_review_page_displays_comparison_and_confirmation_saves_audited_revision()
+    {
+        $this->assignment->business->update(['permitted_goods'=>'Reviewed fictional goods']);
+        $review = app(\App\Services\InitialAssignmentCorrectionService::class)
+            ->preview($this->admin,$this->assignment);
+        $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertSee('Review and Update Assignment Details');
+        $this->get(route('assignments.correct-initial',$this->assignment))->assertOk()
+            ->assertSee('Synthetic permitted goods')->assertSee('Reviewed fictional goods')
+            ->assertSee('PHP 6300.00');
+        $this->post(route('assignments.correct-initial.apply',$this->assignment),[
+            'fingerprint'=>$review['fingerprint'],'confirmed'=>1,
+            'reason'=>'Verified fictional trade correction at first lease review',
+        ])->assertRedirect(route('contracts.create',['assignment_id'=>$this->assignment->id]));
+        $this->assertDatabaseHas('audit_logs',['action'=>'assignment.initial_basis_corrected',
+            'entity_type'=>'StallAssignment','entity_id'=>$this->assignment->id]);
+        $this->assertDatabaseCount('assignment_basis_corrections',1);
+    }
+
+    public function test_correction_is_scoped_to_one_of_two_stalls_for_the_same_tenant()
+    {
+        \Illuminate\Support\Facades\DB::table('rental_policies')->where('market_id',$this->assignment->stall->market_id)
+            ->update(['max_concurrent_assignments'=>2]);
+        $secondStall = $this->assignment->stall->replicate()->fill(['code'=>'A-002','status'=>'vacant']);
+        $secondStall->save();
+        $other = app(AssignmentService::class)->assign($this->admin,[
+            'stall_id'=>$secondStall->id,'tenant_id'=>$this->assignment->tenant_id,
+            'business_id'=>$this->assignment->business_id,'start_date'=>'2020-01-01',
+            'concurrent_authorization_reason'=>'Fictional approved concurrent occupancy',
+        ]);
+        $otherOriginal = $other->agreement->assessment->id;
+        $this->assignment->business->update(['permitted_goods'=>'Shared fictional change']);
+        $service = app(\App\Services\InitialAssignmentCorrectionService::class);
+        $review = $service->preview($this->admin,$this->assignment);
+        $service->apply($this->admin,$this->assignment,[
+            'fingerprint'=>$review['fingerprint'],'confirmed'=>1,'reason'=>'Correct only the selected fictional stall',
+        ]);
+        $this->assertSame($otherOriginal,$other->agreement->fresh()->rental_assessment_id);
+        $this->assertNotSame($otherOriginal,$this->assignment->agreement->fresh()->rental_assessment_id);
     }
 
     public function test_first_generation_uses_verified_identity_and_helpers_completed_after_assignment()
@@ -502,10 +994,15 @@ class LeaseContractWorkflowTest extends TestCase
     }
     public function test_contract_screens_and_templates_render()
     {
+        $contract = app(LeaseContractService::class)->create($this->admin, $this->input());
+        $reference = $contract->tenant->reference;
         $this->actingAs($this->admin);
         foreach (["/contracts", "/contracts/create", "/contract-templates"] as $url) {
             $this->get($url)->assertOk();
         }
+        $this->get('/contracts?q='.rawurlencode($reference))->assertOk()
+            ->assertSee($contract->control_number)->assertSee($reference);
+        $this->get(route('contracts.show', $contract))->assertOk()->assertSee($reference);
     }
     public function test_signed_upload_and_activation_preserve_existing_occupancy()
     {

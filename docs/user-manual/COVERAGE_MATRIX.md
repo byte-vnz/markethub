@@ -1,6 +1,6 @@
 # Documentation coverage and verification matrix
 
-Version 1.5, 26 November 2026. Captures use isolated fictional data. The Screenshot Index identifies individual captures and the source cross-check records the permission, report and figure checks. See VERIFICATION.md for test and publication results.
+Version 1.9, 27 November 2026. Captures use isolated fictional data. The Screenshot Index identifies individual captures and the source cross-check records the permission, report and figure checks. See VERIFICATION.md for test and publication results.
 
 | Implemented module or workflow | Manual chapter | Screenshot reference | Evidence and limits |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Version 1.5, 26 November 2026. Captures use isolated fictional data. The Screens
 | Market rental policies | 4, 7 | 48-rental-policy | Isolated calendar policy approval. Existing monthly assessments retain their approved CUSA, day rule and advance/deposit terms. Concurrent occupancy retains its separate policy gate. |
 | Legacy monthly rates | 4, 7, 8 | 37-rates | Legacy registry and preserved agreement path. |
 | Unified registration and rental preview | 6, 12 | 49-unified-registration, 50-rental-preview | Browser previewed Vegetables Inner PHP 210.40 and Outer PHP 268.80 daily at 10 sq. m. Draft reserved no stall. Resume preserved pending choices, helper and text account values. Confirmation created one assignment. |
-| Tenant profile, search and nested businesses | 6 | 06-list, 51-profile-tabs, 52-business-tab | Browser shows the saved training tenant, profile tabs and linked business. Search, ownership and access rules were checked against source. |
+| Tenant profile, search and nested businesses | 6 | 06-list, 51-profile-tabs, 52-business-tab, 74-generated-reference | New references use the Manila-date daily sequence and appear read-only on the registration form, in lists and profiles. Figure 74 is a fictional browser capture. Search, ownership and access rules were checked against source and disposable tests; native MySQL concurrency remains pending. |
 | Helpers and ID privacy | 6, 7, 14 | 49-unified-registration, 51-profile-tabs | Training helper retained through registration. Source and tests cover the two-helper limit, assignment ownership and ID masking/encryption. |
 | Assignment, renewal or ending | 7, 12 | 27-assignment-form, 39-renew-transfer, 41-billed-end-validation | Browser confirmed assessed occupancy and older evidence shows blocked midmonth ending. Source covers fresh assessments on renewal and global concurrency authority. |
 | Contract template, draft and original generation | 7, 12 | 11-draft-form, 12-draft, 13-ready, 14-templates, 29-generation-confirmation | New drafts select approved v04 working copies. First generation takes current verified tenant identity and authorized helpers with frozen commercial terms. A synthetic v04 DOCX package passed structural comparison; Word visual review and approval remain pending. Earlier captures illustrate the workflow but do not establish v04 screen fidelity. |
@@ -35,6 +35,8 @@ Version 1.5, 26 November 2026. Captures use isolated fictional data. The Screens
 | Fixed-day assignment, renewal and preview | 4, 6, 7, 12 | 67, 68 | The fictional browser fixture saved a default seven-day assignment without a market policy and previewed a custom nine-day assignment with PHP 90.00 record-only CUSA. Renewal boundaries are covered by disposable automated tests. |
 | Fixed-day bill generation and posting | 8, 10, 12, 13 | 69, 70 | The browser created two distinct intervals within November. It posted 1–7 November at PHP 1,400.00 and left 8–14 November as a draft. The first bill shows PHP 70.00 record-only CUSA. |
 | Optional assignment information | 6, 7, 12, 13 | 71–73 | Fictional browser verification saved a business with blank goods, permit and registration references. It then assigned and renewed the stall with distinct generated agreement references. The unified registration fixture also confirmed an assignment with optional fields blank. |
+| Initial lease assignment correction | 7, 12, 13 | 75 | Disposable tests cover normalized comparison, approved-rate recalculation, explicit review, permission checks and preserved contract/bill history. The fictional browser capture shows the comparison and reason confirmation at four viewport widths. |
+| Unissued v04 lease working copy | 7 | 76–77 | Disposable tests cover sparse and complete records, explicit stall selection, current-data regeneration, permissions, changed source, PDF fallback, override-safe blank rent and abandoned-file cleanup. Fictional Chrome 152 verified warnings, DOCX download, button recovery and 320/375/768/1440px layout. No formal contract or financial record is created. Word layout, actual printer output and PDF conversion remain unverified. |
 
 Authorized orphan-business reassociation requires the target tenant identifier. Financial and legal processes require the reference values specified in their respective instructions.
 
@@ -47,6 +49,8 @@ Chapter 10 records the 20 report definitions with permissions and supported filt
 The manual includes Chapters 1–14 and 50 permission rows across six roles. The rate and policy approval grant initially belongs to Super Administrator. The cross-check compares manual headings, permission rows, report titles and figure references with source and captured grants.
 
 LGU review, legal issuance approval, DOCX visual fidelity and live MySQL locking acceptance remain pending. See VERIFICATION.md for the exact application and publication checks.
+
+Initial lease correction: Chapter 7 and Figure 75 show the material-change review. Regression checks cover reference-only edits with no reassessment action and stale confirmation after a stall-area change. Concurrent MySQL locking remains an operator acceptance check.
 
 ## Frontend modernization (v1.3)
 

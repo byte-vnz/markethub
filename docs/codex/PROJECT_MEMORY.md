@@ -103,3 +103,18 @@ The existing monthly lease draft needs verified goods or services in its saved a
 ## v04 lease source integration — 2026-11-26
 
 Active private lease source is v04, pinned by checksum. New drafts select approved v04 copies; prior v02 prepared templates and generated originals stay readable. The v04 map uses frozen assessment values and verified tenant/helper identity; the source stays untouched. See `docs/V04_CONTRACT_UPGRADE.md` for map and discrepancies. v04 registration and issuance still require authorized nine-page visual review. No live DB or migration was performed.
+
+## Tenant reference sequence — 2026-11-26
+
+New tenant references use Manila-date SPPMYYYY-MM-DD-#### from a row-locked daily sequence; existing references and relations are preserved. The migration initializes high-water marks without rewriting tenants. See docs/operations/TENANT_REFERENCE_SEQUENCE.md.
+
+## Initial lease assignment correction — 2026-11-26
+
+The first-lease error came from strict equality of current business fields and the encrypted initial assessment snapshot. A reviewed correction action now normalizes blank/NULL/spacing, displays old/current business and approved rent, and retains old immutable assessment versions. A new revision becomes the agreement's basis only with assignment-manager authorization, a reason, fresh fingerprint, transaction locks and no dependent bill, override or active/approved contract. See docs/INITIAL_LEASE_CORRECTION.md. Its migration is source-only; no live schema or records were changed by this work.
+
+27 November review tightened this boundary: reference-only administrative edits cannot create an assessment revision, and confirmation locks/reloads market then stall before recalculating. A changed stall basis invalidates the preview fingerprint. Native MySQL concurrency remains unverified.
+
+## Unissued v04 lease working copy — 2026-11-27
+
+Authorized staff can generate a temporary unissued DOCX from a current tenant and explicitly selected assignment despite incomplete identity, stall, business, rent or dates. Missing values are blank and listed in one advisory; fixed-day rent is not presented as monthly. Source checksum, ownership, RBAC, CSRF and safe XML checks remain blocking. No lease, assessment or financial record is created or revised. Formal contract review and issuance gates are unchanged. See `docs/SEAMLESS_LEASE_WORKING_COPY.md`; no live database work was performed.
+Review added conservative blank rent when approved overrides may apply or their history is unavailable. One-day abandoned-file cleanup must be scheduled before staff use the route; see `docs/operations/INSTALLATION.md`.

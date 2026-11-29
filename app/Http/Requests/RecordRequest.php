@@ -83,12 +83,7 @@ class RecordRequest extends FormRequest
             }
         }
         if ($type === "tenants") {
-            $rules["reference"] = [
-                "required",
-                "string",
-                "max:60",
-                Rule::unique("tenants", "reference")->ignore($id),
-            ];
+            $rules["reference"] = 'prohibited';
             $rules["email"] = "nullable|email|max:255";
             $rules["phone"] = "nullable|string|max:40";
         }

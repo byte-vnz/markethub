@@ -51,15 +51,18 @@ class LeaseContractService
             $this->check(!$initial->isFixedDays(),
                 'The monthly contract template cannot be used for fixed-day agreements. A compatible approved template and workflow are required.');
             $business = $a->business()->lockForUpdate()->first();
-            $tradeFields = ["name", "line_of_business", "permitted_goods"];
             $this->check($business && $business->status === "active" &&
-                (int) $business->tenant_id === (int) $a->tenant_id &&
-                (int) $business->business_category_id === (int) $initial->business_category_id &&
-                $business->only($tradeFields) === Arr::only($initial->snapshot["business"], $tradeFields),
-                "Renew this assignment before using changed business or trade details in a new contract.");
-            $goods = $initial->snapshot["business"]["permitted_goods"];
+                (int) $business->tenant_id === (int) $a->tenant_id,
+                'The assessed business is inactive or belongs to another tenant. Review the assignment ownership.');
+            $changes = InitialAssignmentCorrectionService::materialChanges(
+                InitialAssignmentCorrectionService::changes($initial, $business));
+            if ($changes) {
+                $this->check(false, InitialAssignmentCorrectionService::message($changes,
+                    InitialAssignmentCorrectionService::blockingState((int)$a->id)));
+            }
+            $goods = $initial->snapshot['business']['permitted_goods'] ?? null;
             $this->check(is_string($goods) && trim($goods) !== "" && mb_strlen($goods) <= 180,
-                "Verify permitted goods of 1 to 180 characters and renew the assignment before creating a contract.");
+                "Verified permitted goods or services must contain 1 to 180 characters. Review and Update Assignment Details before the first lease draft; an existing contract requires authorized amendment or renewal.");
             $this->check(
                 !LeaseContract::where("stall_assignment_id", $a->id)
                     ->whereNotIn("status", ["void", "terminated"])

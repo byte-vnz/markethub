@@ -1,5 +1,21 @@
 # Documentation revisions
 
+## Version 1.9 — 2026-11-27
+
+Added the temporary unissued v04 lease working-copy workflow, consolidated advisory warning guidance, explicit assignment selection, DOCX/optional PDF behavior, two fictional screenshots and an updated lease workflow diagram. Formal approval and issuance remain separately gated.
+
+Final review added guidance for a possibly applicable approved manual rent override and one-day cleanup of abandoned private copies.
+
+## Version 1.8 — 2026-11-26
+
+Documented the first-lease assignment review and correction action, comparison of business and approved rent, reason/fingerprint confirmation, preserved prior assessments, and the billing, override and contract history guards.
+
+27 November follow-up: reference-only administrative edits no longer offer reassessment, and a changed stall invalidates a pending rental comparison.
+
+## Version 1.7 — 2026-11-26
+
+Documented automatic `SPPMYYYY-MM-DD-####` tenant references, read-only display, search, preservation of existing references and the operator sequence audit and rollout gate.
+
 ## Version 1.6 — 2026-11-26
 
 Updated the lease template registration and draft instructions for the private v04 source. Documented the retained v02 history, visual approval gate, invalid sample lease date, Inner/Corner terminology and pending Word comparison. Existing training screenshots remain illustrations of the workflow; new v04 page fidelity is not claimed.

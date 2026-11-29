@@ -23,14 +23,9 @@ class TenantRequest extends FormRequest
         $existing = $id ? Tenant::findOrFail($id) : null;
         $structured = $request->filled('last_name') || $request->filled('first_name');
         $requireNames = $structured || (!$existing && $request->boolean('profile_form'));
-        $registrationAction = $request->input('registration_action');
-        $referenceRules = ['nullable','string','max:60'];
-        if (!$registrationAction) {
-            $referenceRules[] = Rule::unique('tenants','reference')->ignore($id);
-        }
         $rules = [
             'profile_form'=>'nullable|boolean',
-            'reference'=>$referenceRules,
+            'reference'=>'prohibited',
             'name'=>($requireNames || $existing ? 'nullable' : 'required').'|string|max:255',
             'last_name'=>($requireNames ? 'required' : 'nullable').'|string|max:100',
             'first_name'=>($requireNames ? 'required' : 'nullable').'|string|max:100',

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-27 unissued lease working copy
+- Added authorized tenant/assignment selection, consolidated nonblocking warnings and temporary v04 DOCX output with missing placeholders blank.
+- Kept formal contract validation, immutable records and issuance controls intact. Added audit, isolated tests, fictional responsive browser capture and v1.9 manual material.
+- Final disposable SQLite suite passed 318 tests / 2,467 assertions; no live database operation was performed. Review added override-safe blank rent and abandoned-file pruning.
+
+## 2026-11-27 initial lease correction follow-up
+- Prevented permit/registration-only edits from opening the financial reassessment path.
+- Locked and reloaded the stall after its market during confirmation so changed area, location or market cannot reuse a stale reviewed rental basis.
+- Added disposable regression coverage and updated the first-lease operator instructions. No live migration or database write was run.
+
 ## 2026-11-17
 - Created Laravel 8.83.29 application and locked PHP 7.4-compatible dependencies; preserved supplied prototype and design direction.
 - Added normalized schema, six-role authorization, administrative records/map, assignment history, rental rates/agreements, bills and transaction-derived balances.

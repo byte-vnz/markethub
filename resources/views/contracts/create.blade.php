@@ -3,6 +3,7 @@
 @section('subtitle','The draft uses the selected assignment’s frozen category, permitted goods and rental basis.')
 @section('content')
 <p class="notice">Active template for new drafts: v04. Register and approve its private working copy before creating a draft. The source's Inner/Corner label and sample lease dates require authorized visual review.</p>
+@can('contracts.generate')@can('contracts.download')<p class="notice">Need a document while details are incomplete? <a class="text-blue-800 underline" href="{{ route('contracts.working-copy',array_filter(['tenant_id'=>$selectedTenant->id ?? null,'assignment_id'=>request('assignment_id')])) }}">Generate an unissued working copy</a> with blank fields and advisory warnings.</p>@endcan @endcan
 @if($templates->isEmpty())<div class="notice error">An authorized template manager must register and approve the supplied DOCX.</div>@endif
 @if($hasFixedDayAssignments)<div class="notice">The approved monthly template is unavailable for fixed-day agreements.</div>@endif
 @if($assignments->isEmpty())<div class="notice">An active monthly assignment with an approved rental assessment is required.</div>@endif
@@ -18,10 +19,19 @@
             @foreach($assignments as $a)
                 @php($assessment = $a->agreement->assessment)
                 <option value="{{ $a->id }}" @if(old('stall_assignment_id',request('assignment_id'))==$a->id) selected @endif>
-                    {{ $a->tenant->name }} · {{ $assessment->stall_code }} · {{ $assessment->business_category_name }} · {{ ucfirst($assessment->location_type) }}
+                    {{ $a->tenant->reference }} · {{ $a->tenant->name }} · {{ $assessment->stall_code }} · {{ $assessment->business_category_name }} · {{ ucfirst($assessment->location_type) }}
                 </option>
             @endforeach
         </select>
+        @can('assignments.manage')
+            @foreach($assignments as $a)
+                @if($a->business && $a->agreement->assessment && \App\Services\InitialAssignmentCorrectionService::materialChanges(\App\Services\InitialAssignmentCorrectionService::changes($a->agreement->assessment, $a->business)))
+                    <p class="mt-3">{{ $a->stall->code }}: business details differ from the saved assessment.
+                        <a class="text-blue-800 underline" href="{{ route('assignments.correct-initial',$a) }}">Review and Update Assignment Details</a>
+                    </p>
+                @endif
+            @endforeach
+        @endcan
         <label for="contract_template_id">Approved template version</label>
         <select required id="contract_template_id" name="contract_template_id">
             @foreach($templates as $t)

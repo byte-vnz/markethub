@@ -1,17 +1,24 @@
 flowchart TD
-    N0["Draft officer: Select an active monthly assessment with verified goods or services and an approved template."]
-    N0 -->|Validation fails| F0["Complete the business details and review an eligible monthly renewal."]
-    N1["Generating officer: Verify current tenant identity, ID and authorized assignment helpers."]
+    N0["Authorized officer: For early review, select the tenant and intended stall assignment when known."]
+    N1["Application: List missing information as advisory items. Generate a temporary unissued v04 DOCX with blanks."]
     N0 --> N1
-    N1 -->|Validation fails| F1["Resolve incomplete identity, template or checksum checks."]
-    N2["Application: Freeze current identity and helpers with assessed trade and rental terms. Store original DOCX."]
+    N1 -->|Validation fails| F1["Reject unauthorized access, invalid targets or changed source files."]
+    N2["Authorized officer: Download, preview or print the working copy. Correct records and regenerate when available."]
     N1 --> N2
-    N3["Authorized reviewer: Compare original and generated pages. Record actual visual review."]
+    N3["Draft officer: For a formal contract, select an active monthly assessment with verified goods or services and an approved template."]
     N2 --> N3
-    N4["Issuing officer: Check approved numbering, rental and advance/deposit authority before issue."]
+    N3 -->|Validation fails| F3["Review first-lease details or renew."]
+    N4["Generating officer: Verify current tenant identity, ID and authorized assignment helpers."]
     N3 --> N4
-    N4 -->|Validation fails| F4["Keep the contract ready when issuance authority is incomplete."]
-    N5["Authorized uploader: Upload the executed signed copy."]
+    N4 -->|Validation fails| F4["Resolve incomplete identity, template or checksum checks."]
+    N5["Application: Freeze current identity and helpers with assessed trade and rental terms. Store original DOCX."]
     N4 --> N5
-    N6["Issuing officer: Activate within eligible dates and active occupancy."]
+    N6["Authorized reviewer: Compare original and generated pages. Record actual visual review."]
     N5 --> N6
+    N7["Issuing officer: Check approved numbering, rental and advance/deposit authority before issue."]
+    N6 --> N7
+    N7 -->|Validation fails| F7["Keep the contract ready when issuance authority is incomplete."]
+    N8["Authorized uploader: Upload the executed signed copy."]
+    N7 --> N8
+    N9["Issuing officer: Activate within eligible dates and active occupancy."]
+    N8 --> N9

@@ -140,3 +140,17 @@ The final application suite passed 284 tests and 2,270 assertions on PHP 8.2.12 
 ## v04 lease source integration — 2026-11-26
 
 Source integration now selects v04 for new contract drafts and private working-copy registration. v02 remains supported for existing prepared documents. The template has 221 paragraphs, 5 tables and 24 legal sections; a synthetic v04 sample and package comparison are under `.qa/v04/`. The original source is unchanged. An actual nine-page Word rendering and office legal review are pending; no v04 template has been approved in the live database.
+
+## Tenant reference sequence — 2026-11-26
+
+TenantReferenceService, the sequence migration, model creation guard, read-only form and audit command are implemented in source. Disposable SQLite tests cover rollover, continuation, overflow, rollback and preserved legacy rows. Native MySQL 5.7 parallel registration and live migration are pending.
+The full forced SQLite suite passed 290 tests and 2,314 assertions before the final contract-search edit; the affected contract suite passed 24 tests and 107 assertions after it. Tenant-reference tests passed 5 tests and 25 assertions. The v1.7 Help exports and publication checks passed on disposable data.
+
+## Initial lease correction — 2026-11-26
+
+The source includes a reviewed assignment-correction workflow and immutable assessment revision migration. First contract drafting now reports material business differences with original/current values. Administrative permit/registration reference edits do not force reassessment. Drafts and billing/contract/override history are guarded. No live migration, contract issuance or financial record edit was performed. See docs/INITIAL_LEASE_CORRECTION.md and the latest verification record before operator rollout.
+Verification before the 27 November follow-up: the full forced SQLite suite passed 301 tests and 2,369 assertions. After restricting reference-only edits and locking the stall, the full suite passed 305 tests and 2,386 assertions, and the affected contract suite passed 39 tests and 173 assertions. The 27 November v1.8 manual rebuild, source checks and isolated authenticated Help test passed; see `docs/user-manual/VERIFICATION.md`. Native MySQL, PHP 7.4 and Word review remain open.
+
+## Unissued lease working copy — 2026-11-27
+
+The separate v04 working-copy route, mapper, blank-safe renderer, advisory UI and private temporary download are implemented. It does not create a legal contract or change frozen assessments, bills or payments. Review added override-safe blank rent and one-day abandoned-file pruning. The final forced SQLite suite passed 318 tests and 2,467 assertions; focused document/working-copy checks passed 21/243. Fictional Chrome 152 verified download and responsive warning UI. The v1.9 manual, quick guide, workflow and authenticated Help exports were rebuilt and checked; see `docs/user-manual/VERIFICATION.md`. Require the scheduled cleanup task before operator use. Native PHP 7.4, MySQL, DOCX page fidelity, PDF conversion and physical printing remain unverified. No live migration or data write was performed.

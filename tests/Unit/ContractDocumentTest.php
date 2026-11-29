@@ -113,6 +113,50 @@ class ContractDocumentTest extends TestCase
         }
     }
 
+    public function test_unissued_working_copy_blanks_missing_values_without_changing_template_structure(): void
+    {
+        $source = dirname(__DIR__, 2).'/storage/app/private/references/v04_San_Pedro_Public_Market_Lease_Template.docx';
+        $templates = new ContractTemplateService();
+        $prepared = $this->directory.'/prepared-v04.docx';
+        $templates->prepare($source, $prepared);
+        $output = $this->directory.'/working-copy.docx';
+        (new ContractGenerationService($templates))->renderWorkingCopy($prepared, [
+            'civil_status'=>'Widowed', 'lessee_full_name'=>null,
+            'monthly_rental'=>'0.00', 'contract_control_no'=>'UNISSUED WORKING COPY',
+        ], $output);
+
+        $xml = $templates->readDocument($output);
+        $this->assertStringNotContainsString('${', $xml);
+        $this->assertStringNotContainsString('NULL', $xml);
+        $this->assertStringContainsString('[  ] Single  [  ] Married', $xml);
+        $this->assertStringContainsString('0.00', $xml);
+        $this->assertStringContainsString('UNISSUED WORKING COPY', $xml);
+        $before = new ZipArchive();
+        $after = new ZipArchive();
+        $this->assertTrue($before->open($prepared));
+        $this->assertTrue($after->open($output));
+        $this->assertSame($before->numFiles, $after->numFiles);
+        for ($i = 0; $i < $before->numFiles; $i++) {
+            $name = $before->getNameIndex($i);
+            if ($name !== 'word/document.xml') {
+                $this->assertSame($before->getFromName($name), $after->getFromName($name), $name);
+            }
+        }
+        $before->close();
+        $after->close();
+    }
+
+    public function test_unissued_working_copy_still_rejects_unsafe_recorded_text(): void
+    {
+        $templates = new ContractTemplateService();
+        $prepared = $this->directory.'/prepared.docx';
+        $templates->prepare($this->source, $prepared);
+        $this->expectException(\InvalidArgumentException::class);
+        (new ContractGenerationService($templates))->renderWorkingCopy($prepared, [
+            'civil_status'=>null, 'lessee_full_name'=>'${internal}',
+        ], $this->directory.'/working-copy.docx');
+    }
+
     /** @dataProvider invalidSnapshots */
     public function test_invalid_or_incomplete_snapshots_are_rejected(string $field, $value): void
     {

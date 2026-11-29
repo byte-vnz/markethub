@@ -22,7 +22,7 @@
         @endif
     @endif
 <section class="panel" id="personal"><h2>Personal information</h2>
-@if($record->exists)<p class="text-sm text-slate-600 mt-2">Reference: {{ $record->reference }}</p>@endif
+<div class="mt-3"><label for="tenant-reference">Tenant reference</label><input id="tenant-reference" value="{{ $record->exists ? $record->reference : 'Automatically generated upon saving' }}" readonly aria-describedby="tenant-reference-hint"><p id="tenant-reference-hint" class="text-sm text-slate-600 mt-1">Assigned by the system and retained for the life of the record.</p></div>
 @if($record->exists && !$record->last_name)<p class="notice mt-4">Existing name: {{ $record->name }}. Leave both name fields blank to preserve it, or verify and enter the structured name. Existing names are never split automatically.</p>@endif
 <div class="grid md:grid-cols-2 gap-x-6 gap-y-2">
 @foreach(['last_name'=>'Last name','first_name'=>'First name','middle_name'=>'Middle name','middle_initial'=>'Middle initial'] as $field=>$label)

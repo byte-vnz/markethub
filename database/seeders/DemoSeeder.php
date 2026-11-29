@@ -151,7 +151,6 @@ class DemoSeeder extends Seeder
                         continue;
                     }
                     $tenant = Tenant::create([
-                        "reference" => "DEMO-T-" . ($index + 1),
                         "name" => "Fictional Tenant " . ($index + 1),
                         "phone" => "00000000000",
                         "address" => "Demonstration address only",

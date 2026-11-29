@@ -55,6 +55,10 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         AssignmentController::class,
         "transfer",
     ])->name("assignments.transfer");
+    Route::get('/assignments/{assignment}/correct-initial', [\App\Http\Controllers\InitialAssignmentCorrectionController::class,'review'])
+        ->name('assignments.correct-initial');
+    Route::post('/assignments/{assignment}/correct-initial', [\App\Http\Controllers\InitialAssignmentCorrectionController::class,'apply'])
+        ->name('assignments.correct-initial.apply');
     Route::get("/billing", [BillingController::class, "index"])->name("billing.index");
     Route::get("/billing/create", [BillingController::class, "create"])->name("billing.create");
     Route::post("/billing/generate", [BillingController::class, "generate"])->name(
@@ -137,6 +141,14 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         \App\Http\Controllers\LeaseContractController::class,
         "store",
     ])->name("contracts.store");
+    Route::get("/contracts/working-copy", [
+        \App\Http\Controllers\ContractWorkingCopyController::class,
+        "form",
+    ])->name("contracts.working-copy");
+    Route::post("/contracts/working-copy", [
+        \App\Http\Controllers\ContractWorkingCopyController::class,
+        "download",
+    ])->name("contracts.working-copy.download");
     Route::get("/contract-templates", [
         \App\Http\Controllers\LeaseContractController::class,
         "templates",

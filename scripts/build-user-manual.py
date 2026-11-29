@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import re
 from pathlib import Path
 
@@ -394,7 +395,24 @@ def make_docx(source, output, title, version, date, revision):
     doc.core_properties.title = title
     doc.core_properties.subject = "Market Stall Management and Monitoring System"
     doc.core_properties.version = version
-    doc.save(output)
+    staged = output.with_name(output.name + ".tmp")
+    backup = output.with_name(output.name + ".bak")
+    try:
+        doc.save(staged)
+        try:
+            os.replace(staged, output)
+        except PermissionError:
+            # Some Windows file filters deny replacing an existing DOCX even
+            # after closing it. Preserve the previous export until renamed.
+            output.rename(backup)
+            try:
+                staged.rename(output)
+            except Exception:
+                backup.rename(output)
+                raise
+            backup.unlink()
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def diagram_text(draw, text, box, size=29, bold=False, fill="#172232"):
@@ -472,11 +490,19 @@ def qa_pdf(path):
 
 def render_pdf(path):
     import pypdfium2 as pdfium
+    def save_png(image, output):
+        staged = output.with_name(output.name + ".tmp")
+        try:
+            image.save(staged, format="PNG")
+            os.replace(staged, output)
+        finally:
+            staged.unlink(missing_ok=True)
+
     folder=MANUAL/"qa"/path.stem; folder.mkdir(parents=True,exist_ok=True)
     pdf=pdfium.PdfDocument(str(path)); thumbs=[]
     for n in range(len(pdf)):
         page=pdf[n]; bitmap=page.render(scale=1.5); img=bitmap.to_pil().convert("RGB")
-        img.save(folder/("page-%03d.png" % (n+1)))
+        save_png(img, folder/("page-%03d.png" % (n+1)))
         thumb=img.copy(); thumb.thumbnail((298,422))
         canvas=PILImage.new("RGB",(318,454),"#dbe2e9")
         canvas.paste(thumb,((318-thumb.width)//2,9))
@@ -487,7 +513,7 @@ def render_pdf(path):
     for start in range(0,len(thumbs),12):
         batch=thumbs[start:start+12]; sheet=PILImage.new("RGB",(1272,454*((len(batch)+3)//4)),"white")
         for j,img in enumerate(batch): sheet.paste(img,((j%4)*318,(j//4)*454))
-        sheet.save(folder/("contact-%02d.png" % (start//12+1)))
+        save_png(sheet, folder/("contact-%02d.png" % (start//12+1)))
 
 
 def self_check():

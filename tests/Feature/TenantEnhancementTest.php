@@ -29,7 +29,7 @@ class TenantEnhancementTest extends TestCase
     {
         $this->post('/manage/tenants', $this->profile())->assertSessionHasNoErrors()->assertRedirect();
         $tenant = Tenant::firstOrFail();
-        $this->assertStringStartsWith('T-', $tenant->reference);
+        $this->assertMatchesRegularExpression('/^SPPM\d{4}-\d{2}-\d{2}-0001$/', $tenant->reference);
         $this->assertSame('EXAMPLE, ANA, B.', $tenant->name);
         $this->assertSame('0007-02', $tenant->present_account_number);
         $this->assertSame('SYNTHETIC-ID-123', $tenant->government_id_number);

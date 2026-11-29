@@ -161,3 +161,17 @@ The final application suite passed 284 tests and 2,270 assertions on PHP 8.2.12 
 ## v04 lease source integration — 2026-11-26
 
 Read `docs/V04_CONTRACT_UPGRADE.md` and `docs/CONTRACT_TEMPLATE_MAPPING.md`. The active source is private v04, registered through a derived working copy. Existing v02 history and originals remain. The sample at `.qa/v04/sample-contract-synthetic.docx` uses fictional data and is not an approved issuance. The forced SQLite suite passed 285 tests and 2,287 assertions; the contract suite passed 24 tests and 102 assertions; v1.6 Help passed 43 assertions. Before rollout, authorized staff must perform page-by-page Word comparison and resolve date, location wording, CUSA and payment-schedule discrepancies. No live template approval, migration, database write or issuance was performed.
+
+## Tenant reference sequence — 2026-11-26
+
+Read docs/operations/TENANT_REFERENCE_SEQUENCE.md before rollout. Do not run the migration against live data from this session. Audit existing references read-only, back up, rehearse on an isolated MySQL 5.7 database including parallel first-of-day registrations, then use the forward migration only with operator approval. Preserve the sequence table on rollback.
+The full forced SQLite suite passed 290 tests and 2,314 assertions before the final contract search adjustment. The affected contract suite passed 24 tests and 107 assertions afterward; tenant references passed 5 tests and 25 assertions. The v1.7 manual and authenticated Help check passed; see `docs/user-manual/VERIFICATION.md`.
+
+## Initial lease correction — 2026-11-26
+
+Read `docs/INITIAL_LEASE_CORRECTION.md`. The review/confirm action, revisioned assessment basis, contextual contract error and history guards are implemented in source. The forward migration and v1.8 manual need isolated MySQL/PHP 7.4 and operator rollout verification. Keep old assessments, contract originals, bills, payments and override history. Do not run the migration against live data from this session.
+The first full forced SQLite suite passed 301 tests and 2,369 assertions. The 27 November review found and fixed a reference-only reassessment path and a stale-stall locking gap; the updated full suite passed 305 tests and 2,386 assertions, and the affected contract suite passed 39 tests and 173 assertions. Browser review used fictional SQLite at four widths and was cleaned up. The 27 November v1.8 Help package passed source, PDF-bound and authenticated-download checks; archive verification is recorded in `docs/user-manual/VERIFICATION.md`. Native PHP 7.4, MySQL concurrency and Word layout remain pending.
+
+## Unissued lease working copy — 2026-11-27
+
+See `docs/SEAMLESS_LEASE_WORKING_COPY.md` for the root cause, mapping, validation split, source files and rollout boundary. The separate v04 route generates private temporary DOCX from current data with missing values blank and consolidated advisory warnings; an approved override or unavailable history leaves rent blank. The formal contract path is unchanged; no live database was read or written. Full disposable SQLite tests passed 318/2,467; focused checks passed 21/243. Fictional Chrome 152 passed warning, download and responsive checks. The v1.9 manual and Help exports were rebuilt and authenticated download checks passed; see `docs/user-manual/VERIFICATION.md`. Configure required daily pruning per `docs/operations/INSTALLATION.md` before staff use. Operator target PHP 7.4/MySQL, PDF converter, Word layout and authorized legal review remain pending.

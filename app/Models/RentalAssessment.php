@@ -11,6 +11,7 @@ class RentalAssessment extends Model
         "snapshot" => "encrypted:array",
         "basis" => "array",
         "billing_days" => "integer",
+        "revision" => "integer",
         "automatic_rate_per_sqm" => "decimal:2",
         "automatic_daily_rental" => "decimal:2",
         "rental_difference" => "decimal:2",

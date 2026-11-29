@@ -94,3 +94,22 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 | 71 | [Stall assignment with optional agreement and authorization references](screenshots/stalls/71-optional-agreement-reference.png) | 1440 × 1060 |
 | 72 | [Business registration with blank optional goods, permit and registration fields](screenshots/tenants/72-optional-business-details.png) | 1440 × 1060 |
 | 73 | [Same-stall renewal with optional new agreement reference](screenshots/contracts/73-optional-renewal-reference.png) | 1440 × 1060 |
+
+## Tenant reference generation (v1.7)
+
+| Figure | Fictional application capture | Dimensions |
+| --- | --- | --- |
+| 74 | [Registration form with read-only generated reference notice](screenshots/tenants/74-generated-reference.png) | 1440 × 1060 |
+
+## Initial lease correction (v1.8)
+
+| Figure | Fictional application capture | Dimensions |
+| --- | --- | --- |
+| 75 | [Reviewed first-lease business and rental comparison](screenshots/contracts/75-initial-assignment-correction.png) | 1440 × 1060 |
+
+## Unissued lease working copy (v1.9)
+
+| Figure | Fictional application capture | Dimensions |
+| --- | --- | --- |
+| 76 | [Tenant selection with optional assignment and lease dates](screenshots/contracts/76-unissued-working-copy.png) | 1440 × 1060 |
+| 77 | [Expandable advisory notice and enabled DOCX generation](screenshots/contracts/77-unissued-working-copy-warning.png) | 1440 × 1060 |
