@@ -69,7 +69,7 @@ class FormRecoveryTest extends TestCase
         $path = '/manage/tenants/create';
         $this->from($path)->post('/manage/tenants', [
             'profile_form' => '1', 'first_name' => 'Fictional', 'last_name' => 'Stallholder',
-            'government_id_number' => 'FICTIONAL-ID-NUMBER', 'registration_action' => 'draft',
+            'government_id_number' => 'FICTIONAL-ID-NUMBER',
             'submission_key' => (string) Str::uuid(),
             'businesses' => ['new-2' => ['name' => 'Sample shop', 'status' => 'active']],
             'pending_assignments' => ['new-1' => ['business_key' => 'new-2', 'start_date' => 'bad-date']],

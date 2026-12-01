@@ -27,7 +27,8 @@ class TenantEnhancementTest extends TestCase
 
     public function test_structured_profile_generates_reference_formats_name_and_encrypts_id()
     {
-        $this->post('/manage/tenants', $this->profile())->assertSessionHasNoErrors()->assertRedirect();
+        $this->post('/manage/tenants', $this->profile(['submission_key'=>(string) \Illuminate\Support\Str::uuid()]))
+            ->assertSessionHasNoErrors()->assertRedirect();
         $tenant = Tenant::firstOrFail();
         $this->assertMatchesRegularExpression('/^SPPM\d{4}-\d{2}-\d{2}-0001$/', $tenant->reference);
         $this->assertSame('EXAMPLE, ANA, B.', $tenant->name);
@@ -43,26 +44,25 @@ class TenantEnhancementTest extends TestCase
         $tenant = Tenant::create(['reference'=>'LEGACY','name'=>'Original unsplit name','status'=>'active']);
         $this->get('/manage/tenants/'.$tenant->id)->assertOk()->assertSee('Original unsplit name');
         $this->get('/manage/tenants/'.$tenant->id.'/edit')->assertOk()->assertSee('Original unsplit name');
-        $this->put('/manage/tenants/'.$tenant->id, ['profile_form'=>'1','status'=>'inactive'])->assertSessionHasNoErrors();
+        $this->put('/manage/tenants/'.$tenant->id, ['profile_form'=>'1','remarks'=>'Fictional profile change'])->assertSessionHasNoErrors();
         $this->assertSame('Original unsplit name', $tenant->fresh()->name);
         $this->post('/manage/tenants', ['profile_form'=>'1','status'=>'active'])->assertSessionHasErrors(['last_name','first_name']);
     }
 
-    public function test_unreadable_registration_allows_only_profile_edits_and_preserves_the_saved_draft(): void
+    public function test_migrated_unreadable_registration_allows_profile_edits_and_preserves_the_opaque_draft(): void
     {
         $tenant = Tenant::create(['reference'=>'UNREADABLE-DRAFT','name'=>'Fictional tenant','status'=>'draft']);
         $draft = $this->encryptWithDifferentKey('{"version":"unreadable","assignments":[{"stall_id":12}]}');
         \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenant->id)->update(['registration_draft'=>$draft]);
+        (require database_path('migrations/2026_12_02_000001_simplify_tenant_accounts.php'))->up();
         $url = '/manage/tenants/'.$tenant->id;
 
-        $this->get($url.'/edit')->assertOk()->assertSee('Saved registration details are unavailable')
-            ->assertSee('Save profile changes')->assertDontSee('Confirm registration')->assertDontSee($draft);
-        $this->put($url,['profile_form'=>'1','status'=>'draft','remarks'=>'Verified fictional edit'])
+        $this->get($url.'/edit')->assertOk()->assertSee('Save changes')->assertDontSee('Confirm registration')->assertDontSee($draft);
+        $this->put($url,['profile_form'=>'1','remarks'=>'Verified fictional edit'])
             ->assertSessionHasNoErrors()->assertRedirect();
-        $this->put($url,['profile_form'=>'1','status'=>'active'])->assertSessionHasErrors('status');
         $this->put($url,['profile_form'=>'1','registration_action'=>'confirm',
             'submission_key'=>(string) \Illuminate\Support\Str::uuid()])->assertSessionHasErrors('registration_action');
-        $this->assertSame('draft', $tenant->fresh()->status);
+        $this->assertSame('active', $tenant->fresh()->status);
         $this->assertSame('Verified fictional edit', $tenant->fresh()->remarks);
         $this->assertSame($draft, $tenant->fresh()->getRawOriginal('registration_draft'));
         $this->assertDatabaseCount('stall_assignments', 0);
@@ -92,7 +92,7 @@ class TenantEnhancementTest extends TestCase
 
     public function test_malformed_envelope_and_authenticated_invalid_draft_shape_remain_protected(): void
     {
-        $tenant = Tenant::create(['reference'=>'MALFORMED-DRAFT','name'=>'Fictional tenant','status'=>'draft']);
+        $tenant = Tenant::create(['reference'=>'MALFORMED-DRAFT','name'=>'Fictional tenant','status'=>'active']);
         $malformed = base64_encode('{"iv":[],"value":"test","mac":"test"}');
         $unexpected = \Illuminate\Support\Facades\Crypt::encryptString(
             '{"version":"fictional","assignments":[{"business_id":1,"start_date":[]}]}'
@@ -101,7 +101,7 @@ class TenantEnhancementTest extends TestCase
             \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenant->id)
                 ->update(['registration_draft'=>$ciphertext]);
             $this->get('/manage/tenants/'.$tenant->id.'/edit')->assertOk()
-                ->assertSee('Saved registration details are unavailable')->assertDontSee($ciphertext);
+                ->assertSee('Save changes')->assertDontSee($ciphertext);
             $this->artisan('tenants:audit-encryption',['--tenant'=>(string)$tenant->id])
                 ->expectsOutput("Tenant {$tenant->id} | registration_draft | unreadable")->assertExitCode(0);
         }
@@ -176,7 +176,8 @@ class TenantEnhancementTest extends TestCase
 
     public function test_sensitive_access_masking_validation_flash_and_audit_privacy()
     {
-        $this->post('/manage/tenants',$this->profile())->assertSessionHasNoErrors();
+        $this->post('/manage/tenants',$this->profile(['submission_key'=>(string) \Illuminate\Support\Str::uuid()]))
+            ->assertSessionHasNoErrors();
         $tenant = Tenant::firstOrFail();
         $this->get('/manage/tenants/'.$tenant->id)->assertOk()->assertDontSee('SYNTHETIC-ID-123');
         $this->get('/manage/tenants/'.$tenant->id.'?tab=personal')->assertOk()->assertSee('SYNTHETIC-ID-123');

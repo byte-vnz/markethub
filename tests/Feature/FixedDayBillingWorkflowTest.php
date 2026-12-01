@@ -33,7 +33,7 @@ class FixedDayBillingWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_registration_preview_and_resumed_draft_use_the_same_fixed_days_and_record_only_cusa()
+    public function test_registration_preview_and_save_use_the_same_fixed_days_and_record_only_cusa()
     {
         config(['billing.fixed_day_enabled'=>true]);
         $stall = $this->stall('WEEKLY');
@@ -49,22 +49,13 @@ class FixedDayBillingWorkflowTest extends TestCase
 
         $registration = [
             'profile_form'=>'1','status'=>'active','first_name'=>'Fictional','last_name'=>'Stallholder',
-            'registration_action'=>'draft','submission_key'=>(string) Str::uuid(),
+            'submission_key'=>(string) Str::uuid(),
             'businesses'=>['fruit'=>['business_category_id'=>$this->category->id,'status'=>'active','permitted_goods'=>'Fictional fruit']],
             'pending_assignments'=>[$selection + ['business_key'=>'fruit']],
         ];
         $this->post('/manage/tenants', $registration)->assertSessionHasNoErrors()->assertRedirect();
         $tenant = Tenant::firstOrFail();
-        $this->assertSame(9, (int) $tenant->registration_draft['assignments'][0]['billing_interval_days']);
-        $this->assertSame('3.25', $tenant->registration_draft['assignments'][0]['daily_cusa']);
-        $this->get('/manage/tenants/'.$tenant->id.'/edit')->assertOk()
-            ->assertSee('name="pending_assignments[0][billing_interval_days]"', false)->assertSee('value="3.25"', false);
-
-        $registration['businesses']['fruit']['id'] = $tenant->businesses()->firstOrFail()->id;
-        $this->put('/manage/tenants/'.$tenant->id, array_replace($registration, [
-            'registration_action'=>'confirm','submission_key'=>(string) Str::uuid(),
-            'registration_version'=>$tenant->registration_draft['version'],
-        ]))->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertNull($tenant->registration_draft);
         $assessment = $tenant->assignments()->firstOrFail()->agreement->assessment;
         $this->assertTrue($assessment->isFixedDays());
         $this->assertSame('213.75', $assessment->total_monthly_rental_cusa);
@@ -85,7 +76,7 @@ class FixedDayBillingWorkflowTest extends TestCase
 
         $this->post('/manage/tenants', [
             'profile_form'=>'1','status'=>'active','first_name'=>'Fictional','last_name'=>'Registration',
-            'registration_action'=>'confirm','submission_key'=>(string) Str::uuid(),
+            'submission_key'=>(string) Str::uuid(),
             'businesses'=>['fruit'=>['business_category_id'=>$this->category->id,'status'=>'active','permitted_goods'=>'Fictional fruit']],
             'pending_assignments'=>[['business_key'=>'fruit','stall_id'=>$preview['stall_id'],
                 'start_date'=>$preview['start_date'],'billing_interval_days'=>'']],
@@ -126,7 +117,7 @@ class FixedDayBillingWorkflowTest extends TestCase
         $this->get(route('assignments.create'))->assertOk()->assertDontSee('Billing interval');
         $this->get(route('assignments.transfer-form', $fixed))->assertOk()
             ->assertSee('Use a 7-day interval boundary after the original start on 2026-11-02.')
-            ->assertSee('The new monthly term must also start on the first day of a month.')
+            ->assertSee('If renewing on a monthly basis, the new term must also start on the first day of a month.')
             ->assertDontSee('Billing interval (days)');
         $this->get(route('billing.create', ['billing_mode'=>'fixed_days']))->assertOk()->assertSee('WEEKLY');
         $this->post(route('billing.generate'), array_replace($payload, ['period_start'=>'2026-11-16','assignment_ids'=>[$fixed->id]]))

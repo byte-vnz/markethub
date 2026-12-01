@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{BusinessCategoryRentalRate, Market, MarketSection, RentalOverride, RentalPolicy, Stall, Tenant, User};
-use App\Services\{AssignmentService, BillingService, BusinessCategoryService, RentalCalculationService, RentalOverrideService};
+use App\Services\{AssignmentService, BillingService, BusinessCategoryService, RentalCalculationService, RentalOverrideService, TenantDataService};
 use Carbon\Carbon;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -173,8 +173,8 @@ class RentalOverrideTest extends TestCase
         $p = $this->pending(['effective_until' => '2030-02-28', 'override_rate_per_sqm' => '30']);
         $this->policy->update(['allow_out_of_range_overrides' => true, 'override_authority_reference' => 'Test']);
         $this->invalid('override_authority', fn () => $this->approve($p));
-        $a->tenant->update(['status' => 'inactive']);
-        $this->invalid('stall_assignment_id', fn () => $this->approve($p));
+        app(TenantDataService::class)->changeAccountStatus($this->actor, $a->tenant_id, false, null);
+        $this->invalid('override_authority', fn () => $this->approve($p));
     }
 
     public function test_draft_edit_submission_rejection_versioning_and_scope()

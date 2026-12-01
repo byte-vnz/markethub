@@ -1,12 +1,34 @@
 @extends('layouts.app')
 @section('title',$record->name)
-@section('subtitle',$record->reference.' · '.ucfirst($record->status))
+@section('subtitle')
+    <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span>Reference No. <strong>{{ $record->reference }}</strong></span>
+        <span>Account Status @include('tenants.account-badge')</span>
+        @if($canManageAccounts)
+            @if($record->isActiveAccount())
+                <a class="text-blue-800 underline underline-offset-2" data-tenant-deactivate href="{{ route('records.show', ['tenants',$record->id,'tab'=>$tab,'deactivate'=>1]) }}#tenant-deactivation">Deactivate account</a>
+            @else
+                <button form="reactivate-tenant-form" type="submit" class="font-semibold text-blue-800 underline underline-offset-2">Reactivate account</button>
+            @endif
+        @endif
+    </span>
+@endsection
 @section('actions')
     @can('update',$record)
-        <a class="btn" href="{{ route('records.edit',['tenants',$record->id]) }}">{{ $record->status === 'draft' ? 'Resume registration' : 'Edit tenant' }}</a>
+        <a class="btn" href="{{ route('records.edit',['tenants',$record->id]) }}">Edit tenant</a>
     @endcan
 @endsection
 @section('content')
+@if($canManageAccounts)
+    @if($record->isActiveAccount())
+        @include('tenants.deactivate')
+    @else
+        <form id="reactivate-tenant-form" method="post" action="{{ route('tenants.account-status', $record->id) }}">
+            @csrf
+            <input type="hidden" name="status" value="active">
+        </form>
+    @endif
+@endif
 @if(session('duplicate_warning'))<p class="notice" role="status">{{ session('duplicate_warning') }}</p>@endif
 @if(session('rental_mode_notice'))<p class="notice" role="status">{{ session('rental_mode_notice') }}</p>@endif
 @if(session('registered_rental_link') && isset($tabs['rental']))
@@ -26,7 +48,6 @@
 @case('overview')
     <section class="panel" aria-labelledby="overview-heading">
         <h2 id="overview-heading">Overview</h2>
-        @if($record->status === 'draft')<p class="notice mt-3">Registration is in draft. Pending stall selections do not reserve occupancy.</p>@endif
         <dl class="mt-3">
             <div class="detailrow"><dt>Present account</dt><dd>{{ $record->present_account_number ?: '—' }}</dd></div>
             <div class="detailrow"><dt>Contact number</dt><dd>{{ $record->phone ?: '—' }}</dd></div>
@@ -37,7 +58,9 @@
         </dl>
         <div class="flex flex-wrap gap-2 mt-4">
             @can('reports.personal')<a class="btn secondary" href="{{ route('reports.show',['type'=>'tenant-statement','tenant_id'=>$record->id]) }}">Statement of account</a>@endcan
-            @can('payments.record')<a class="btn secondary" href="{{ route('payments.create',['tenant_id'=>$record->id]) }}">Record payment</a>@endcan
+            @if($record->isActiveAccount() || (isset($balance) && bccomp($balance,'0',2) > 0))
+                @can('payments.record')<a class="btn secondary" href="{{ route('payments.create',['tenant_id'=>$record->id]) }}">Record payment</a>@endcan
+            @endif
         </div>
     </section>
     @break
@@ -50,6 +73,7 @@
             @endforeach
         </dl></section>
         <section class="panel"><h2>Account and identification</h2><dl>
+            <div class="detailrow"><dt>Registration date</dt><dd>{{ optional($record->registered_at ?? $record->created_at)->toDateString() ?? '—' }}</dd></div>
             @foreach(['previous_account_number'=>'Previous account number','present_account_number'=>'Present account number','government_id_type'=>'Government-issued ID type'] as $field=>$label)
                 <div class="detailrow"><dt>{{ $label }}</dt><dd>{{ $record->$field ?: '—' }}</dd></div>
             @endforeach
@@ -99,7 +123,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
             <h2>Stall assignments</h2>
             @can('assignments.manage')
-                @if($record->status==='active')<a class="btn" href="{{ route('assignments.create',['tenant_id'=>$record->id]) }}">Assign existing stall</a>@endif
+                @if($record->isActiveAccount())<a class="btn" href="{{ route('assignments.create',['tenant_id'=>$record->id]) }}">Assign existing stall</a>@endif
             @endcan
         </div>
         @forelse($profileAssignments as $assignment)
@@ -114,10 +138,10 @@
                 </dl>
                 <div class="flex flex-wrap gap-3 mt-3">
                     @can('stalls.view')<a class="text-sm text-blue-800 underline" href="{{ route('records.show',['stalls',$assignment->stall_id]) }}">View stall</a>@endcan
-                    @if($assignment->status==='active')
+                    @if($assignment->status==='active' && $record->isActiveAccount())
                         @can('assignments.manage')<a class="text-sm text-blue-800 underline" href="{{ route('assignments.transfer-form',$assignment) }}">Transfer or renew</a>@endcan
                     @endif
-                    @can('contracts.generate')@can('contracts.download')<a class="text-sm text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$assignment->id]) }}">Generate Lease Contract</a>@endcan @endcan
+                    @if($record->isActiveAccount())@can('contracts.generate')@can('contracts.download')<a class="text-sm text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$assignment->id]) }}">Generate Lease Contract</a>@endcan @endcan @endif
                 </div>
             </article>
         @empty <p class="text-sm text-slate-600 mt-4">No stall assignments recorded.</p> @endforelse
@@ -241,7 +265,7 @@
 
 @case('contracts')
     <section class="panel">
-        <div class="flex flex-wrap items-start justify-between gap-3"><h2 id="lease-contracts-heading">Lease contracts</h2>@can('contracts.generate')@can('contracts.download')<a class="btn" href="{{ route('contracts.create',['tenant_id'=>$record->id]) }}">Generate Lease Contract</a>@endcan @endcan</div>
+        <div class="flex flex-wrap items-start justify-between gap-3"><h2 id="lease-contracts-heading">Lease contracts</h2>@if($record->isActiveAccount())@can('contracts.generate')@can('contracts.download')<a class="btn" href="{{ route('contracts.create',['tenant_id'=>$record->id]) }}">Generate Lease Contract</a>@endcan @endcan @endif</div>
         <div class="tablewrap mt-3" role="region" aria-labelledby="lease-contracts-heading" tabindex="0"><table><thead><tr><th scope="col">Contract</th><th scope="col">Stall</th><th scope="col">Period</th><th scope="col">Status</th></tr></thead><tbody>
             @forelse($contracts as $contract)
                 <tr><td><a class="text-blue-800 underline" href="{{ route('contracts.show',$contract) }}">{{ $contract->control_number }}</a></td><td>{{ $contract->assignment->stall->code }}</td><td>{{ $contract->start_date }} – {{ $contract->end_date }}</td><td>{{ ucfirst($contract->status) }}</td></tr>
@@ -253,10 +277,14 @@
 
 @case('activity')
     <section class="panel"><h2 id="activity-history-heading">Activity history</h2>
-        <div class="tablewrap mt-3" role="region" aria-labelledby="activity-history-heading" tabindex="0"><table><thead><tr><th scope="col">Date and time</th><th scope="col">Action</th><th scope="col">Staff member</th></tr></thead><tbody>
+        <div class="tablewrap mt-3" role="region" aria-labelledby="activity-history-heading" tabindex="0"><table><thead><tr><th scope="col">Date and time</th><th scope="col">Action</th><th scope="col">Staff member</th><th scope="col">Account change</th></tr></thead><tbody>
             @forelse($activity as $event)
-                <tr><td>{{ $event->created_at->format('Y-m-d H:i') }}</td><td>{{ ucfirst(str_replace(['.','_'], ' ', $event->action)) }}</td><td>{{ optional($event->actor)->name ?: 'System' }}</td></tr>
-            @empty <tr><td class="empty" colspan="3">No audit events recorded.</td></tr> @endforelse
+                <tr><td>{{ $event->created_at->format('Y-m-d H:i') }}</td><td>{{ ucfirst(str_replace(['.','_'], ' ', $event->action)) }}</td><td>{{ optional($event->actor)->name ?: 'System' }}</td>
+                    <td>@if(in_array($event->action,['tenants.deactivated','tenants.reactivated'],true))
+                        {{ ucfirst($event->old_values['status']) }} → {{ ucfirst($event->new_values['status']) }}
+                        @if($event->reason)<p class="mt-1 text-sm">{{ $event->reason }}</p>@endif
+                    @else — @endif</td></tr>
+            @empty <tr><td class="empty" colspan="4">No audit events recorded.</td></tr> @endforelse
         </tbody></table></div>
         <div class="mt-4">{{ $activity->links() }}</div>
     </section>

@@ -1,5 +1,13 @@
 # Documentation revisions
 
+## Version 1.13 — 2026-12-02
+
+Replaced the draft-based tenant registration instructions with a single Save Registration action. Added Active and Inactive account filters, administrator deactivation and reactivation, and the continuity of existing stall and financial obligations.
+
+## Version 1.12 — 2026-12-01
+
+Updated assignment, registration and transfer instructions for tagged categories, the daily rent preview, optional occupancy dates, multiple distinct stalls and fallback billing. The guide describes how to request an authorized monthly rent override after assignment.
+
 ## Version 1.11 — 2026-12-01
 
 Documented the default static v04 lease generator, recorded fixed-day and legacy amounts, advisory warnings and the preserved original download controls for historical records. Replaced the current generation figures and workflow.

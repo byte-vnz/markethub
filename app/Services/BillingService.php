@@ -22,7 +22,7 @@ class BillingService
         }
         $this->check($due >= $start->toDateString(), "Due date cannot precede billing period.");
         return DB::transaction(function () use ($actor, $assignment, $period, $due, $end, $fixed) {
-            Tenant::whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
             $a = StallAssignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
             $existing = RentalBill::where("stall_assignment_id", $a->id)
                 ->where("period", $period)
@@ -85,7 +85,7 @@ class BillingService
     {
         $this->authorize($actor, "billing.post");
         return DB::transaction(function () use ($actor, $bill) {
-            Tenant::whereKey($bill->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($bill->tenant_id)->lockForUpdate()->firstOrFail();
             $b = RentalBill::whereKey($bill->id)->lockForUpdate()->firstOrFail();
             if ($b->status === "posted") {
                 return $b;
@@ -124,7 +124,7 @@ class BillingService
         $amount = Money::normalize($data["amount"], true);
         $this->check(bccomp($amount, "0", 2) !== 0, "Adjustment must be nonzero.");
         return DB::transaction(function () use ($actor, $bill, $data, $amount) {
-            Tenant::whereKey($bill->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($bill->tenant_id)->lockForUpdate()->firstOrFail();
             $b = RentalBill::whereKey($bill->id)->lockForUpdate()->firstOrFail();
             $this->check($b->status === "posted", "Only posted bills can be adjusted.");
             $hash = hash(

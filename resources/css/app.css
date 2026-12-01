@@ -53,3 +53,4 @@ body:not(.sidebar-enhanced) :is([data-menu],[data-sidebar-compact],[data-sidebar
  .nav-item-label,.sidebar-brand-text{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.sidebar-shell,.nav-chevron{transition:none!important}}
+#tenant-deactivation::backdrop { overflow: hidden; overscroll-behavior: contain; }

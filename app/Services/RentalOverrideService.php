@@ -28,7 +28,7 @@ class RentalOverrideService
     private function locked(StallAssignment $assignment, callable $operation)
     {
         return DB::transaction(function () use ($assignment, $operation) {
-            $tenant = Tenant::whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
+            $tenant = Tenant::withTrashed()->whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
             $a = StallAssignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
             $this->check((int) $tenant->id === (int) $a->tenant_id, 'tenant_id', 'The assignment belongs to another tenant.');
             $a->setRelation('tenant', $tenant);
@@ -53,7 +53,7 @@ class RentalOverrideService
 
     private function eligible(StallAssignment $a, RentalAssessment $initial): void
     {
-        $this->check($a->status === 'active' && $a->tenant->status === 'active' && $a->business &&
+        $this->check($a->status === 'active' && $a->tenant && $a->business &&
             $a->business->status === 'active' && (int) $a->business->tenant_id === (int) $a->tenant_id &&
             (int) $a->business_id === (int) $initial->business_id, 'stall_assignment_id', 'Choose an active assignment with its assessed business and tenant.');
     }

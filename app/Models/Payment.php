@@ -7,7 +7,7 @@ class Payment extends Model
     protected $casts = ["amount" => "decimal:2"];
     public function tenant()
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->belongsTo(Tenant::class)->withTrashed();
     }
     public function officer()
     {

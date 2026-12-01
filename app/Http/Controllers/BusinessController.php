@@ -19,8 +19,13 @@ class BusinessController extends Controller
         if ($request->boolean('orphaned')) {
             $this->authorize('tenants.manage');
             $query->doesntHave('tenant');
-        } elseif (!$request->user()->can('tenants.manage')) {
-            $query->has('tenant');
+        } elseif (!$request->user()->canManageTenantAccounts()) {
+            $query->where(function ($query) use ($request) {
+                $query->whereHas('tenant', fn ($tenant) => $tenant->active()->whereNull('tenants.deleted_at'));
+                if ($request->user()->can('tenants.manage')) {
+                    $query->orDoesntHave('tenant');
+                }
+            });
         }
         if ($request->filled('q')) {
             $search = '%'.$filters['q'].'%';
@@ -81,7 +86,7 @@ class BusinessController extends Controller
     {
         $this->authorize('tenants.manage');
         $data = $request->validate(['tenant_reference'=>'required|string|max:60','reason'=>'required|string|max:2000']);
-        $tenant = Tenant::where('reference', $data['tenant_reference'])->first();
+        $tenant = Tenant::active()->where('reference', $data['tenant_reference'])->first();
         if (!$tenant) {
             throw \Illuminate\Validation\ValidationException::withMessages(['tenant_reference'=>'Choose an existing tenant by its exact reference.']);
         }

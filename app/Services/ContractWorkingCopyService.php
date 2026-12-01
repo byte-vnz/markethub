@@ -31,10 +31,13 @@ class ContractWorkingCopyService
         $assignment = isset($data['assignment_id'])
             ? StallAssignment::with(['tenant','stall.section','business','agreement.assessment'])->findOrFail($data['assignment_id'])
             : null;
-        $tenant = isset($data['tenant_id']) ? Tenant::findOrFail($data['tenant_id'])
+        $tenant = isset($data['tenant_id']) ? Tenant::withTrashed()->findOrFail($data['tenant_id'])
             : ($assignment ? $assignment->tenant : null);
         if (!$tenant || ($assignment && (int) $assignment->tenant_id !== (int) $tenant->id)) {
             throw ValidationException::withMessages(['assignment_id'=>'Choose an assignment belonging to the selected tenant.']);
+        }
+        if (!$tenant->isActiveAccount()) {
+            throw ValidationException::withMessages(['tenant_id'=>'Reactivate the tenant before generating a lease contract.']);
         }
 
         $governmentId = $tenant->governmentId();

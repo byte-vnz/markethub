@@ -44,6 +44,7 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         "assignments.create",
     );
     Route::post("/assignments", [AssignmentController::class, "store"])->name("assignments.store");
+    Route::post('/assignments/preview', [AssignmentController::class, 'preview'])->name('assignments.preview');
     Route::post("/assignments/{assignment}/end", [AssignmentController::class, "end"])->name(
         "assignments.end",
     );

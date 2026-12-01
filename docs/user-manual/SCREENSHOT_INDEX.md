@@ -9,7 +9,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 03 | stalls / directory | [03-directory.png](screenshots/stalls/03-directory.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 04 | stalls / map | [04-map.png](screenshots/stalls/04-map.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 05 | stalls / stall form | [05-stall-form.png](screenshots/stalls/05-stall-form.png) | 1905×1229 | Actual fictional browser capture, unified enhancement |
-| 06 | tenants / list | [06-list.png](screenshots/tenants/06-list.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
+| 06 | tenants / list | [06-list.png](screenshots/tenants/06-list.png) | 1440×1060 | Fictional v1.13 capture with account filters |
 | 07 | tenants / form | [07-form.png](screenshots/tenants/07-form.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 08 | tenants / validation | [08-validation.png](screenshots/tenants/08-validation.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 09 | tenants / profile | [09-profile.png](screenshots/tenants/09-profile.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
@@ -30,8 +30,8 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 24 | administration / settings | [24-settings.png](screenshots/administration/24-settings.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 25 | administration / audit | [25-audit.png](screenshots/administration/25-audit.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 26 | authentication / mobile menu | [26-mobile-menu.png](screenshots/authentication/26-mobile-menu.png) | 390×844 | Actual fictional browser capture, unified enhancement |
-| 27 | stalls / assignment form | [27-assignment-form.png](screenshots/stalls/27-assignment-form.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 28 | stalls / assignment saved | [28-assignment-saved.png](screenshots/stalls/28-assignment-saved.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
+| 27 | stalls / assignment form | [27-assignment-form.png](screenshots/stalls/27-assignment-form.png) | 1440×1060 | Actual fictional v1.12 capture, tagged rate and daily rent |
+| 28 | stalls / assignment saved | [28-assignment-saved.png](screenshots/stalls/28-assignment-saved.png) | 1440×1060 | Actual fictional v1.12 capture, saved occupancy and advisory |
 | 29 | contracts / generation confirmation | [29-generation-confirmation.png](screenshots/contracts/29-generation-confirmation.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 30 | payments / billing run | [30-billing-run.png](screenshots/payments/30-billing-run.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 31 | payments / bill posted | [31-bill-posted.png](screenshots/payments/31-bill-posted.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
@@ -42,7 +42,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 36 | stalls / categories | [36-categories.png](screenshots/stalls/36-categories.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 37 | administration / rates | [37-rates.png](screenshots/administration/37-rates.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 38 | tenants / business | [38-business.png](screenshots/tenants/38-business.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
-| 39 | contracts / renew transfer | [39-renew-transfer.png](screenshots/contracts/39-renew-transfer.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
+| 39 | contracts / renew transfer | [39-renew-transfer.png](screenshots/contracts/39-renew-transfer.png) | 1440×1060 | Actual fictional v1.12 capture, tagged rate and preview |
 | 40 | contracts / void history | [40-void-history.png](screenshots/contracts/40-void-history.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 41 | stalls / billed end validation | [41-billed-end-validation.png](screenshots/stalls/41-billed-end-validation.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 42 | stalls / layout editor | [42-layout-editor.png](screenshots/stalls/42-layout-editor.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
@@ -52,9 +52,9 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 46 | categories / business categories | [46-business-categories.jpg](screenshots/categories/46-business-categories.jpg) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 47 | categories / category history | [47-category-history.jpg](screenshots/categories/47-category-history.jpg) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 48 | categories / rental policy | [48-rental-policy.jpg](screenshots/categories/48-rental-policy.jpg) | 1905×994 | Actual fictional browser capture, unified enhancement |
-| 49 | tenants / unified registration | [49-unified-registration.jpg](screenshots/tenants/49-unified-registration.jpg) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 50 | tenants / rental preview | [50-rental-preview.jpg](screenshots/tenants/50-rental-preview.jpg) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 51 | tenants / profile tabs | [51-profile-tabs.jpg](screenshots/tenants/51-profile-tabs.jpg) | 1905×800 | Actual fictional browser capture, unified enhancement |
+| 49 | tenants / registration | [49-unified-registration.jpg](screenshots/tenants/49-unified-registration.jpg) | 1440×1060 | Fictional v1.13 registration form |
+| 50 | tenants / rental preview | [50-rental-preview.jpg](screenshots/tenants/50-rental-preview.jpg) | 1440×1060 | Fictional v1.13 tagged rate and fixed-day breakdown |
+| 51 | tenants / profile tabs | [51-profile-tabs.jpg](screenshots/tenants/51-profile-tabs.jpg) | 1440×1060 | Fictional v1.13 profile with status beside the reference |
 | 52 | tenants / business tab | [52-business-tab.jpg](screenshots/tenants/52-business-tab.jpg) | 1920×806 | Actual fictional browser capture, unified enhancement |
 
 Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 reuse the current registration/business-tab captures49/52. Figure32 shows an additional unposted illustration draft whose prompt was cancelled and draft voided; only the original PHP2,000 payment was posted. Some figures show earlier stages of the same fictional lifecycle. See verification/unified-browser-evidence.json for the final state.
@@ -82,8 +82,8 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 
 | Figure | Fictional application capture | Dimensions |
 | --- | --- | --- |
-| 67 | [Seven-day assignment form](screenshots/stalls/67-fixed-day-assignment.png) | 1440 × 970 |
-| 68 | [Nine-day registration preview showing base rent and recorded CUSA](screenshots/tenants/68-fixed-day-preview.png) | 1440 × 970 |
+| 67 | [Seven-day assignment form, refreshed in v1.12](screenshots/stalls/67-fixed-day-assignment.png) | 1440 × 1060 |
+| 68 | [Nine-day registration preview showing base rent and recorded CUSA, refreshed in v1.12](screenshots/tenants/68-fixed-day-preview.png) | 1440 × 1060 |
 | 69 | [Fixed-day generation form with the interval start and due date](screenshots/payments/69-fixed-day-generation.png) | 1440 × 970 |
 | 70 | [Posted 1–7 November bill with coverage and record-only CUSA](screenshots/payments/70-fixed-day-bill.png) | 1440 × 970 |
 
@@ -91,9 +91,9 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 
 | Figure | Fictional application capture | Dimensions |
 | --- | --- | --- |
-| 71 | [Stall assignment with optional agreement and authorization references](screenshots/stalls/71-optional-agreement-reference.png) | 1440 × 1060 |
+| 71 | [Stall assignment with optional occupancy dates and agreement reference, refreshed in v1.12](screenshots/stalls/71-optional-agreement-reference.png) | 1440 × 1060 |
 | 72 | [Business registration with blank optional goods, permit and registration fields](screenshots/tenants/72-optional-business-details.png) | 1440 × 1060 |
-| 73 | [Same-stall renewal with optional new agreement reference](screenshots/contracts/73-optional-renewal-reference.png) | 1440 × 1060 |
+| 73 | [Same-stall renewal with optional new agreement reference, refreshed in v1.12](screenshots/contracts/73-optional-renewal-reference.png) | 1440 × 1060 |
 
 ## Tenant reference generation (v1.7)
 
@@ -119,3 +119,11 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 | Figure | Fictional application capture | Dimensions |
 | --- | --- | --- |
 | 78 | [Profile edit with an unavailable saved registration](screenshots/tenants/78-unavailable-registration.png) | 1440 × 1060 |
+
+## Tenant account status (v1.13)
+
+| Figure | Fictional capture | Size |
+| --- | --- | --- |
+| 79 | [Save Registration](screenshots/tenants/79-save-registration.png) | 1440 × 1060 |
+| 80 | [Account deactivation dialog](screenshots/tenants/80-tenant-deactivation.png) | 1440 × 1060 |
+| 81 | [Inactive account with reactivation action](screenshots/tenants/81-inactive-account.png) | 1440 × 1060 |

@@ -47,27 +47,27 @@ class UnifiedTenantRegistrationTest extends TestCase
         $this->assertSame('active', $business->fresh()->status);
     }
 
-    public function test_draft_choices_are_encrypted_and_resume_without_reserving_a_stall()
+    public function test_one_save_creates_active_occupancy_and_records_the_helpers()
     {
         $category = $this->category();
         $stall = $this->stall();
-        $this->post('/manage/tenants', $this->profile() + $this->choices($category, $stall))->assertSessionHasNoErrors()->assertRedirect();
-        $tenant = Tenant::firstOrFail();
-        $this->assertSame('draft', $tenant->status);
-        $this->assertSame('Fictional Helper', $tenant->registration_draft['assignments'][0]['helpers'][0]['full_name']);
-        $this->assertStringNotContainsString('Fictional Helper', $tenant->getRawOriginal('registration_draft'));
+        $this->approveRates($category, $stall->market);
+        $this->post('/manage/tenants', $this->profile() + $this->choices($category, $stall))
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $tenant = Tenant::sole();
+        $this->assertSame('active', $tenant->status);
+        $this->assertNull($tenant->registration_draft);
         $this->assertArrayNotHasKey('registration_draft', $tenant->toArray());
-        $this->assertSame($stall->id, (int)$tenant->registration_draft['assignments'][0]['stall_id']);
-        $this->assertSame('vacant', $stall->fresh()->status);
-        $this->assertSame(0, StallAssignment::count());
-        $this->assertSame(0, TenantHelper::count());
-        $this->get('/manage/tenants/'.$tenant->id.'/edit')->assertOk()->assertSee('Fictional Helper')->assertSee('Confirm registration');
+        $this->assertSame('occupied', $stall->fresh()->status);
+        $this->assertSame($tenant->id, StallAssignment::sole()->tenant_id);
+        $this->assertSame('Fictional Helper', TenantHelper::sole()->full_name);
+        $this->assertSame('Fictional Helper', RentalAssessment::sole()->snapshot['tenant']['helper_1']);
     }
-
-    public function test_maximum_pending_draft_round_trips_multibyte_helper_remarks()
+    public function test_registration_retains_multibyte_remarks_for_twenty_assignment_helpers()
     {
         $category = $this->category();
         $stall = $this->stall();
+        $this->approveRates($category, $stall->market);
         $choices = $this->choices($category, $stall);
         $remarks = str_repeat('🛒', 2000);
         $pending = [];
@@ -83,17 +83,12 @@ class UnifiedTenantRegistrationTest extends TestCase
         $choices['pending_assignments'] = $pending;
         $this->post('/manage/tenants', $this->profile() + $choices)->assertSessionHasNoErrors()->assertRedirect();
         $tenant = Tenant::firstOrFail();
-        $draft = $tenant->registration_draft;
-        $this->assertCount(10, $draft['assignments']);
-        $this->assertGreaterThan(65535, strlen($tenant->getRawOriginal('registration_draft')));
-        foreach ($draft['assignments'] as $assignment) {
-            $this->assertSame([$remarks, $remarks], array_column($assignment['helpers'], 'remarks'));
+        $this->assertCount(10, $tenant->assignments);
+        $this->assertSame(20, $tenant->helpers()->count());
+        foreach ($tenant->helpers as $helper) {
+            $this->assertSame($remarks, $helper->remarks);
         }
-        $this->get('/manage/tenants/'.$tenant->id.'/edit')->assertOk()->assertSee('Fictional second helper 9')->assertSee($remarks);
-        $this->assertSame(0, TenantHelper::count());
-        $this->assertSame(0, StallAssignment::count());
     }
-
     public function test_lease_filters_distinguish_generated_and_approved_ready_records()
     {
         $stall = $this->stall();
@@ -121,72 +116,47 @@ class UnifiedTenantRegistrationTest extends TestCase
         $this->get('/manage/tenants?lease_status=ready')->assertOk()->assertSee('TENANT-GENERATED')->assertSee('TENANT-APPROVED');
     }
 
-    public function test_draft_confirmation_requires_assignment_permission_and_rechecks_stall_availability()
+    public function test_staff_can_register_a_business_but_cannot_submit_stall_selections()
     {
         $category = $this->category();
         $stall = $this->stall();
-        $this->approveRates($category, $stall->market);
-        $this->post('/manage/tenants', $this->profile() + $this->choices($category, $stall))->assertSessionHasNoErrors();
-        $tenant = Tenant::firstOrFail();
+        $staff = $this->operator('Market Staff', 'registration-staff');
         $choices = $this->choices($category, $stall);
-        $choices['businesses']['fruit']['id'] = $tenant->businesses()->firstOrFail()->id;
-        $confirmation = $this->profile(['registration_action'=>'confirm','registration_version'=>$tenant->registration_draft['version']]) + $choices;
-        $url = '/manage/tenants/'.$tenant->id;
-        $this->actingAs($this->operator('Market Staff', 'draft-staff'))->put($url, $confirmation)->assertForbidden();
-        $stall->update(['status'=>'maintenance']);
-        $this->actingAs($this->actor)->from($url.'/edit')->put($url, $confirmation)->assertSessionHasErrors('assignment');
-        $this->assertSame('draft', $tenant->fresh()->status);
-        $this->assertSame(0, TenantHelper::count());
-        $stall->update(['status'=>'vacant']);
-        $this->put($url, $confirmation)->assertSessionHasNoErrors()->assertRedirect();
-        $this->assertSame('active', $tenant->fresh()->status);
-        $this->assertSame(1, TenantHelper::count());
-        $this->assertSame('Fictional Helper', RentalAssessment::firstOrFail()->snapshot['tenant']['helper_1']);
+        $this->actingAs($staff)->post('/manage/tenants', $this->profile() + $choices)->assertForbidden();
+        $this->assertDatabaseCount('tenants', 0);
+        $this->post('/manage/tenants', $this->profile() + ['businesses'=>$choices['businesses']])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseCount('businesses', 1);
+        $this->assertDatabaseCount('stall_assignments', 0);
     }
 
-    public function test_nested_business_changes_make_a_saved_registration_form_stale()
+    public function test_profile_edits_cannot_update_owned_businesses_through_registration()
     {
         $category = $this->category();
         $choices = ['businesses'=>['fruit'=>['name'=>'Fictional fruit stall','business_category_id'=>$category->id,'status'=>'active']]];
         $this->post('/manage/tenants', $this->profile() + $choices)->assertSessionHasNoErrors();
-        $tenant = Tenant::firstOrFail();
-        $business = $tenant->businesses()->firstOrFail();
-        $version = $tenant->registration_draft['version'];
+        $tenant = Tenant::sole();
+        $business = $tenant->businesses()->sole();
         $url = '/manage/tenants/'.$tenant->id;
-        $this->put($url.'/businesses/'.$business->id, ['name'=>'Verified fictional trade','business_category_id'=>$category->id,'status'=>'active'])->assertSessionHasNoErrors();
-
-        $choices['businesses']['fruit']['id'] = $business->id;
-        $this->from($url.'/edit')->put($url, $this->profile(['registration_action'=>'confirm','registration_version'=>$version]) + $choices)->assertSessionHasErrors('registration_version');
+        $this->put($url.'/businesses/'.$business->id, ['name'=>'Verified fictional trade','business_category_id'=>$category->id,'status'=>'active'])
+            ->assertSessionHasNoErrors();
+        $this->from($url.'/edit')->put($url, $choices)->assertSessionHasErrors('businesses');
         $this->assertSame('Verified fictional trade', $business->fresh()->name);
-        $this->assertSame('draft', $tenant->fresh()->status);
-        $this->get($url.'/edit')->assertOk()->assertSee('Verified fictional trade')->assertDontSee('Fictional fruit stall');
+        $this->assertSame('active', $tenant->fresh()->status);
     }
 
-    public function test_validation_retry_does_not_refresh_an_outdated_registration_version()
+    public function test_validation_retry_retains_the_registration_key_without_creating_a_partial_record()
     {
-        $category = $this->category();
-        $stall = $this->stall();
-        $choices = $this->choices($category, $stall);
-        $this->post('/manage/tenants', $this->profile() + $choices)->assertSessionHasNoErrors();
-        $tenant = Tenant::firstOrFail();
-        $url = '/manage/tenants/'.$tenant->id;
-        $version = $tenant->registration_draft['version'];
-        $choices['businesses']['fruit']['id'] = $tenant->businesses()->firstOrFail()->id;
-        $this->put($url, $this->profile(['first_name'=>'Verified','registration_version'=>$version]) + $choices)->assertSessionHasNoErrors();
-
-        $invalidChoices = $choices;
-        $invalidChoices['pending_assignments'][0]['start_date'] = 'invalid';
-        $outdated = $this->profile(['first_name'=>'Outdated','registration_version'=>$version]);
-        $this->from($url.'/edit')->put($url, $outdated + $invalidChoices)->assertSessionHasErrors('pending_assignments.0.start_date');
-        $view = $this->get($url.'/edit')->assertOk();
-        preg_match('/name="registration_version" value="([^"]+)"/', $view->getContent(), $hidden);
-        $this->assertSame($version, $hidden[1] ?? null);
-        $outdated['registration_version'] = $hidden[1];
-        $this->from($url.'/edit')->put($url, $outdated + $choices)->assertSessionHasErrors('registration_version');
-        $this->assertSame('Verified', $tenant->fresh()->first_name);
+        $profile = $this->profile();
+        $path = '/manage/tenants/create';
+        $this->from($path)->post('/manage/tenants', array_replace($profile, ['first_name'=>null]))
+            ->assertSessionHasErrors('first_name');
+        $this->assertDatabaseCount('tenants', 0);
+        $this->get($path)->assertOk()->assertSee('name="submission_key" value="'.$profile['submission_key'].'"', false);
+        $this->post('/manage/tenants', $profile)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseCount('tenants', 1);
     }
-
-    public function test_confirmation_is_atomic_with_multiple_businesses_and_no_implicit_lease()
+    public function test_registration_is_atomic_with_multiple_businesses_and_no_implicit_lease()
     {
         $category = $this->category();
         $first = $this->stall('FIRST');
@@ -197,8 +167,8 @@ class UnifiedTenantRegistrationTest extends TestCase
         $choices['businesses']['fruit']['permitted_goods'] = '';
         $choices['businesses']['fruit']['permit_reference'] = '';
         $choices['businesses']['fruit']['registration_reference'] = '';
-        $choices['pending_assignments'][] = ['business_key'=>'other','stall_id'=>$second->id,'start_date'=>today()->startOfMonth()->toDateString(),'concurrent_authorization_reason'=>'Fictional authorized second stall'];
-        $form = $this->profile(['registration_action'=>'confirm']) + $choices;
+        $choices['pending_assignments'][] = ['business_key'=>'other','stall_id'=>$second->id];
+        $form = $this->profile() + $choices;
         $this->from('/manage/tenants/create')->post('/manage/tenants', $form)->assertRedirect('/manage/tenants/create')->assertSessionHasErrors();
         $this->assertSame(0, Tenant::count());
         $this->assertSame(0, Business::count());
@@ -213,6 +183,7 @@ class UnifiedTenantRegistrationTest extends TestCase
         $this->assertSame(2, RentalAgreement::count());
         $this->assertSame(2, RentalAgreement::distinct()->count('reference'));
         $this->assertNull(StallAssignment::where('stall_id',$second->id)->sole()->concurrent_authorization_reference);
+        $this->assertSame(today()->toDateString(), StallAssignment::where('stall_id',$second->id)->sole()->start_date);
         $this->assertSame(2, RentalAssessment::count());
         $this->assertSame(1, TenantHelper::count());
         $this->assertSame(0, LeaseContract::count());
@@ -242,7 +213,7 @@ class UnifiedTenantRegistrationTest extends TestCase
     {
         Tenant::create(['reference'=>'EXISTING','name'=>'SAMPLE, LINA','status'=>'active']);
         $category = $this->category();
-        $this->post('/manage/tenants', $this->profile(['registration_action'=>'confirm']) + [
+        $this->post('/manage/tenants', $this->profile() + [
             'businesses'=>['fruit'=>['name'=>'Fictional fruit stand','business_category_id'=>$category->id,'status'=>'active']],
         ])->assertSessionHasNoErrors()->assertSessionHas('duplicate_warning');
         $this->assertSame(2, Tenant::count());
@@ -251,7 +222,7 @@ class UnifiedTenantRegistrationTest extends TestCase
 
     private function profile(array $overrides = [])
     {
-        return $overrides + ['profile_form'=>'1','status'=>'active','last_name'=>'Sample','first_name'=>'Lina','registration_action'=>'draft','submission_key'=>(string) Str::uuid()];
+        return $overrides + ['profile_form'=>'1','status'=>'active','last_name'=>'Sample','first_name'=>'Lina','submission_key'=>(string) Str::uuid()];
     }
 
     private function choices(BusinessCategory $category, Stall $stall)

@@ -344,10 +344,20 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     });
+    const deactivateTenant = document.querySelector("[data-tenant-deactivate]");
+    const tenantDialog = document.getElementById("tenant-deactivation");
+    if (deactivateTenant && typeof tenantDialog?.showModal === "function") {
+        deactivateTenant.addEventListener("click", (event) => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            tenantDialog.showModal();
+        });
+    }
     const confirming = new WeakSet();
     const resumed = new WeakSet();
     document.addEventListener("submit", async (e) => {
         const form = e.target;
+        if (form.method === "dialog") return;
         const submitter = e.submitter;
         const message = submitter?.dataset.confirm || form.dataset.confirm;
         if (message && !resumed.has(form)) {

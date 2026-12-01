@@ -28,7 +28,7 @@ class LeaseContractService
         $d["request_hash"] = hash("sha256", json_encode($d));
         $a = StallAssignment::findOrFail($d["stall_assignment_id"]);
         return DB::transaction(function () use ($actor, $d, $a) {
-            Tenant::whereKey($a->tenant_id)->lockForUpdate()->firstOrFail();
+            $tenant = Tenant::withTrashed()->whereKey($a->tenant_id)->lockForUpdate()->firstOrFail();
             $a = StallAssignment::whereKey($a->id)->lockForUpdate()->firstOrFail();
             $this->check(empty($d['tenant_id']) || (int)$d['tenant_id'] === (int)$a->tenant_id,
                 'The assignment must belong to the selected tenant.');
@@ -42,6 +42,7 @@ class LeaseContractService
                 );
                 return $existing;
             }
+            $this->check($tenant->isActiveAccount(), 'Reactivate the tenant before creating a lease.');
             $template = ContractTemplate::findOrFail($d['contract_template_id']);
             $this->check($template->source_checksum === ContractTemplateService::V04_SHA256,
                 'New contract drafts require the reviewed v04 template.');
@@ -116,8 +117,8 @@ class LeaseContractService
     private function eligible(StallAssignment $a, $start, $end)
     {
         $this->check(
-            $a->tenant->status === "active" && $a->status === "active",
-            "Choose an active tenant and existing active assignment.",
+            $a->status === "active",
+            "Choose an existing active assignment.",
         );
         $this->check(
             $start >= $a->start_date && (!$a->end_date || $end <= $a->end_date),
@@ -409,7 +410,7 @@ class LeaseContractService
     private function locked(LeaseContract $contract, $callback)
     {
         return DB::transaction(function () use ($contract, $callback) {
-            Tenant::whereKey($contract->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($contract->tenant_id)->lockForUpdate()->firstOrFail();
             StallAssignment::whereKey($contract->stall_assignment_id)->lockForUpdate()->firstOrFail();
             return $callback(
                 LeaseContract::whereKey($contract->id)->lockForUpdate()->firstOrFail(),

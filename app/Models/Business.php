@@ -6,7 +6,7 @@ class Business extends Model
     protected $guarded = ["id"];
     public function tenant()
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->belongsTo(Tenant::class)->withTrashed();
     }
     public function businessCategory()
     {

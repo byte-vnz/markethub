@@ -4,9 +4,9 @@
 
 # Complete User Manual
 
-**Operational reference v1.11 — prepared for LGU review**
+**Operational reference v1.13 — prepared for LGU review**
 
-**Preparation date:** 1 December 2026
+**Preparation date:** 2 December 2026
 
 **Application:** MarketHub, Laravel 8.83.29, working source snapshot of 1 December 2026
 
@@ -19,6 +19,8 @@ Screenshots show the actual application using synthetic records in an isolated d
 | Revision | Date | Description | Approval status |
 | --- | --- | --- | --- |
 | 1.11 | 2026-12-01 | Static v04 lease generation with advisory warnings and recorded rent | LGU review pending |
+| 1.12 | 2026-12-01 | Simplified stall assignment, tagged category rates and daily rent preview | LGU review pending |
+| 1.13 | 2026-12-02 | Single-step tenant registration and administrator account controls | LGU review pending |
 | 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
 | 1.9 | 2026-11-27 | Unissued v04 lease working copies with advisory missing-information review | LGU review pending |
 | 1.5 | 2026-11-26 | Optional assignment information and automatic agreement references | LGU review pending |
@@ -59,7 +61,7 @@ Implemented workflows cover authentication, the dashboard, markets and inventory
 
 The current application has no self-service account profile, change-password screen, password-recovery screen, official receipt issuance, workbook import interface, separate building/zone registry, drag-and-drop map editor, arbitrary permission editor, automatic lease renewal, or dashboard widget for expiring contracts. Floor/building is a stall text field. Sections represent the configured subdivisions. Existing tenant records can be archived or deactivated; the application does not expose ordinary record deletion routes.
 
-Monthly assessments use the approved category rate, stall location and area, and the effective market policy. Legacy agreements use their saved monthly amount. With the opt-in feature enabled, new assignments and renewals use fixed-day terms. The assessment freezes a chosen interval, normally seven days, and uses the approved category rate and verified stall measurements. It records optional CUSA separately and bills base rent for each complete interval. Existing controls govern posting and corrections.
+New assessments use the tagged category rate and verified stall location and area. A sole effective monthly policy supplies monthly terms when fixed-day entry is off. With no such policy, the configured interval applies, normally seven days. If fixed-day entry is enabled, staff can choose the interval and record optional CUSA separately. Each complete fixed-day interval bills base rent. Legacy agreements keep their saved monthly amount. Posting and corrections have separate controls.
 
 ### 1.3 Requirements and access
 
@@ -77,7 +79,7 @@ The source targets PHP 7.4 syntax, Laravel 8.83.29, MySQL and locally compiled T
 | Stall | Physical inventory record within a market and section. |
 | Assignment | Dated relationship between a tenant and a stall, with occupancy history. |
 | Rental agreement | Financial terms created with an assignment, linked to an assessment or to a legacy monthly rate. |
-| Rental assessment | Frozen record of the approved rate, stall measurements, billing terms and calculated amounts for a reference period. Includes the applicable market policy when required. |
+| Rental assessment | Frozen record of the selected rate, stall measurements, billing terms and calculated amounts for a reference period. Includes the market policy when one supplies the monthly terms. |
 | Lease contract | Separately controlled document record with private generated files and approval stages. |
 | Draft | Saved for review; it has not yet become posted financial activity. |
 | Posted | Committed through the authorized financial workflow; corrections append history. |
@@ -311,7 +313,7 @@ Figure 54. New Market Section form in isolated fictional data.
 3. With `rates.approve`, review the displayed terms and select **Approve rate** only with actual LGU authority. If the draft changed after you opened it, approval is blocked by the revision fingerprint. Reopen the revision and review its current terms before approving.
 4. Use **Retire revision** to give an approved revision a last effective date and reason. Prepare and approve a successor with a non-overlapping inclusive date range. The end date must cover any agreement commencement already assessed under that revision.
 
-**Expected response:** the category shows its schedule and approval history. An active category with an eligible approved revision can support new assessments. **Validation:** rates must be positive and the maximum must equal or exceed the minimum. Undated or unapproved drafts, inactive categories and missing or overlapping effective schedules block new assessments. Approved revisions are locked against ordinary edits. **Common mistake:** applying a seeded draft before checking the effective dates and official reference.
+**Expected response:** the category shows its schedule and approval history. Rates must be positive and the maximum must equal or exceed the minimum. Approved revisions are locked against ordinary edits. On the assignment form, select the intended rate when a category has several tagged rows. Approval and effectivity continue to govern separate official rate and lease workflows.
 
 ![Business Categories](screenshots/categories/46-business-categories.jpg)
 
@@ -324,10 +326,10 @@ Figure 47. Category rate history and review controls in the training environment
 ### 4.4 Rental Policies and legacy rates
 
 1. Open **Settings → Rental Policies**. With `rates.manage`, prepare a dated market-policy draft with an official reference and explicit daily CUSA, including zero when authorized.
-2. Choose **Calendar days** to use the actual days in each billing month, including leap years. Choose **Fixed days** only when the approved policy supplies a count, from 1 to 366. Enter that count. Additional occupancy requires an authorized maximum concurrent-assignment count. Record the advance/deposit authorization where the policy provides it.
-3. With `rates.approve`, compare the displayed revision to the approved policy and select **Approve policy**. The changed-draft check and effective-range rules also apply here. Monthly assessments and concurrent occupancy need an eligible policy.
+2. Choose **Calendar days** to use the actual days in each billing month, including leap years. Choose **Fixed days** only when the approved monthly policy supplies a count from 1 to 366. Retain historical concurrent-assignment limits as policy records. Record the advance/deposit authorization where the policy provides it.
+3. With `rates.approve`, compare the displayed revision to the approved policy and select **Approve policy**. The changed-draft check and effective-range rules also apply here. Eligible policies supply monthly terms. Assignment can proceed on the configured fixed-day interval when monthly terms are unavailable.
 
-Review stored historical monthly rates in **Settings → Legacy Rental Rates**. They remain the basis for eligible legacy agreements. The **Fixed days** choice in a monthly market policy sets the day multiplier for a monthly bill. Separate fixed-day bills are available for assignments created with the opt-in feature. The ordinary single-assignment path requires an approved category rate and does not require a market policy. For installation and activation, see `docs/operations/FIXED_DAY_BILLING.md`.
+Review stored historical monthly rates in **Settings → Legacy Rental Rates**. They remain the basis for eligible legacy agreements. The **Fixed days** choice in a monthly market policy sets the multiplier for a monthly bill. Separate fixed-day bills use the interval stored on the assessment. See `docs/operations/FIXED_DAY_BILLING.md` for configuration.
 
 ![Market rental policies](screenshots/categories/48-rental-policy.jpg)
 
@@ -411,19 +413,19 @@ Figure 63. Map showing current and assessed sections and the applicable rental p
 
 ### 6.1 Register and verify a tenant
 
-Open **Management → Tenant Management → Register tenant**. Use the seven sections in order. You can save a verified tenant without a stall selection.
+Open **Management → Tenant Management → Register tenant**. Enter the tenant's last and first names and any available optional information. You can register a tenant without a business or stall selection.
 
 The **Tenant reference** field is read-only. A new record shows **Automatically generated upon saving**. After saving, its reference has the form `SPPMYYYY-MM-DD-####` using the Manila calendar date and a four-digit daily sequence. Existing references remain as recorded and cannot be edited. The tenant list, profile, reports and search show the saved value.
 
 1. **Personal:** enter verified last and first names, middle name/initial where supplied, civil status, gender, citizenship, residential address and contact information.
 2. **Identification:** enter previous and present account numbers as text, preserving leading zeroes. Record verified government-ID information and issuance details or a documented exception where supported.
-3. **Businesses.** Add one or more businesses under the same tenant. Select an active business category for a business that will use a stall. Enter trade information, permitted goods or services, permit reference and registration reference when available. Staff can confirm an otherwise eligible assignment with these reference fields and the permitted goods or services blank.
-4. **Stall selections.** For each intended assignment choose the business and an eligible classified stall. Enter the start date and any end date. Registration generates the agreement reference. If fixed-day fields are available, check the suggested interval and enter optional daily CUSA for the record. For additional occupancy, enter the reason and provide the authorization reference if available. Effective policy approval is still required.
-5. **Rental preview.** Verify the category, stall area and location, approved minimum and maximum, applied daily rate and billing basis. In a fixed-day preview, verify the selected day count, base rent payable and any record-only CUSA. See Chapter 7 for the calculation.
-6. **Helpers:** enter up to two helpers for each pending assignment.
-7. **Review:** select **Save draft** if more evidence or assignment authority is needed. Select **Confirm registration** after review if authorized. This saves the tenant and any submitted assignments together. Contracts are prepared separately.
+3. **Businesses.** Add any known businesses and select their active categories. Enter trade information, permitted goods or services, permit and registration references when available.
+4. **Stall selections.** If you have assignment permission, optionally choose the business and an eligible classified stall. If several rates are tagged to the category, choose the rate. Occupancy starts today by default. If fixed-day fields are available, check the suggested interval and record any daily CUSA.
+5. **Rental preview.** Verify the tagged category rate, stall area and location, daily rent and billing basis. Check the day count, base rent and any record-only CUSA for a fixed-day assignment. See Chapter 7 for the calculation.
+6. **Helpers:** enter up to two helpers for each selected stall.
+7. Select **Save Registration**. The tenant, businesses and any authorized stall selections save together. Contracts are prepared separately.
 
-**Expected response:** **“Registration draft saved.”** or **“Tenant saved.”** The system assigns the tenant reference on creation. Structured names display as `LAST NAME, FIRST NAME, M.I.`. **Validation:** drafts keep pending selections without reserving a stall. Confirmation rechecks ownership, eligibility, authority and calculation. A failed confirmation rolls back the related save. The next officer can use **Resume registration** and recheck eligibility. **Common mistakes:** assuming a preview guarantees availability, or attempting to confirm a draft with pending assignments while signed in as Market Staff.
+The confirmation reads **“Tenant registered successfully. Account is now active.”** The system sets the registration date and formats structured names as `LAST NAME, FIRST NAME, M.I.`. If a selected stall becomes unavailable before saving, correct or remove that selection and retry. Staff without assignment permission can still save tenant and business information in one step.
 
 After a server validation error, read **Please check the following** and follow an error link to its field when a link appears. Review messages without links in the relevant section or resolve the record or permission issue they describe. Re-enter any protected ID value required for the correction before resubmitting.
 
@@ -437,15 +439,19 @@ Figure 06. Tenant Management search and relationship filters.
 
 ![Unified tenant registration](screenshots/tenants/49-unified-registration.jpg)
 
-Figure 49. Monthly training example of the unified registration form.
+Figure 49. Registration form in the fictional training environment.
+
+![Single Save Registration button](screenshots/tenants/79-save-registration.png)
+
+Figure 79. Saving the form creates an active tenant account.
 
 ![Rental calculation preview](screenshots/tenants/50-rental-preview.jpg)
 
-Figure 50. Monthly training preview for an Outer stall of 10 sq. m. under the Vegetables category.
+Figure 50. Fictional registration preview showing the tagged Inner rate, daily base rent and a seven-day interval.
 
 ![Fixed-day rental preview showing nine billing days, rent and CUSA](screenshots/tenants/68-fixed-day-preview.png)
 
-Figure 68. Fictional nine-day registration preview. The period is 3–11 November, base rent payable is PHP 1,800.00 and record-only CUSA is PHP 90.00.
+Figure 68. Fictional nine-day registration preview. The period is 3–11 November, base rent payable is PHP 1,893.60 and record-only CUSA is PHP 90.00.
 
 ![Tenant validation](screenshots/tenants/08-validation.png)
 
@@ -457,7 +463,7 @@ Figure 08. Validation feedback from the isolated demonstration.
 
 | Field / group | Required to save | Format and validation / treatment |
 | --- | --- | --- |
-| Reference | No | Unique text up to 60 characters when supplied. A new profile gets a `T-` reference if blank. Leaving the field blank on edit preserves the saved reference. |
+| Reference | Automatic | The server assigns the Manila-date sequence to a new tenant. Existing references are retained. |
 | Last name; first name | Yes on new profile | Text, each at most 100; supplying either structured field requires both. |
 | Legacy full name | Retained | Existing unsplit name is preserved when both structured fields remain blank; max 255 if explicitly supplied. |
 | Middle name; middle initial | No | Text max 100 / 10; initial normalized with period; formatted full name max 255. |
@@ -473,7 +479,8 @@ Figure 08. Validation feedback from the isolated demonstration.
 | Government ID date issued | No | Valid date, no later than today. |
 | Government ID place issued | No | Text max 255. |
 | ID issuance exception reason | No | Text max 2,000; records a legitimate omission, never an invented date/place. |
-| Status | Managed by workflow | Draft registrations become active on confirmation. Active tenants can be set inactive or archived after their active assignments end. |
+| Account status | Automatic on creation | Registration sets Active. An authorized administrator can change the account to Inactive and restore it later. |
+| Registration date | Automatic on creation | The date of registration. Legacy records can use the known creation date. |
 | Remarks | No | Text max 2,000; do not use as a password or unnecessary ID repository. |
 | Helper assignment | Required to save helpers | Choose a pending assignment in registration or an existing assignment of this tenant in edit. |
 | Helper full name | Optional slot | Max 150; blank slots do not become named helpers. |
@@ -485,22 +492,27 @@ Figure 08. Validation feedback from the isolated demonstration.
 ### 6.3 Search, profile and updates
 
 1. Search by tenant or business name, stall code, account number or contact. Check potential duplicate matches against verified details before adding a tenant.
-2. Filter tenant status, business category, physical stall category, market or stall location. Payment and lease status require the applicable permissions. Stall-related filters can match historical assignments.
+2. The listing starts with Active accounts. Administrators can select **Inactive** or **All Accounts**. Other filters include business category, stall category, market or location, and permitted payment and lease filters.
 3. Open a profile. Its nine tabs are **Overview**, **Personal Information**, **Businesses**, **Stall Assignments**, **Rental Information**, **Authorized Helpers**, **Payment History**, **Lease Contracts** and **Activity History**. Your role controls which tabs you can open. Rental and payment figures come from the authorized assessments and ledger.
-4. Select **Edit tenant** to update verified current information. A blank government ID number keeps the existing value. A draft instead offers **Resume registration**.
-
-If **Saved registration details are unavailable** appears, use **Save profile changes** for verified profile information and give the tenant reference to MIS for recovery. Resuming or confirming the registration requires the saved draft to become readable. An unavailable saved government ID stays in the record and requires MIS recovery before replacement. An unissued lease working copy can omit the number with an advisory. Existing legal records remain subject to their review and issuance controls.
-
-![Fictional tenant edit form with a saved registration unavailable warning](screenshots/tenants/78-unavailable-registration.png)
-
-Figure 78. The profile remains editable while the saved registration awaits recovery.
-5. Arrange authorized ending of active assignments before deactivating or archiving a tenant.
-
-**Expected response:** the tenant has one profile and one list row with related business and assignment summaries. **Validation:** **“End active assignments before archiving or deactivating this tenant.”** **Common mistake:** creating a second tenant based on a typo or treating a shared account number as proof that records should be merged.
+4. Select **Edit tenant** to update verified details on an active account. A blank government ID number keeps the saved value. If the saved ID is unreadable, refer the reference number to MIS. An unissued lease can omit the unreadable number with an advisory.
 
 ![Tenant profile tabs](screenshots/tenants/51-profile-tabs.jpg)
 
-Figure 51. Fictional tenant profile and its tabs as seen by the training administrator.
+Figure 51. The administrator sees the account status and its control beside the tenant reference.
+
+#### Deactivate or reactivate an account
+
+1. Open the tenant profile as a Super Administrator or Market Administrator with tenant access. Select **Deactivate account** beside the status. Review the consequences and any notice about existing obligations. Enter a reason if available.
+2. Select **Deactivate Account** to mark the account Inactive. The existing stalls, leases, bills, payments and outstanding balances remain in place. Authorized staff can continue managing those obligations. The tenant is unavailable for new assignments and lease generation.
+3. In Tenant Management, choose **Inactive**, open the tenant, and select **Reactivate account**. The original reference, tenant record and related history carry forward. Activity History records the staff member, change date and any supplied reason.
+
+![Deactivate tenant confirmation with an existing obligations notice](screenshots/tenants/80-tenant-deactivation.png)
+
+Figure 80. The deactivation dialog displays an advisory about existing obligations before the administrator proceeds.
+
+![Inactive profile and reactivation control](screenshots/tenants/81-inactive-account.png)
+
+Figure 81. The inactive profile retains its reference and shows the administrator’s reactivation action.
 
 ### 6.4 Businesses and assignment helpers
 
@@ -541,7 +553,7 @@ The original private `INVENTORY OF STALLHOLDERS.LEGAL.xlsx` is a reference, not 
 | J | #S | Assignment source sequence; not tenant identity. |
 | K | StallCategory | Approved existing stall category matching. |
 | L | AREA | Stall area and applicable contract area snapshot; no silent historical overwrite. |
-| M | RENTAL/SQM | Source comparison value. For a new assessment the approved business-category schedule and stall location determine the applied rate. |
+| M | RENTAL/SQM | Source comparison value. For a new assignment the tagged business-category rate and stall location determine the applied rate. |
 | N | DAILY CUSA | Compare with the effective approved market rental policy. |
 | O | DAILY RENTAL | Recalculate area × daily rate per square meter. |
 | P | # OF DAYS | Compare with calendar or fixed days under the approved policy. |
@@ -557,16 +569,16 @@ Attendance-sheet time/signature fields remain attendance-only; there is no atten
 
 ### 7.1 Assign a stall and review the rental assessment
 
-1. With MA or SA, open **Management → Stall Assignments → Assign a tenant**, or confirm the pending selections in unified registration.
-2. Choose an eligible vacant/reserved stall, active tenant and the tenant’s active business with an active category.
-3. Enter the start date and any end date or remarks. You can supply a unique **Agreement reference** or leave it blank to generate an internal `RA-` reference. If available, choose a **Billing interval (days)** of 1 to 366. The installation suggests seven days unless MIS configures a different default. Enter **Daily CUSA for records only (PHP)** when applicable. If the assignment adds concurrent occupancy, enter the reason and an authorization reference if available. On the proposed start date, the effective policy of every involved market must permit the tenant’s total concurrent assignments.
-4. Save. Inspect the agreement under the profile’s **Stall Assignments** and **Rental Information** tabs. Check the stall’s occupied status on the map.
+1. With MA or SA, open **Management → Stall Assignments → Assign Stall**. You can also start from the tenant profile or confirm pending selections in unified registration.
+2. Choose the available stall and the tenant’s active business. The business supplies its category. MarketHub uses its sole tagged rate automatically. If several exist, select the intended tagged rate and check the daily rent preview.
+3. Open **Optional assignment details** if you have dates, a reference or remarks to record. Blank occupancy start uses today, and a blank agreement reference generates an internal `RA-` reference. If interval entry is available, choose 1 to 366 days and record daily CUSA if applicable.
+4. Click **Assign Stall**. Review the success message and any optional-details advisory. Check **Rental Information** for the saved basis or to request an authorized monthly manual override. Additional stalls can be assigned to the same tenant or business.
 
-**Expected response:** the application saves the assignment, agreement and immutable rental assessment together. **Validation:** active market and section, eligible dates, no conflicting occupancy, verified Inner or Outer classification, positive area and an effective approved category rate are required. Monthly assessments and concurrent occupancy additionally require an effective approved market policy. Pending choices can stay in a registration draft while awaiting approvals. **Common mistake:** assuming that a policy for one market allows the tenant to exceed another involved market’s limit.
+The application saves occupancy, the agreement and the frozen rental assessment together. It checks that the tenant and business are active and linked, that the stall has no conflicting occupancy, and that its active market, section, verified Inner or Outer location and positive area support the calculation. A category rate can be used for assignment at any approval status or effective date. Contracts and payments are handled separately. With no single effective monthly policy, a new assignment uses the configured fixed-day interval.
 
 | Calculation | Approved basis |
 | --- | --- |
-| Applied daily rate per sq. m. | Inner uses the approved category minimum. Outer uses the approved maximum. |
+| Applied daily rate per sq. m. | Inner uses the tagged category minimum. Outer uses the tagged maximum. |
 | Daily base rental | Applied rate × verified floor area, rounded half-up to two decimals. |
 | Base monthly rental | Daily base rental × approved billing days. |
 | Monthly CUSA | Approved daily CUSA × approved billing days. |
@@ -581,15 +593,19 @@ For fixed-day assignments, multiply rounded daily base rent by the saved interva
 
 ![Assignment form](screenshots/stalls/27-assignment-form.png)
 
-Figure 27. Stall assignment form for an existing tenant in the monthly training example.
+Figure 27. Stall assignment form showing the tagged rate and daily base rent for a fictional Inner stall.
+
+![Assignment confirmation and optional details advisory](screenshots/stalls/28-assignment-saved.png)
+
+Figure 28. The confirmation lists the newly occupied stall and its saved billing interval.
 
 ![Stall assignment form with seven billing days and daily CUSA](screenshots/stalls/67-fixed-day-assignment.png)
 
-Figure 67. Fixed-day billing training example from v1.4, showing a seven-day interval and PHP 10.00 daily CUSA for records.
+Figure 67. The optional fields show a seven-day interval and PHP 10.00 daily CUSA for records.
 
-![Assignment form showing an optional agreement reference and authorization reference](screenshots/stalls/71-optional-agreement-reference.png)
+![Assignment form showing optional occupancy details and agreement reference](screenshots/stalls/71-optional-agreement-reference.png)
 
-Figure 71. Fictional assignment form. A blank agreement reference generates an internal reference on save. Concurrent occupancy still requires a reason and approved capacity.
+Figure 71. Optional occupancy details. A blank agreement reference generates an internal reference on save.
 
 ![Assignment workflow](workflows/04-stall-assignment.png)
 
@@ -654,19 +670,19 @@ Figure 66. The termination confirmation names the selected action. This fictiona
 
 1. Review existing bills and dates before changing occupancy.
 2. For ending, open **Stall Assignments**, enter an eligible end date no later than today and a reason of at least five characters.
-3. For transfer or renewal, open **Transfer / renew** and choose the destination stall. Use the same stall for renewal. Choose the tenant’s eligible business, enter the new dates and provide the transfer or renewal reason. The application generates an internal agreement reference if the reference field is blank. If the new term adds concurrent occupancy, supply its authorization reason and check approved capacity in each involved market. The new term takes a fresh assessment.
-4. Choose a start after the original start and no later than today. For an original monthly assignment, use the first day of a month. For an original fixed-day assignment, choose a date aligned to the original assignment start and saved period length. If MIS has disabled fixed-day entry and the renewal will be monthly, the date must also be the first day of a month. The previous assignment ends on the preceding day. If fixed-day entry is available, review the interval and record-only CUSA for the new term.
+3. For transfer or renewal, open **Transfer / renew** and choose the destination stall. Use the same stall for renewal. Choose the business and its tagged rate if prompted. Enter the new dates and the transfer or renewal reason. The application creates a fresh assessment and generates an internal agreement reference when the field is blank.
+4. Choose a start after the original start and no later than today. For an original monthly assignment, use the first day of a month. For an original fixed-day assignment, choose a date aligned to its saved period length. If the new term will be monthly, that date must also be the first day of a month. The previous assignment ends on the preceding day. If interval entry is available, review the interval and record-only CUSA for the new term.
 5. Confirm that old history remains and the new agreement is separate. Prepare any new legal contract through its own reviewed workflow.
 
 **Expected response:** ending sets the stall vacant and retains assignment/agreement history. Transfer/renewal records separate history. A same-stall renewal ends and reassigns occupancy in one transaction. **Validation:** a saved bill's complete coverage must fit within the assignment. A full-month bill blocks a midmonth end when it covers a later date. An existing fixed-day bill protects its inclusive coverage in the same way. **Common mistake:** assuming bills disappear when occupancy ends.
 
 ![Transfer or renewal form](screenshots/contracts/39-renew-transfer.png)
 
-Figure 39. Earlier monthly transfer and renewal example showing the date controls.
+Figure 39. Transfer and renewal example showing a tagged rate, rental preview and date controls.
 
 ![Renewal form showing an optional new agreement reference](screenshots/contracts/73-optional-renewal-reference.png)
 
-Figure 73. Fictional same-stall renewal on an eligible fixed-day boundary with the new agreement reference field blank.
+Figure 73. A fictional same-stall fixed-day renewal showing an aligned date and a blank new agreement reference.
 
 ![Voided contract history](screenshots/contracts/40-void-history.png)
 
@@ -1071,9 +1087,9 @@ Figure L06. Actual responsive navigation; available links vary by role, and this
 
 1. Enter last name **Training**, first name **Elena**, middle initial **M.**, fictional address/contact and identification for this isolated exercise.
 2. Add the associated **Vegetables** business. This exercise includes verified permitted goods because a later step prepares a lease.
-3. Save the registration draft while the stall selection and approval checks are pending. If the tenant already exists, open that profile and use its **Businesses** tab.
+3. Select **Save Registration**. If the tenant already exists, open that profile and use its **Businesses** tab.
 
-**Input:** verified training details from Chapter 6. **Expected:** a generated tenant reference and reviewable draft/profile. **Validation:** missing structured names and invalid email are rejected. **Common mistake:** creating a second tenant to register another business. **Next:** inspect stall availability.
+**Expected:** an active tenant and a generated tenant reference. The server checks both names and the format of any supplied email. Add other businesses to the tenant's existing profile. Inspect stall availability before assigning one.
 
 ![Lifecycle tenant registration](screenshots/tenants/49-unified-registration.jpg)
 
@@ -1094,17 +1110,17 @@ Figure L08. Actual map/detail screen; occupancy colors are separate from payment
 
 ### Step 9 — Staff assigns the available stall
 
-**Responsible:** MA or SA. **Prerequisites:** eligible stall and effective authority for the business category and market policy. **Menu:** Tenant Management → Resume registration; alternatively Stall Assignments → Assign a tenant for a confirmed tenant.
+**Responsible:** MA or SA. **Prerequisites:** eligible stall and a linked business with a tagged category rate. The monthly example has an effective market policy. **Menu:** Stall Assignments → Assign Stall.
 
 1. Select **TRAIN-A-001** for Elena’s Vegetables business. Enter **2026-11-01** start and **2027-01-31** end. The earlier exercise uses a unique training agreement reference. The current form generates an internal reference if the field is blank.
 2. Review the preview showing the Outer rate and November rent plus CUSA of **8,364.00**. Record up to two assignment helpers where applicable.
-3. Select **Confirm registration** and review the resulting profile, assessment and occupied status.
+3. Select **Assign Stall** and review the resulting profile, assessment and occupied status.
 
-**Input:** linked stall/business, dates and reference. **Expected:** active assignment, frozen rental assessment and occupied stall. **Validation:** confirmation rechecks location, approved dates, ownership, occupancy and any additional-assignment authority. **Common mistake:** treating a draft or preview as a reserved stall. **Next:** prepare the legal document record.
+**Input:** linked stall/business, a rate choice when several are tagged, and any known dates or reference. **Expected:** active assignment, frozen rental assessment and occupied stall. **Validation:** confirmation rechecks location, ownership, tagged rate and per-stall availability. Treat the preview as an estimate until the assignment saves. Prepare any lease separately.
 
 ![Lifecycle rental preview](screenshots/tenants/50-rental-preview.jpg)
 
-Figure L09. Actual Outer Vegetables assessment preview for the fictional exercise.
+Figure L09. The separate seven-day training preview shows how the current form presents daily rent and its billing period.
 
 ### Step 10 — Staff selects the lease details
 
@@ -1271,7 +1287,7 @@ When the dates are eligible, generate a draft for 1 through 7 November and a sep
 | Duplicate stall | Search the correct market/code. Edit the existing stall if appropriate; do not add punctuation to evade uniqueness. |
 | Suspected duplicate tenant | Search name/reference/account/phone and verify identity. Duplicate account numbers or names alone are not proof; no automated merge is provided. |
 | Rate or policy cannot be approved | Verify current draft terms, official reference, effective dates and overlapping approved revisions. If the draft changed, reopen and review it before approval. |
-| Cannot assign stall | Check the active tenant and linked active business/category, stall status, verified Inner/Outer and area, approved category rate and dates. Check effective market policy where required. For concurrent occupancy, enter the reason and verify approved capacity in every involved market. |
+| Cannot assign stall | Check the active tenant and linked active business/category, stall availability, verified Inner/Outer location and area. Link a rental rate to the category if none exists. Choose the intended tagged rate if several exist. |
 | Tenant cannot be archived | End active assignments through the authorized workflow first. Do not erase the tenant or relabel occupancy. |
 | Lease DOCX unavailable | Ask MIS to check the configured private v04 file and make sure the file keeps its supported field layout. Review compulsory access and target selection. |
 | Lease draft or generation fails | For a draft, check that the assessment contains verified permitted goods or services and matches the current business details. For generation, check structured names, address/phone, ID, civil status, template date and checksum. |

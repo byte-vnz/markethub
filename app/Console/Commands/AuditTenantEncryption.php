@@ -35,7 +35,7 @@ class AuditTenantEncryption extends Command
         }
         $counts = ['missing'=>0, 'readable'=>0, 'unreadable'=>0, 'recoverable'=>0];
         $recovered = [];
-        $rows = Tenant::select('id', 'registration_draft', 'government_id_number')->useWritePdo()
+        $rows = Tenant::withTrashed()->select('id', 'registration_draft', 'government_id_number')->useWritePdo()
             ->when($tenant, function ($query) use ($tenant) { $query->whereKey($tenant); })->lazyById();
         foreach ($rows as $row) {
             foreach (['government_id_number', 'registration_draft'] as $field) {

@@ -19,10 +19,15 @@ class RentalCalculationService
         "equivalent_rate_per_sqm", "contract_rate_consistent",
     ];
 
-    public function resolve(Business $business, Stall $stall, $date, $period, array $terms = [], ?bool $fixedDays = null): array
+    public function resolveAssignment(Business $business, Stall $stall, string $date, array $terms = []): array
+    {
+        return $this->resolve($business, $stall, $date, substr($date, 0, 7), $terms, null, true);
+    }
+
+    public function resolve(Business $business, Stall $stall, $date, $period, array $terms = [], ?bool $fixedDays = null, bool $tagged = false): array
     {
         Validator::make(["effective_from" => $date], ["effective_from" => "required|date_format:Y-m-d"])->validate();
-        $this->check($business->status === "active" && optional($business->tenant)->status === "active",
+        $this->check($business->status === "active" && optional($business->tenant)->isActiveAccount(),
             "business_id", "Select an active business with an active tenant.");
         $this->check(in_array($stall->location_type, ["inner", "outer"], true),
             "location_type", "Classify the stall as Inner or Outer before assessment.");
@@ -40,15 +45,16 @@ class RentalCalculationService
         $this->check($category && $category->is_active,
             "business_category_id", "Select a business with an active business category.");
 
-        $rate = $this->approved(
-            BusinessCategoryRentalRate::where("business_category_id", $category->id),
+        $rates = $category->rentalRates();
+        $rate = $tagged ? $this->taggedRate($rates, $terms['category_rate_id'] ?? null) : $this->approved(
+            $rates,
             $date,
             "category_rate",
             "Choose a category with exactly one approved rate effective on the agreement start.",
         );
         $fixed = $fixedDays === null ? (bool) config('billing.fixed_day_enabled', false) : $fixedDays;
-        // Only AssignmentService supplies this already-validated concurrency authority.
-        $policy = $fixed ? ($terms['concurrency_policy'] ?? null) : $this->marketPolicy($market->id, $date);
+        $policy = $fixed ? null : ($tagged ? $this->applicablePolicy($market->id, $date) : $this->marketPolicy($market->id, $date));
+        $fixed = $fixed || ($tagged && !$policy);
         if ($fixed) {
             $terms = Validator::make([
                 'billing_interval_days' => $terms['billing_interval_days'] ?? config('billing.default_interval_days', 7),
@@ -56,7 +62,7 @@ class RentalCalculationService
         }
         $min = $this->decimal($rate->minimum_rate, "minimum_rate", "999999999999.99", true);
         $max = $this->decimal($rate->maximum_rate, "maximum_rate", "999999999999.99", true);
-        $this->check(bccomp($min, $max, 2) <= 0, "category_rate", "The approved rate range is invalid.");
+        $this->check(bccomp($min, $max, 2) <= 0, $tagged ? 'category_rate_id' : 'category_rate', 'The category rate range is invalid.');
         $ratePerSqm = $stall->location_type === "inner" ? $min : $max;
         $basis = [
             "business_id" => $business->id,
@@ -75,7 +81,7 @@ class RentalCalculationService
             "max_concurrent_assignments" => optional($policy)->max_concurrent_assignments,
             "advance_deposit_authorized" => $fixed ? false : $policy->advance_deposit_authorized,
             "rate_reference" => $rate->reference_document,
-            "rate_effective_from" => $rate->effective_from->toDateString(),
+            "rate_effective_from" => optional($rate->effective_from)->toDateString(),
             "rate_effective_until" => optional($rate->effective_until)->toDateString(),
             "policy_reference" => optional($policy)->reference_document,
             "policy_effective_from" => $policy ? $policy->effective_from->toDateString() : null,
@@ -104,18 +110,43 @@ class RentalCalculationService
 
     public function marketPolicy($marketId, $date): RentalPolicy
     {
-        $policy = $this->approved(
-            RentalPolicy::where("market_id", $marketId),
-            $date,
-            "rental_policy",
-            "The market requires exactly one approved rental policy effective on the agreement start.",
-        );
+        $policy = $this->applicablePolicy($marketId, $date);
+        $this->check($policy !== null, 'rental_policy',
+            'The market requires exactly one approved rental policy effective on the agreement start.');
         $this->check($policy->max_concurrent_assignments >= 1, "rental_policy",
             "The approved policy must specify a positive assignment limit.");
         return $policy;
     }
 
+    private function applicablePolicy($marketId, $date): ?RentalPolicy
+    {
+        return $this->effectiveRecord(RentalPolicy::where('market_id', $marketId), $date);
+    }
+
+    private function taggedRate($query, $rateId): BusinessCategoryRentalRate
+    {
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+        if ($rateId !== null) {
+            $rate = $query->whereKey($rateId)->first();
+            $this->check($rate !== null, 'category_rate_id', 'Choose a rental rate tagged to this business category.');
+            return $rate;
+        }
+        $rates = $query->orderBy('id')->limit(2)->get();
+        $this->check($rates->isNotEmpty(), 'category_rate_id', 'This business category has no tagged rental rate.');
+        $this->check($rates->count() === 1, 'category_rate_id', 'This business category has multiple tagged rates. Choose a rate for this stall.');
+        return $rates->first();
+    }
+
     private function approved($query, $date, $field, $message)
+    {
+        $record = $this->effectiveRecord($query, $date);
+        $this->check($record !== null, $field, $message);
+        return $record;
+    }
+
+    private function effectiveRecord($query, $date)
     {
         if (DB::transactionLevel() > 0) {
             $query->lockForUpdate();
@@ -131,9 +162,8 @@ class RentalCalculationService
                     });
             })
             ->limit(2)->get();
-        $this->check($matches->count() === 1 && trim((string) $matches->first()->reference_document) !== "",
-            $field, $message);
-        return $matches->first();
+        return $matches->count() === 1 && trim((string) $matches->first()->reference_document) !== ''
+            ? $matches->first() : null;
     }
 
     private function billingDays(array $basis, $period): int
@@ -268,11 +298,12 @@ class RentalCalculationService
 
     public function assess(User $actor, StallAssignment $assignment, $period, $purpose = "initial", array $terms = []): RentalAssessment
     {
-        $fixed = $purpose === 'initial' ? (bool) config('billing.fixed_day_enabled', false)
-            : (bool) optional(optional($assignment->agreement()->first())->assessment)->isFixedDays();
+        $fixed = (bool) optional(optional($assignment->agreement()->first())->assessment)->isFixedDays();
+        $periodFormat = $fixed || ($purpose === 'initial' && strlen((string) $period) === 10) ? 'Y-m-d' : 'Y-m';
         $permissions = ["initial" => "assignments.manage", "billing" => "billing.generate", "contract" => "contracts.create"];
         Validator::make(["purpose" => $purpose, "period" => $period], [
-            "purpose" => "required|in:initial,billing,contract", "period" => 'required|date_format:'.($fixed ? 'Y-m-d' : 'Y-m'),
+            'purpose' => 'required|in:initial,billing,contract',
+            'period' => 'required|date_format:'.$periodFormat,
         ])->validate();
         if (!$actor->active || !$actor->can($permissions[$purpose]) ||
             ($purpose === "billing" && $period < today()->format($fixed ? 'Y-m-d' : 'Y-m') && !$actor->can("financial.backdate"))) {
@@ -281,12 +312,30 @@ class RentalCalculationService
 
         $this->check(!$fixed || $purpose !== 'contract', 'contract', 'The monthly contract template cannot be used for fixed-day agreements.');
         return DB::transaction(function () use ($actor, $assignment, $period, $purpose, $terms, $fixed) {
-            $tenant = Tenant::whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
+            $tenant = Tenant::withTrashed()->whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
             $stall = $purpose === "initial"
                 ? Stall::whereKey($assignment->stall_id)->lockForUpdate()->firstOrFail()
                 : null;
             $assignment = StallAssignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
             $agreement = $assignment->agreement()->lockForUpdate()->first();
+            if ($purpose === 'initial') {
+                $start = $assignment->start_date;
+                $month = substr($start, 0, 7);
+                $this->check(in_array($period, [$start, $month], true), 'assessment',
+                    'The initial assessment must use the assignment start date.');
+                if (!$agreement) {
+                    $this->check($assignment->status === 'active', 'assessment', 'An initial assessment requires an active assignment.');
+                    $business = $assignment->business()->lockForUpdate()->first();
+                    $this->check($business && (int) $business->tenant_id === (int) $tenant->id,
+                        'business_id', 'Select an active business belonging to the tenant.');
+                    $business->setRelation('tenant', $tenant);
+                    $resolved = $this->resolveAssignment($business, $stall, $start, $terms);
+                    $fixed = ($resolved['billing_cycle'] ?? null) === 'fixed_days';
+                } else {
+                    $fixed = (bool) optional($agreement->assessment)->isFixedDays();
+                }
+                $period = $fixed ? $start : $month;
+            }
             $revision = $purpose === 'initial' ? 0 : (int) optional(optional($agreement)->assessment)->revision;
             $existing = RentalAssessment::where("stall_assignment_id", $assignment->id)
                 ->where("period", $period)->where("purpose", $purpose)
@@ -299,13 +348,7 @@ class RentalCalculationService
             $last = $fixed && $purpose !== 'initial' ? $this->fixedPeriod($assignment, $period)['end']
                 : Carbon::parse($first)->endOfMonth()->toDateString();
             if ($purpose === "initial") {
-                $this->check(!$agreement && $assignment->status === "active" && ($fixed ? $assignment->start_date : substr($assignment->start_date, 0, 7)) === $period,
-                    "assessment", "An initial assessment requires a new active assignment in its commencement month.");
-                $business = $assignment->business()->lockForUpdate()->first();
-                $this->check($business && (int) $business->tenant_id === (int) $tenant->id,
-                    "business_id", "Select an active business belonging to the tenant.");
-                $business->setRelation("tenant", $tenant);
-                $resolved = $this->resolve($business, $stall, $assignment->start_date, $period, $terms);
+                $this->check(!$agreement, 'assessment', 'An initial assessment requires a new assignment.');
                 $values = Arr::only($resolved, self::ASSESSMENT_COLUMNS);
                 $values["effective_from"] = $assignment->start_date;
                 $values["effective_until"] = $assignment->end_date;

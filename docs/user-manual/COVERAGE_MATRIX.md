@@ -1,6 +1,6 @@
 # Documentation coverage and verification matrix
 
-Version 1.11, 1 December 2026. Captures use isolated fictional data. The Screenshot Index identifies individual captures and the source cross-check records the permission, report and figure checks. See VERIFICATION.md for test and publication results.
+Version 1.13, 2 December 2026. Captures use isolated fictional data. The Screenshot Index identifies individual captures and the source cross-check records permission, report and figure checks. See VERIFICATION.md for results.
 
 | Implemented module or workflow | Manual chapter | Screenshot reference | Evidence and limits |
 | --- | --- | --- | --- |
@@ -15,10 +15,11 @@ Version 1.11, 1 December 2026. Captures use isolated fictional data. The Screens
 | Business categories and rates | 4, 7 | 46-business-categories, 47-category-history | Isolated rate approval and category history. Source covers seed drafts, stale approval protection, effective dates, retirement and archive gating. |
 | Market rental policies | 4, 7 | 48-rental-policy | Isolated calendar policy approval. Existing monthly assessments retain their approved CUSA, day rule and advance/deposit terms. Concurrent occupancy retains its separate policy gate. |
 | Legacy monthly rates | 4, 7, 8 | 37-rates | Legacy registry and preserved agreement path. |
-| Unified registration and rental preview | 6, 12 | 49-unified-registration, 50-rental-preview | Browser previewed Vegetables Inner PHP 210.40 and Outer PHP 268.80 daily at 10 sq. m. Draft reserved no stall. Resume preserved pending choices, helper and text account values. Confirmation created one assignment. |
+| Tenant registration and rental preview | 6, 12 | 49, 50, 79 | Chrome previewed the tagged daily rent and saved an Active registration. Tests cover submission retries, helper ownership, permissions and atomic saves. |
+| Tenant account status | 6 | 06, 51, 80–81 | Chrome covered deactivation and reactivation, safe keyboard focus and historical notices. Tests cover staff denial, administrator filters, audit, migration repeatability and existing financial obligations. |
 | Tenant profile, search and nested businesses | 6 | 06-list, 51-profile-tabs, 52-business-tab, 74-generated-reference | New references use the Manila-date daily sequence and appear read-only on the registration form, in lists and profiles. Figure 74 is a fictional browser capture. Search, ownership and access rules were checked against source and disposable tests; native MySQL concurrency remains pending. |
 | Helpers and ID privacy | 6, 7, 14 | 49-unified-registration, 51-profile-tabs | Training helper retained through registration. Source and tests cover the two-helper limit, assignment ownership and ID masking/encryption. |
-| Assignment, renewal or ending | 7, 12 | 27-assignment-form, 39-renew-transfer, 41-billed-end-validation | Browser confirmed assessed occupancy and older evidence shows blocked midmonth ending. Source covers fresh assessments on renewal and global concurrency authority. |
+| Assignment, renewal or ending | 7, 12 | 27–28, 39, 41 | Chrome saved two distinct stalls for the same business, verified tagged Inner and Outer rents and previewed a renewal. Tests cover missing and ambiguous rates, old assessment preservation and billed-term boundaries. |
 | Static v04 lease generator and historical originals | 7, 12 | 13-ready, 76–77 | New generation uses the private source without template registration, approval or assessment eligibility. Tests cover explicit stall selection, missing fields, saved legacy and fixed-day amounts, source mapping, private output and protected historical reprint. Word layout and physical printing remain unverified. |
 | Contract visual review, issuance and closure | 7, 12 | 13-ready, 40-void-history | Earlier training void preserved the original and occupancy. The confirmation names the chosen void or termination action. Source and tests cover review, issue, signed upload, activation and expiration controls. Official review and issuance remain pending. |
 | Monthly billing drafts and posting | 8, 12 | 15-billing, 16-bill, 30-billing-run, 31-bill-posted | Earlier isolated browser exercise generated a draft and explicitly posted PHP 8,364.00 for the assessed November period, with PHP 8,064.00 base rent and PHP 300.00 CUSA. |

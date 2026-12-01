@@ -1,16 +1,14 @@
 flowchart TD
     N0["Stall manager: Verify area and Inner or Outer location in Stall Management."]
-    N1["Assignment manager: Choose an eligible stall, active tenant and owner-linked active business."]
+    N1["Assignment manager: Choose an available stall and the active business of the tenant."]
     N0 --> N1
-    N2["Application: Resolve the approved category rate and any required market policy."]
+    N2["Assignment manager: Choose the rate when several are tagged to the category."]
     N1 --> N2
-    N2 -->|Validation fails| F2["Unclassified stalls and draft schedules cannot support an assessment."]
-    N3["Assignment manager: Enter dates. Supply an agreement reference or leave it blank for generation."]
+    N3["Application: Preview daily rent using the Inner minimum or Outer maximum and verified area."]
     N2 --> N3
-    N4["Application: For concurrent occupancy, check the reason and approved limits in each market."]
+    N4["Assignment manager: Click Assign Stall. Occupancy start defaults to today."]
     N3 --> N4
-    N4 -->|Validation fails| F4["Resolve missing reason, authority or conflicting occupancy."]
-    N5["Application: Save occupied assignment, agreement and frozen assessment together."]
+    N5["Application: Prevent overlapping occupancy and save the assignment, agreement and assessment together."]
     N4 --> N5
-    N6["Authorized viewer: Verify the stall, assessment and assignment in the map or tenant profile."]
+    N6["Authorized viewer: Check the occupied stall and saved rent. Request a monthly override if needed."]
     N5 --> N6

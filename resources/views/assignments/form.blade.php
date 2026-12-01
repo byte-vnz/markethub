@@ -1,66 +1,77 @@
 @extends('layouts.app')
-@section('title','Assign a tenant')
-@section('subtitle',config('billing.fixed_day_enabled')
-    ? 'The agreement uses the approved category rate, stall location and selected billing interval.'
-    : 'The agreement uses the approved business category rate, stall location and market rental policy.')
+@section('title','Assign stall')
+@section('subtitle','Choose an available stall and the tenant’s business to see the daily rent.')
+@push('scripts')
+<script type="module" src="{{ asset('assets/stall-assignment.js') }}"></script>
+@endpush
 @section('content')
-<form method="post" action="{{ route('assignments.store') }}" class="panel max-w-3xl">
+@php
+    $rateCategories = $businesses->pluck('businessCategory')->unique('id');
+    $businessId = old('business_id', $businesses->count() === 1 ? $businesses->first()->id : request('business_id'));
+@endphp
+<form method="post" action="{{ route('assignments.store') }}" class="panel max-w-3xl"
+    data-assignment-preview="{{ route('assignments.preview') }}">
     @csrf
     @if($stalls->isEmpty() || $businesses->isEmpty())
-        <p class="notice">An available classified stall and an active tenant business with an active category are required.</p>
+        <p class="notice">An available classified stall and an active business with a category are required.</p>
     @endif
     <div class="grid md:grid-cols-2 gap-4">
         <div>
-            <label for="stall">Stall</label>
-            <select id="stall" name="stall_id" required>
+            <label for="stall">Available stall</label>
+            <select id="stall" name="stall_id" required @include('components.field-error-attributes', ['field'=>'stall_id','id'=>'stall'])>
                 <option value="">Select a stall</option>
-                @foreach($stalls as $s)
-                    <option value="{{ $s->id }}" @if(old('stall_id',request('stall_id'))==$s->id) selected @endif>
-                        {{ $s->market->name }} · {{ $s->code }} · {{ ucfirst($s->location_type) }}
+                @foreach($stalls as $stall)
+                    <option value="{{ $stall->id }}" @if(old('stall_id',request('stall_id')) == $stall->id) selected @endif>
+                        {{ $stall->market->name }} · {{ $stall->code }} · {{ ucfirst($stall->location_type) }}
                     </option>
                 @endforeach
             </select>
+            @include('components.field-error', ['field'=>'stall_id','id'=>'stall'])
         </div>
         <div>
-            <label for="tenant">Tenant</label>
-            <select id="tenant" name="tenant_id" required>
-                <option value="">Select a tenant</option>
-                @foreach($tenants as $t)
-                    <option value="{{ $t->id }}" @if(old('tenant_id',request('tenant_id'))==$t->id) selected @endif>{{ $t->reference }} · {{ $t->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="business">Business belonging to the tenant</label>
-            <select id="business" name="business_id" required>
-                <option value="">Select a business</option>
-                @foreach($businesses as $b)
-                    <option value="{{ $b->id }}" @if(old('business_id',request('business_id'))==$b->id) selected @endif>
-                        {{ $b->tenant->reference }} · {{ $b->name ?: $b->businessCategory->name }}@if($b->name) · {{ $b->businessCategory->name }}@endif
+            <label for="business">Tenant / business</label>
+            <select id="business" name="business_id" required @include('components.field-error-attributes', ['field'=>'business_id','id'=>'business'])>
+                <option value="">Select a tenant’s business</option>
+                @foreach($businesses as $business)
+                    <option value="{{ $business->id }}" data-category="{{ $business->business_category_id }}" @if($businessId == $business->id) selected @endif>
+                        {{ $business->name ?: $business->businessCategory->name }} · {{ $business->tenant->name }} · {{ $business->tenant->reference }}
                     </option>
                 @endforeach
             </select>
-        </div>
-        <div>
-            <label for="start">Start date</label>
-            <input id="start" type="date" name="start_date" value="{{ old('start_date',config('billing.fixed_day_enabled') ? today()->toDateString() : today()->startOfMonth()->toDateString()) }}" required>
-        </div>
-        <div>
-            <label for="end">End date (optional)</label>
-            <input id="end" type="date" name="end_date" value="{{ old('end_date') }}">
-        </div>
-        @include('assignments.billing-terms')
-        <div>
-            <label for="reference">Agreement reference (optional)</label>
-            <input id="reference" name="agreement_reference" value="{{ old('agreement_reference') }}" maxlength="120" aria-describedby="reference-hint">
-            <p id="reference-hint" class="text-sm text-slate-600 mt-1">Leave blank to generate an internal agreement reference.</p>
-        </div>
-        <div>
-            <label for="remarks">Remarks</label>
-            <input id="remarks" name="remarks" value="{{ old('remarks') }}" maxlength="2000">
+            @include('components.field-error', ['field'=>'business_id','id'=>'business'])
         </div>
     </div>
-    @include('assignments.concurrency')
-    <button class="btn mt-6" @if($stalls->isEmpty() || $businesses->isEmpty()) disabled @endif>Save assignment</button>
+    <div class="mt-4">
+        @include('assignments.category-rates')
+    </div>
+    <p class="mt-4 text-sm text-slate-700" data-rent-preview role="status" hidden></p>
+    <details class="mt-4" @if($errors->hasAny(['start_date','end_date','billing_interval_days','daily_cusa','agreement_reference','remarks'])) open @endif>
+        <summary class="cursor-pointer font-semibold">Optional assignment details</summary>
+        <div class="grid md:grid-cols-2 gap-4 mt-3">
+            <div>
+                <label for="start">Occupancy start</label>
+                <input id="start" type="date" name="start_date" value="{{ old('start_date') }}" max="{{ today()->toDateString() }}" aria-describedby="start-hint">
+                <p id="start-hint" class="mt-1 text-sm text-slate-600">Defaults to today.</p>
+                @include('components.field-error', ['field'=>'start_date','id'=>'start'])
+            </div>
+            <div>
+                <label for="end">Occupancy end</label>
+                <input id="end" type="date" name="end_date" value="{{ old('end_date') }}">
+                @include('components.field-error', ['field'=>'end_date','id'=>'end'])
+            </div>
+            @include('assignments.billing-terms')
+            <div>
+                <label for="reference">Agreement reference</label>
+                <input id="reference" name="agreement_reference" value="{{ old('agreement_reference') }}" maxlength="120">
+                @include('components.field-error', ['field'=>'agreement_reference','id'=>'reference'])
+            </div>
+            <div>
+                <label for="remarks">Remarks</label>
+                <input id="remarks" name="remarks" value="{{ old('remarks') }}" maxlength="2000">
+                @include('components.field-error', ['field'=>'remarks','id'=>'remarks'])
+            </div>
+        </div>
+    </details>
+    <button type="submit" class="btn mt-6">Assign Stall</button>
 </form>
 @endsection

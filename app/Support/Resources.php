@@ -73,11 +73,6 @@ class Resources
                     "phone" => ["Contact number", "text"],
                     "email" => ["Email", "email"],
                     "address" => ["Address", "textarea"],
-                    "status" => [
-                        "Status",
-                        "select",
-                        ["active" => "Active", "inactive" => "Inactive"],
-                    ],
                     "remarks" => ["Remarks", "textarea"],
                 ],
             ],

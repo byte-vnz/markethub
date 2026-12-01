@@ -20,7 +20,7 @@ class TenantRequest extends FormRequest
     public static function tenantRules($request)
     {
         $id = $request->route('id');
-        $existing = $id ? Tenant::findOrFail($id) : null;
+        $existing = $id ? Tenant::active()->findOrFail($id) : null;
         $structured = $request->filled('last_name') || $request->filled('first_name');
         $requireNames = $structured || (!$existing && $request->boolean('profile_form'));
         $rules = [
@@ -44,23 +44,28 @@ class TenantRequest extends FormRequest
             'government_id_date_issued'=>'nullable|date_format:Y-m-d|before_or_equal:today',
             'government_id_place_issued'=>'nullable|string|max:255',
             'government_id_issuance_exception_reason'=>'nullable|string|max:2000',
-            'status'=>['required_without:registration_action',Rule::in(['draft','active','inactive','archived'])],
+            // Legacy clients may still echo the active default. Status changes use the account action.
+            'status'=>'sometimes|in:active',
+            'deleted_at'=>'prohibited',
+            'registered_at'=>'prohibited',
+            'registration_draft'=>'prohibited',
             'remarks'=>'nullable|string|max:2000',
             'helper_assignment_id'=>['nullable','integer',Rule::exists('stall_assignments','id')->where('tenant_id',$id ?: 0)],
-            'registration_action'=>'nullable|in:draft,confirm',
-            'submission_key'=>'required_with:registration_action|nullable|uuid',
-            'registration_version'=>'nullable|uuid',
-            'businesses'=>'nullable|array|max:10',
+            'registration_action'=>'prohibited',
+            'registration_version'=>'prohibited',
+            'submission_key'=>[$existing ? 'prohibited' : Rule::requiredIf($request->boolean('profile_form')), 'nullable', 'uuid'],
+            'businesses'=>$existing ? 'prohibited' : 'nullable|array|max:10',
             'businesses.*'=>'array',
-            'businesses.*.id'=>'nullable|integer',
-            'pending_assignments'=>'nullable|array|max:10',
+            'businesses.*.id'=>'prohibited',
+            'pending_assignments'=>$existing ? 'prohibited' : 'nullable|array|max:10',
             'pending_assignments.*'=>'array',
             'pending_assignments.*.business_key'=>'required|string|max:40|regex:/\A[a-zA-Z0-9_-]+\z/',
             'pending_assignments.*.stall_id'=>'required|integer|distinct|exists:stalls,id',
-            'pending_assignments.*.start_date'=>'required|date_format:Y-m-d|before_or_equal:today',
-            'pending_assignments.*.end_date'=>'nullable|date_format:Y-m-d|after_or_equal:pending_assignments.*.start_date',
-            'pending_assignments.*.concurrent_authorization_reference'=>'nullable|string|max:255',
-            'pending_assignments.*.concurrent_authorization_reason'=>'nullable|string|max:2000',
+            'pending_assignments.*.category_rate_id'=>'nullable|integer',
+            'pending_assignments.*.start_date'=>'nullable|date_format:Y-m-d|before_or_equal:today',
+            'pending_assignments.*.end_date'=>'nullable|date_format:Y-m-d',
+            'pending_assignments.*.concurrent_authorization_reference'=>'nullable|string|max:120',
+            'pending_assignments.*.concurrent_authorization_reason'=>'nullable|string|max:1000',
         ];
         foreach (BusinessRequest::fields(true) as $field => $rule) {
             $rules['businesses.*.'.$field] = $rule;

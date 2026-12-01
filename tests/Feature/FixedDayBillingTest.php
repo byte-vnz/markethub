@@ -224,23 +224,22 @@ class FixedDayBillingTest extends TestCase
         app(RentalCalculationService::class)->assess($this->actor, $assignment, '2026-11-01', 'contract');
     }
 
-    public function test_concurrent_fixed_assignment_retains_the_policy_used_for_occupancy_authority()
+    public function test_second_fixed_assignment_uses_frozen_rent_without_requiring_a_concurrent_policy()
     {
         $first = $this->assign();
-        $policy = RentalPolicy::create(['market_id'=>$this->stall->market_id,'daily_cusa'=>'99.00','billing_day_rule'=>'fixed',
-            'fixed_billing_days'=>30,'max_concurrent_assignments'=>2,'advance_deposit_authorized'=>true,
+        RentalPolicy::create(['market_id'=>$this->stall->market_id,'daily_cusa'=>'99.00','billing_day_rule'=>'fixed',
+            'fixed_billing_days'=>30,'max_concurrent_assignments'=>1,'advance_deposit_authorized'=>true,
             'status'=>'approved','effective_from'=>'2020-01-01','approved_by'=>$this->actor->id,'approved_at'=>now(),
             'created_by'=>$this->actor->id,'reference_document'=>'SYNTHETIC CONCURRENT AUTHORITY']);
         $otherStall = Stall::create(array_replace($this->stall->only([
             'market_id','market_section_id','classification','location_type','area',
         ]), ['code'=>'FIX-2','status'=>'vacant']));
-        $second = $this->assign(['stall_id'=>$otherStall->id,'agreement_reference'=>null,
-            'concurrent_authorization_reason'=>'Fictional occupancy approval']);
+        $second = $this->assign(['stall_id'=>$otherStall->id,'agreement_reference'=>null]);
         $this->assertNull($second->concurrent_authorization_reference);
         $this->assertNull($first->agreement->assessment->rental_policy_id);
         $assessment = $second->agreement->assessment;
-        $this->assertSame($policy->id, (int) $assessment->rental_policy_id);
-        $this->assertSame('SYNTHETIC CONCURRENT AUTHORITY', $assessment->basis['policy_reference']);
+        $this->assertNull($assessment->rental_policy_id);
+        $this->assertNull($assessment->basis['policy_reference']);
         $this->assertSame('1400.00', $assessment->total_monthly_rental_cusa);
         $this->assertSame('10.00', $assessment->daily_cusa);
     }

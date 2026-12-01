@@ -32,7 +32,7 @@ class PaymentService
         }
         $hash = hash("sha256", json_encode($d));
         return DB::transaction(function () use ($actor, $d, $hash) {
-            Tenant::whereKey($d["tenant_id"])->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($d["tenant_id"])->lockForUpdate()->firstOrFail();
             $existing = Payment::where("idempotency_key", $d["idempotency_key"])->first();
             if ($existing) {
                 $this->check(
@@ -102,7 +102,7 @@ class PaymentService
     {
         $this->authorize($actor, "payments.post");
         return DB::transaction(function () use ($actor, $payment) {
-            Tenant::whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
             $p = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             if ($p->status === "posted") {
                 return $p;
@@ -137,7 +137,7 @@ class PaymentService
             ["reason" => "required|string|min:5|max:1000"],
         )->validate();
         return DB::transaction(function () use ($actor, $payment, $reason) {
-            Tenant::whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
             $p = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             if ($p->recorded_by != $actor->id && !$actor->can("payments.reverse")) {
                 throw new \Illuminate\Auth\Access\AuthorizationException();
@@ -159,7 +159,7 @@ class PaymentService
             ["reason" => "required|string|min:5|max:1000"],
         )->validate();
         return DB::transaction(function () use ($actor, $payment, $reason) {
-            Tenant::whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
             $p = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $this->check($p->status === "posted", "Only posted payments may be reversed.");
             if ($p->reversal) {
@@ -183,7 +183,7 @@ class PaymentService
             ["reason" => "required|string|min:5|max:1000"],
         )->validate();
         return DB::transaction(function () use ($actor, $payment, $reason) {
-            Tenant::whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($payment->tenant_id)->lockForUpdate()->firstOrFail();
             $p = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $this->check(
                 $p->status === "posted" && !$p->reversal,

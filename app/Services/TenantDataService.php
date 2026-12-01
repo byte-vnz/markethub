@@ -3,10 +3,8 @@ namespace App\Services;
 
 use App\Http\Requests\TenantRequest;
 use App\Models\{Tenant, TenantHelper, StallAssignment, User};
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{DB, Validator};
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class TenantDataService
@@ -15,58 +13,28 @@ class TenantDataService
     {
         abort_unless($actor->active && $actor->can('tenants.manage'),403);
         return DB::transaction(function () use ($actor,$data,$id) {
-            $action = $data['registration_action'] ?? null;
             $pending = $data['pending_assignments'] ?? [];
             $businessData = $data['businesses'] ?? [];
-            $version = $data['registration_version'] ?? null;
-            if ($action === 'confirm' && $pending) {
+            if ($id) {
+                if ($pending || $businessData) {
+                    throw ValidationException::withMessages(['businesses'=>'Manage businesses and assignments from the tenant profile.']);
+                }
+            } elseif ($pending) {
                 abort_unless($actor->can('assignments.manage'), 403);
             }
-            if ($action) {
+            $submission = null;
+            if (!$id && !empty($data['submission_key'])) {
                 $submission = $this->claimSubmission($actor, $data, $id);
                 if ($submission->tenant_id !== null) {
-                    return Tenant::findOrFail($submission->tenant_id);
-                }
-            } elseif ($pending || $businessData) {
-                throw ValidationException::withMessages(['registration_action'=>'Save a draft or confirm the unified registration.']);
-            }
-            $tenant = $id ? Tenant::whereKey($id)->lockForUpdate()->firstOrFail() : new Tenant();
-            $draft = null;
-            $draftUnavailable = false;
-            if ($tenant->exists && $tenant->status === 'draft') {
-                try {
-                    $draft = $tenant->readRegistrationDraft();
-                } catch (DecryptException $exception) {
-                    $draftUnavailable = true;
+                    return Tenant::withTrashed()->findOrFail($submission->tenant_id);
                 }
             }
-            $profileOnly = $draftUnavailable && !$action && !empty($data['profile_form'])
-                && ($data['status'] ?? null) === 'draft';
-            if ($profileOnly && (!empty($data['helper_assignment_id']) || !empty($data['helpers']))) {
-                throw ValidationException::withMessages(['status'=>'Saved registration details are unavailable. Save only profile details until MIS can recover the registration.']);
-            }
-            if ($action) {
-                if ($tenant->exists && $tenant->status !== 'draft') {
-                    throw ValidationException::withMessages(['registration_action'=>'This registration is already closed. Manage its businesses and assignments from the tenant profile.']);
-                }
-                if ($draftUnavailable) {
-                    throw ValidationException::withMessages(['registration_action'=>'Saved registration details are unavailable. Ask MIS to recover the registration before resuming it.']);
-                }
-                if ($tenant->exists && ($draft['version'] ?? null) !== $version) {
-                    throw ValidationException::withMessages(['registration_version'=>'This draft changed in another session. Reload it before continuing.']);
-                }
-                $data['status'] = $action === 'draft' ? 'draft' : 'active';
-            } elseif (!$profileOnly && (($data['status'] ?? null) === 'draft' || $tenant->status === 'draft')) {
-                throw ValidationException::withMessages(['status'=>'Use the registration form to continue this draft.']);
-            }
-            if (!$profileOnly && ($data['status'] ?? 'active') !== 'active' && $tenant->exists && $tenant->assignments()->where('status','active')->exists()) {
-                throw ValidationException::withMessages(['status'=>'End active assignments before archiving or deactivating this tenant.']);
-            }
+            $tenant = $id ? Tenant::active()->whereKey($id)->lockForUpdate()->firstOrFail() : new Tenant();
             $old = $tenant->getAttributes();
             $helpers = $data['helpers'] ?? [];
             $assignmentId = $data['helper_assignment_id'] ?? null;
-            $data = Arr::except($data, ['helpers','helper_assignment_id','profile_form','registration_action','submission_key','registration_version','businesses','pending_assignments']);
-            unset($data['reference']);
+            $data = Arr::except($data, ['helpers','helper_assignment_id','profile_form','registration_action','submission_key',
+                'registration_version','businesses','pending_assignments','reference','status','deleted_at','registered_at','registration_draft']);
             if (!empty($data['last_name']) && !empty($data['first_name'])) {
                 $initial = trim($data['middle_initial'] ?? '');
                 if ($initial === '' && !empty($data['middle_name'])) {
@@ -84,8 +52,6 @@ class TenantDataService
                     unset($data['name']);
                 }
             }
-            // Only the registration workflow can replace the encrypted draft, after checking its version.
-            unset($data['registration_draft']);
             $submittedId = $data['government_id_number'] ?? null;
             if ($submittedId === null || $submittedId === '') {
                 unset($data['government_id_number']);
@@ -106,8 +72,10 @@ class TenantDataService
                 throw ValidationException::withMessages(['helper_assignment_id'=>'Choose an existing assignment before registering helpers.']);
             }
             Audit::record($actor,$id ? 'tenants.updated' : 'tenants.created',$tenant,$old,$data);
-            if ($action) {
-                $this->saveRegistration($actor, $tenant, $action, $businessData, $pending);
+            if (!$id) {
+                $this->saveRegistration($actor, $tenant, $businessData, $pending);
+            }
+            if ($submission) {
                 DB::table('tenant_registration_submissions')->where('actor_id', $actor->id)
                     ->where('submission_key', $submission->submission_key)->update(['tenant_id'=>$tenant->id]);
             }
@@ -128,45 +96,57 @@ class TenantDataService
         return $submission;
     }
 
-    private function saveRegistration(User $actor, Tenant $tenant, string $action, array $businessData, array $pending): void
+    private function saveRegistration(User $actor, Tenant $tenant, array $businessData, array $pending): void
     {
         $businesses = [];
-        $seen = [];
         foreach ($businessData as $key => $data) {
             if (!preg_match('/\A[a-zA-Z0-9_-]{1,40}\z/', (string)$key)) {
                 throw ValidationException::withMessages(['businesses'=>'Each business must have a valid registration key.']);
             }
-            $id = $data['id'] ?? null;
-            if ($id !== null && (isset($seen[$id]) || !$tenant->businesses()->whereKey($id)->exists())) {
-                throw ValidationException::withMessages(['businesses'=>'Each listed business must belong to this tenant and appear only once.']);
-            }
-            $business = app(BusinessService::class)->save($actor, $data, $id, $tenant->id);
+            $business = app(BusinessService::class)->save($actor, $data, null, $tenant->id);
             $businesses[$key] = $business->id;
-            $seen[$business->id] = true;
         }
-        $assignments = [];
-        foreach (array_values($pending) as $index => $selection) {
+        foreach ($pending as $index => $selection) {
             $businessId = $businesses[$selection['business_key']] ?? null;
             if (!$businessId) {
                 throw ValidationException::withMessages(['pending_assignments.'.$index.'.business_key'=>'Choose a business from this registration.']);
             }
-            $selection = Arr::only($selection, ['stall_id','start_date','end_date','concurrent_authorization_reference',
+            $selection = Arr::only($selection, ['stall_id','category_rate_id','start_date','end_date','concurrent_authorization_reference',
                 'concurrent_authorization_reason','helpers','billing_interval_days','daily_cusa']);
             $selection['helpers'] = Validator::make(['helpers'=>$selection['helpers'] ?? []], TenantRequest::helperRules('helpers'))->validate()['helpers'];
             $selection['business_id'] = $businessId;
-            if ($action === 'draft') {
-                $assignments[] = $selection;
-                continue;
+            try {
+                app(AssignmentService::class)->assign($actor, $selection + ['tenant_id'=>$tenant->id]);
+            } catch (ValidationException $exception) {
+                $errors = $exception->errors();
+                if (isset($errors['category_rate_id'])) {
+                    throw ValidationException::withMessages(['pending_assignments.'.$index.'.category_rate_id'=>$errors['category_rate_id']]);
+                }
+                throw $exception;
             }
-            app(AssignmentService::class)->assign($actor, $selection + [
-                'tenant_id'=>$tenant->id,
-                'agreement_reference'=>'RA-'.Str::uuid(),
-            ]);
         }
-        $tenant->registration_draft = $action === 'draft' ? [
-            'version'=>(string)Str::uuid(), 'businesses'=>$businesses, 'assignments'=>$assignments,
-        ] : null;
-        $tenant->save();
+    }
+
+    public function changeAccountStatus(User $actor, int $id, bool $active, ?string $reason): Tenant
+    {
+        abort_unless($actor->canManageTenantAccounts(), 403);
+        return DB::transaction(function () use ($actor, $id, $active, $reason) {
+            $tenant = Tenant::withTrashed()->whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($active ? $tenant->isActiveAccount() : ($tenant->status === 'inactive' && $tenant->trashed())) {
+                return $tenant;
+            }
+            $before = $tenant->only(['reference','status','deleted_at']);
+            if ($active) {
+                $tenant->status = 'active';
+                $tenant->restore();
+            } else {
+                $tenant->update(['status'=>'inactive']);
+                $tenant->delete();
+            }
+            Audit::record($actor, $active ? 'tenants.reactivated' : 'tenants.deactivated', $tenant,
+                $before, $tenant->only(['reference','status','deleted_at']), $reason);
+            return $tenant;
+        }, 3);
     }
 
     public function saveHelpers(User $actor, StallAssignment $assignment, array $helpers): void
@@ -195,7 +175,7 @@ class TenantDataService
         }));
         $phone = preg_replace('/[^0-9]+/', '', $tenant->phone ?? '');
 
-        return Tenant::where('id', '<>', $tenant->id)->where(function ($query) use ($name, $accounts, $phone) {
+        return Tenant::withTrashed()->where('id', '<>', $tenant->id)->where(function ($query) use ($name, $accounts, $phone) {
             $query->whereRaw("LOWER(REPLACE(name, ' ', '')) = ?", [$name]);
             if ($accounts) {
                 $query->orWhereIn('present_account_number', $accounts)->orWhereIn('previous_account_number', $accounts);

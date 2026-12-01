@@ -29,7 +29,7 @@ class ContractWorkingCopyController extends Controller
         return response()->view('contracts.working-copy', [
             'review'=>$review,'input'=>$input,'selectedTenant'=>$tenant,
             'details'=>$details,'correctionUrl'=>$correctionUrl,
-            'tenants'=>Tenant::orderBy('reference')->get(['id','reference','name']),
+            'tenants'=>Tenant::active()->orderBy('reference')->get(['id','reference','name']),
             'assignments'=>$assignments,
             'pdfAvailable'=>is_file((string) config('contracts.pdf_executable')),
         ])->header('Cache-Control','private, no-store');

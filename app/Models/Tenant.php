@@ -2,16 +2,24 @@
 namespace App\Models;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 class Tenant extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = ["id"];
+    protected $attributes = ['status'=>'active'];
     protected $hidden = ['government_id_number', 'registration_draft'];
-    protected $casts = ['government_id_number' => 'encrypted', 'registration_draft' => 'encrypted:array'];
+    protected $casts = ['government_id_number' => 'encrypted', 'registration_draft' => 'encrypted:array',
+        'registered_at'=>'datetime'];
     protected static function booted()
     {
         static::creating(function ($tenant) {
             if (!app()->environment('testing') || trim((string) $tenant->reference) === '') {
                 $tenant->reference = app(\App\Services\TenantReferenceService::class)->allocate();
+            }
+            if ($tenant->status === 'active' && $tenant->registered_at === null) {
+                $tenant->registered_at = $tenant->created_at ?? now();
             }
         });
         static::updating(function ($tenant) {
@@ -19,6 +27,26 @@ class Tenant extends Model
                 throw new \LogicException('Tenant references cannot be changed after creation.');
             }
         });
+        static::deleting(function ($tenant) {
+            if ($tenant->isForceDeleting() || $tenant->status !== 'inactive') {
+                throw new \LogicException('Use tenant account deactivation to retain the tenant record.');
+            }
+        });
+        static::restoring(function ($tenant) {
+            if ($tenant->status !== 'active') {
+                throw new \LogicException('Use tenant account reactivation to restore the tenant record.');
+            }
+        });
+    }
+
+    public function isActiveAccount(): bool
+    {
+        return $this->status === 'active' && !$this->trashed();
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('tenants.status', 'active');
     }
     public function helpers()
     {
@@ -43,22 +71,6 @@ class Tenant extends Model
         $masked = $value === null || $value === '' ? null
             : (mb_strlen($value) > 4 ? '••••'.mb_substr($value, -4) : '••••');
         return ['value'=>$value, 'masked'=>$masked, 'unreadable'=>false];
-    }
-
-    public function readRegistrationDraft(): ?array
-    {
-        if (($this->attributes['registration_draft'] ?? '') === '') {
-            return null;
-        }
-        try {
-            $draft = $this->getAttribute('registration_draft');
-        } catch (\TypeError | \ErrorException $exception) {
-            throw new DecryptException('Saved registration details have an invalid encrypted envelope.');
-        }
-        if (!self::isRegistrationDraft($draft)) {
-            throw new DecryptException('Saved registration details have an unexpected format.');
-        }
-        return $draft;
     }
 
     public static function isRegistrationDraft($draft): bool

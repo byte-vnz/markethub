@@ -188,38 +188,108 @@ class RentalAssessmentTest extends TestCase
         $assignment->agreement->assessment->update(["daily_cusa" => "0.00"]);
     }
 
-    /** @dataProvider concurrentReferences */
-    public function test_concurrent_assignment_checks_both_markets_and_concurrent_authorization($reference)
+    public function test_concurrent_assignment_only_checks_occupancy_of_the_selected_stall()
     {
         $first = $this->stall("M1", "inner", ["max_concurrent_assignments" => 1]);
         $other = $this->stall("M2", "outer", ["max_concurrent_assignments" => 2]);
         $business = $this->business("21.04", "26.88");
         $service = app(AssignmentService::class);
-        $service->assign($this->actor, $this->assignmentData($first, $business, "FIRST"));
-        $second = $this->assignmentData($other, $business, "SECOND") + [
-            "concurrent_authorization_reference" => $reference, "concurrent_authorization_reason" => "Fictional authorization",
-        ];
-        try {
-            $service->assign($this->actor, $second);
-            $this->fail("Existing market's lower cap was ignored.");
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey("assignment", $exception->errors());
-        }
-        $this->assertDatabaseCount("stall_assignments", 1);
-        RentalPolicy::where("market_id", $first->market_id)->update(["max_concurrent_assignments" => 2]);
-        try {
-            $service->assign($this->actor, array_replace($second, ['concurrent_authorization_reference'=>null, 'concurrent_authorization_reason'=>null]));
-            $this->fail('Concurrent occupancy without a reason was accepted.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('assignment', $exception->errors());
-        }
-        $result = $service->assign($this->actor, $second);
-        $this->assertSame($reference, $result->concurrent_authorization_reference);
+        $initial = $service->assign($this->actor, $this->assignmentData($first, $business, "FIRST"));
+        $before = $initial->agreement->assessment->getRawOriginal();
+        $result = $service->assign($this->actor, $this->assignmentData($other, $business, "SECOND"));
+        $this->assertNull($result->concurrent_authorization_reference);
         $this->assertSame("268.80", $result->agreement->assessment->daily_rental);
+        $this->assertSame($before, $initial->agreement->assessment->fresh()->getRawOriginal());
+        $this->assertDatabaseCount("stall_assignments", 2);
+        $this->expectException(ValidationException::class);
+        $service->assign($this->actor, $this->assignmentData($other, $business, "DUPLICATE"));
     }
 
-    public function concurrentReferences(): array
+    /** @dataProvider taggedDates */
+    public function test_assignment_uses_the_only_tagged_rate_without_paperwork_or_a_market_policy($from, $until, $status)
     {
-        return [['TEST-REVIEW'], [null]];
+        $stall = $this->stall('M1', 'inner');
+        $business = $this->business('21.04', '26.88');
+        BusinessCategoryRentalRate::query()->update([
+            'status'=>$status, 'effective_from'=>$from, 'effective_until'=>$until,
+            'reference_document'=>null, 'approved_by'=>null, 'approved_at'=>null,
+        ]);
+        RentalPolicy::query()->delete();
+        $this->tenant->update(['government_id_number'=>null, 'phone'=>null]);
+        $this->actingAs($this->actor)->post(route('assignments.store'), [
+            'stall_id'=>$stall->id, 'business_id'=>$business->id,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('assignments.index'))
+            ->assertSessionHas('assignment_warning');
+        $assignment = $stall->assignments()->firstOrFail();
+        $assessment = $assignment->agreement->assessment;
+        $this->assertEquals($business->tenant_id, $assignment->tenant_id);
+        $this->assertSame(today()->toDateString(), $assignment->start_date);
+        $this->assertSame('210.40', $assessment->daily_rental);
+        $this->assertTrue($assessment->isFixedDays());
+        $this->assertSame(7, $assessment->billing_days);
+        $this->assertSame($from, $assessment->basis['rate_effective_from']);
+        $this->assertNull($assessment->rental_policy_id);
+        $this->assertDatabaseCount('lease_contracts', 0);
+        $this->assertDatabaseCount('rental_bills', 0);
+        $bill = app(BillingService::class)->generate($this->actor, $assignment, $assignment->start_date, today()->addDays(6)->toDateString());
+        $this->assertSame('1472.80', $bill->amount);
+        $this->assertSame(today()->addDays(6)->toDateString(), $bill->coverage_end);
+    }
+
+    public function taggedDates(): array
+    {
+        return [
+            'missing draft date' => [null, null, 'draft'],
+            'expired rate' => ['2020-01-01', '2021-01-01', 'retired'],
+            'future date' => ['2099-01-01', null, 'draft'],
+        ];
+    }
+
+    public function test_selects_a_tagged_rate_explicitly_when_more_than_one_or_reports_the_missing_rate()
+    {
+        $stall = $this->stall('M1', 'outer');
+        $business = $this->business('21.04', '26.88');
+        $rate = BusinessCategoryRentalRate::create([
+            'business_category_id'=>$business->business_category_id, 'minimum_rate'=>'10.00',
+            'maximum_rate'=>'11.00', 'status'=>'draft', 'created_by'=>$this->actor->id,
+        ]);
+        $other = BusinessCategory::create(['code'=>'OTHER', 'name'=>'Other fictional category', 'is_active'=>true]);
+        $unrelated = BusinessCategoryRentalRate::create([
+            'business_category_id'=>$other->id, 'minimum_rate'=>'12.00',
+            'maximum_rate'=>'13.00', 'status'=>'draft', 'created_by'=>$this->actor->id,
+        ]);
+        $data = ['stall_id'=>$stall->id, 'tenant_id'=>$this->tenant->id];
+        $this->actingAs($this->actor)->post(route('assignments.store'), $data)->assertSessionHasErrors('category_rate_id');
+        $this->post(route('assignments.store'), $data + ['category_rate_id'=>$unrelated->id])->assertSessionHasErrors('category_rate_id');
+        $this->assertDatabaseCount('stall_assignments', 0);
+        $this->postJson(route('assignments.preview'), $data + ['category_rate_id'=>$rate->id])
+            ->assertOk()->assertJson(['location_type'=>'outer', 'rental_rate_sqm'=>'11.00', 'daily_rental'=>'110.00']);
+        $this->assertDatabaseCount('rental_assessments', 0);
+        $this->post(route('assignments.store'), $data + ['category_rate_id'=>$rate->id])->assertSessionHasNoErrors();
+        $assessment = $stall->assignments()->firstOrFail()->agreement->assessment;
+        $this->assertEquals($rate->id, $assessment->business_category_rental_rate_id);
+        $this->assertSame('110.00', $assessment->daily_rental);
+
+        $empty = BusinessCategory::create(['code'=>'EMPTY', 'name'=>'No tagged rate', 'is_active'=>true]);
+        $business->update(['business_category_id'=>$empty->id]);
+        $otherStall = $this->stall('M2', 'inner');
+        $this->post(route('assignments.store'), array_replace($data, ['stall_id'=>$otherStall->id]))
+            ->assertSessionHasErrors(['category_rate_id'=>'This business category has no tagged rental rate.']);
+        $this->assertDatabaseCount('stall_assignments', 1);
+    }
+
+    public function test_assignment_requires_an_eligible_business_and_an_authorized_operator()
+    {
+        $stall = $this->stall('M1', 'inner');
+        $business = $this->business('21.04', '26.88');
+        $other = Tenant::create(['name'=>'Fictional tenant without a business', 'reference'=>'NO-BUSINESS', 'status'=>'active']);
+        $viewer = User::create(['name'=>'Fictional viewer','email'=>'assignment-viewer@example.test','password'=>'unused','active'=>true]);
+        $input = ['stall_id'=>$stall->id, 'business_id'=>$business->id];
+        $this->actingAs($viewer)->post(route('assignments.store'), $input)->assertForbidden();
+        $this->postJson(route('assignments.preview'), $input)->assertForbidden();
+        $this->actingAs($this->actor)->post(route('assignments.store'), ['stall_id'=>$stall->id, 'tenant_id'=>$other->id])
+            ->assertSessionHasErrors('business_id');
+        $this->post(route('assignments.store'), $input + ['tenant_id'=>$other->id])->assertSessionHasErrors('business_id');
+        $this->assertDatabaseCount('stall_assignments', 0);
     }
 }

@@ -46,7 +46,7 @@ class TenantReferenceTest extends TestCase
         $tenant = app(TenantDataService::class)->save($actor,['name'=>'Fictional service tenant','status'=>'active','reference'=>'MANUAL']);
         $this->assertSame('SPPM2026-11-26-0001',$tenant->reference);
         $this->post('/manage/tenants',['profile_form'=>'1','first_name'=>'Fictional','last_name'=>'Second',
-            'registration_action'=>'confirm','submission_key'=>(string) \Illuminate\Support\Str::uuid(),
+            'submission_key'=>(string) \Illuminate\Support\Str::uuid(),
             'reference'=>'MANUAL'])->assertSessionHasErrors('reference');
         $this->put('/manage/tenants/'.$tenant->id,['name'=>'Changed','status'=>'active','reference'=>'CHANGED'])
             ->assertSessionHasErrors('reference');

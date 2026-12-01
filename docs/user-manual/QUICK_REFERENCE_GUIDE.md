@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.11 | Updated 1 December 2026 | Prepared for LGU review
+Version 1.13 | Updated 2 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -47,12 +47,12 @@ Role grants do not override record-state checks, approval requirements or LGU au
 1. Search **Management → Tenant Management** by name, business, stall or account number before creating a record.
 2. In **Register tenant**, complete **Personal**, **Identification**, **Businesses**, **Stall selections**, **Rental preview**, **Helpers** and **Review**. Preserve leading zeroes in account numbers and use verified identity/ID details.
 3. Add the business and active category under the tenant. Enter verified permitted goods or services, permit details and registration details if available. The tenant reference is read-only and generated on saving as `SPPMYYYY-MM-DD-####` using the Manila date.
-4. Select each eligible stall and linked business. Enter the assignment dates. Leave the agreement reference blank to use a generated internal reference. Additional occupancy still needs a reason and policy approval for the total count in every involved market. The authorization reference is optional.
-5. Review the preview. Inner uses the approved category minimum and Outer the maximum. The server multiplies the daily rate by verified area. If fixed-day entry is available, choose 1 to 366 days and check the period base rent and recorded CUSA. Seven days is the installation default unless MIS configures a different value. An ordinary fixed-day assignment needs an approved category rate. Concurrent occupancy still requires the usual policy approval.
-6. Add up to two helpers per assignment. **Save draft** keeps pending selections without reserving a stall. An authorized officer selects **Confirm registration** after the eligibility checks. For an existing tenant, **Stall Assignments → Assign a tenant** also uses the approved assessment basis.
+4. Choose each available stall and linked business. If the category has several tagged rates, choose the intended rate. The occupancy start defaults to today. End date and agreement reference are optional.
+5. Review the preview. Inner uses the tagged category minimum and Outer the maximum. The server multiplies that rate by verified area. When a sole effective monthly policy is unavailable, the configured interval applies, usually seven days. If interval entry is enabled, staff can select 1 to 366 days and record daily CUSA separately.
+6. Add up to two helpers per selected stall. Select **Save Registration** once. The new account is immediately Active. An assignment officer can assign stalls during registration or afterward through **Stall Assignments → Assign Stall**.
 7. Review the saved assignment, **Rental Information** and authorized helper records. Check occupied status on the map.
 
-If an edit opens with **Saved registration details are unavailable**, use **Save profile changes** for verified details and give MIS the tenant reference to recover the saved draft. If the saved government ID is unavailable, MIS must recover it before replacement or formal lease generation.
+The status appears beside the tenant reference. Administrators can use **Deactivate account** or select **Inactive** and **Reactivate account**. Existing occupancy, leases and financial obligations stay in place. If a saved government ID is unreadable, give MIS the tenant reference before replacing it.
 
 Before the first monthly lease draft, changed business name, trade, goods or category needs **Review and Update Assignment Details**. Compare old/current fields and rent, give a reason and confirm. Reload the comparison if stall details change. Reference-only edits do not trigger reassessment. A saved bill, override or contract may require an authorized correction or renewal instead. Existing assessments and issued documents remain in history.
 

@@ -1,5 +1,7 @@
 # Tenant encryption incident and recovery — 2026-12-01
 
+**2 December 2026 update:** The [tenant account migration](TENANT_ACCOUNT_STATUS.md) activates eligible legacy drafts and preserves the original encrypted payloads. Profile editing no longer reads them. MIS can still audit or stage a retained payload with an authorized historical key. The incident below describes the earlier workflow.
+
 ## Finding
 
 On the configured local MySQL 8.4.7 database, `GET /manage/tenants/136/edit` returned 500. The sanitized trace ran from `TenantController::form()` through `Tenant::__isset()`, Eloquent's `encrypted:array` cast, and Laravel's `Encrypter::getJsonPayload()`. The saved value in `tenants.registration_draft` failed authentication under the active key. Tenant 136's `government_id_number` was empty. The original exception was reproduced through the authorized route using an in-memory session and a read-only database transaction.

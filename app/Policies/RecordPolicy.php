@@ -28,10 +28,11 @@ class RecordPolicy
     }
     public function update(User $u, $m)
     {
-        return $u->active && $u->can($this->family($m) . ".manage");
+        return $u->active && $u->can($this->family($m) . ".manage")
+            && (!($m instanceof \App\Models\Tenant) || $m->isActiveAccount());
     }
     public function delete(User $u, $m)
     {
-        return $this->family($m) !== 'sections' && $this->update($u, $m);
+        return !($m instanceof \App\Models\Tenant) && $this->family($m) !== 'sections' && $this->update($u, $m);
     }
 }

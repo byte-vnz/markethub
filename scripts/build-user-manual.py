@@ -130,8 +130,8 @@ def print_detail(path):
         "07-form.png": ((300,290,1210,744), "Tenant personal-information fields"),
         "11-draft-form.png": ((310,190,1220,744), "Assignment selection and lease-date fields"),
         "17-payment-form.png": ((1080,520,1840,710), "Payment amount and Treasury reference fields"),
-        "27-assignment-form.png": ((310,190,1220,744), "Assignment input fields"),
-        "50-rental-preview.jpg": ((310,0,1330,750), "Approved category rental computation"),
+        "27-assignment-form.png": ((309,293,1093,696), "Assignment and tagged rate preview"),
+        "50-rental-preview.jpg": ((288,14,1316,585), "Tagged category rental computation"),
     }
     if path.name not in regions or path.parent.name == "workflows": return None
     rectangle, label = regions[path.name]

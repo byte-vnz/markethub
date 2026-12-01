@@ -12,7 +12,9 @@
 <section class="panel" aria-label="Tenant list">
     <form class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5" method="get">
         <div class="sm:col-span-2"><label for="q">Tenant reference, name, business, stall, account or contact</label><input type="search" id="q" name="q" value="{{ request('q') }}" maxlength="100"></div>
-        <div><label for="status">Tenant status</label><select id="status" name="status"><option value="">All statuses</option>@foreach($tenantStatuses as $status)<option value="{{ $status }}" @if(request('status')===$status)selected @endif>{{ ucfirst($status) }}</option>@endforeach</select></div>
+        @if(count($tenantStatuses) > 1)
+            <div><label for="status">Account status</label><select id="status" name="status">@foreach($tenantStatuses as $status=>$label)<option value="{{ $status }}" @if($accountFilter===$status)selected @endif>{{ $label }}</option>@endforeach</select></div>
+        @endif
         <div><label for="stall">Stall code</label><input id="stall" name="stall" value="{{ request('stall') }}" maxlength="40"></div>
         @foreach(['business_category_id'=>['Business category',$businessCategories],'category_id'=>['Physical stall category',$categories],'market_id'=>['Market',$markets]] as $field=>[$label,$options])
             <div><label for="{{ $field }}">{{ $label }}</label><select id="{{ $field }}" name="{{ $field }}"><option value="">All</option>@foreach($options as $option)<option value="{{ $option->id }}" @if(request($field)==$option->id)selected @endif>{{ $option->name }}</option>@endforeach</select></div>
@@ -36,14 +38,14 @@
             @can('billing.view')<th scope="col">Rental and balance</th>@endcan
             @can('payments.view')<th scope="col">Latest payment</th>@endcan
             @can('contracts.view')<th scope="col">Latest lease</th>@endcan
-            <th scope="col">Status</th><th scope="col">Actions</th>
+            <th scope="col">Actions</th>
         </tr></thead>
         <tbody>
             @forelse($records as $record)
                 <tr>
                     <td>
                         <a class="font-semibold text-blue-800 underline" href="{{ route('records.show',['tenants',$record->id]) }}">{{ $record->name }}</a>
-                        <div class="text-xs text-slate-600 mt-1">{{ $record->reference }}</div>
+                        <div class="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-2">{{ $record->reference }} @include('tenants.account-badge')</div>
                         @if($record->present_account_number || $record->phone)<div class="text-xs text-slate-600 mt-1">{{ implode(' · ', array_filter([$record->present_account_number,$record->phone])) }}</div>@endif
                     </td>
                     <td>
@@ -77,14 +79,13 @@
                     @can('contracts.view')
                         <td>@if($contract = $record->contracts->sortByDesc('id')->first())<a class="text-blue-800 underline" href="{{ route('contracts.show',$contract) }}">{{ $contract->control_number }}</a><div class="text-xs text-slate-600">{{ ucfirst($contract->status) }}</div>@else No contract @endif</td>
                     @endcan
-                    <td><span class="badge">{{ ucfirst($record->status) }}</span></td>
                     <td class="whitespace-nowrap">
                         <a class="underline text-blue-800 mr-2" href="{{ route('records.show',['tenants',$record->id]) }}">View<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>
-                        @can('update',$record)<a class="underline text-blue-800" href="{{ route('records.edit',['tenants',$record->id]) }}">{{ $record->status === 'draft' ? 'Resume' : 'Edit' }}<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>@endcan
+                        @can('update',$record)<a class="underline text-blue-800" href="{{ route('records.edit',['tenants',$record->id]) }}">Edit<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>@endcan
                     </td>
                 </tr>
             @empty
-                <tr><td class="empty" colspan="{{ 5 + (int)auth()->user()->can('billing.view') + (int)auth()->user()->can('payments.view') + (int)auth()->user()->can('contracts.view') }}">No tenants match these filters.</td></tr>
+                <tr><td class="empty" colspan="{{ 4 + (int)auth()->user()->can('billing.view') + (int)auth()->user()->can('payments.view') + (int)auth()->user()->can('contracts.view') }}">No tenants match these filters.</td></tr>
             @endforelse
         </tbody>
     </table></div>

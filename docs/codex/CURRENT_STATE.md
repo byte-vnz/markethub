@@ -1,5 +1,15 @@
 # Current state — 2026-11-17
 
+## Tenant registration and account status — 2026-12-02
+
+A single Save Registration action activates the tenant. Only authorized Super Administrators and Market Administrators can deactivate and restore a tenant. Historical assignments, leases and financial obligations retain access to the original tenant and are managed independently. On local MySQL 8.4.7, batch 5 converted 196 legacy drafts, retained one archived account as Inactive, and preserved all 200 tenants and existing references. See `docs/operations/TENANT_ACCOUNT_STATUS.md`.
+
+## Simplified stall assignment — 2026-12-01
+
+Standalone assignment, tenant registration and transfer save and preview the tagged rate. A blank occupancy start uses the application date. The system retains monthly terms when a unique effective policy exists and fixed-day entry is off. Otherwise it uses the configured interval, with CUSA recorded separately. The release uses the existing fixed-day assessment and bill schema. No new migration or live database write.
+
+The in-memory SQLite suite passed 332 tests and 2,646 assertions. A separate local MySQL 8.4.7 instance passed 7 targeted tests and 94 assertions on fresh schema. Fictional Chrome verified the rent preview, assignment of two stalls to one business, configurable fixed-day terms, transfer preview and responsive layout. Native PHP 7.4, multi-session MySQL locking and Word rendering were outside this verification.
+
 ## Static lease generator — 2026-12-01
 
 `/contracts/create` is the main generator from the registry, tenant or stall assignment. It loads the configured private v04 DOCX and accepts incomplete, ended and fixed-day cases without template or rate approval. The web template registration and approval actions are removed. Files are unissued, and existing formal records and their reprints are retained. No live database work was performed and no schema update is required. See `docs/STATIC_LEASE_GENERATION.md`.

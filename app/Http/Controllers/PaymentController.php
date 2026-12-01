@@ -49,7 +49,14 @@ class PaymentController extends Controller
             abort_unless($replacement->reversal || $replacement->status === "void", 422);
         }
         $tenantId = $r->tenant_id ?: ($replacement ? $replacement->tenant_id : null);
-        $tenant = $tenantId ? Tenant::findOrFail($tenantId) : null;
+        $payableTenants = Tenant::withTrashed()->where(function ($query) use ($replacement) {
+            $query->where('status', 'active')
+                ->orWhereIn('tenants.id', Ledger::bills()->whereRaw(Ledger::balanceSql().'>0')->select('rental_bills.tenant_id'))
+                ->when($replacement, function ($query) use ($replacement) {
+                    $query->orWhere('tenants.id', $replacement->tenant_id);
+                });
+        });
+        $tenant = $tenantId ? (clone $payableTenants)->findOrFail($tenantId) : null;
         $bills = $tenant
             ? Ledger::bills()
                 ->where("tenant_id", $tenant->id)
@@ -60,7 +67,7 @@ class PaymentController extends Controller
         return view("payments.create", [
             "replacement" => $replacement,
             "tenant" => $tenant,
-            "tenants" => Tenant::orderBy("name")->get(),
+            "tenants" => $payableTenants->orderBy("name")->get(),
             "bills" => $bills,
         ]);
     }

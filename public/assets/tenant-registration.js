@@ -1,3 +1,5 @@
+import { selectCategoryRates } from './assignment-rates.js';
+
 (() => {
     const form = document.querySelector('[data-registration]');
     if (!form) return;
@@ -8,8 +10,6 @@
     const previews = form.querySelector('[data-previews]');
     const addBusiness = form.querySelector('[data-add-business]');
     const addAssignment = form.querySelector('[data-add-assignment]');
-    const confirm = form.querySelector('[data-confirm-registration]');
-    const review = form.querySelector('[data-review]');
     const requests = new Map();
     const previewUrl = form.dataset.previewUrl;
     let nextBusiness = 0;
@@ -44,12 +44,7 @@
             addAssignment.disabled = registered.size === 0 || assignments.children.length >= 10;
             form.querySelector('[data-add-assignment-help]').textContent = registered.size === 0 ? 'Add a business before selecting a stall.' : '';
         }
-        if (!previewUrl) {
-            confirm.disabled = assignments.children.length > 0;
-            form.querySelector('[data-confirm-restriction]').hidden = !confirm.disabled;
-        }
-
-        const stallLabels = [];
+        if (!assignments) return;
         for (const row of assignments.children) {
             const select = row.querySelector('[data-linked-business]');
             const key = select.value;
@@ -65,19 +60,9 @@
                 ? `${titleCase(stall.dataset.location || 'Unclassified')} · ${stall.dataset.area} sq. m.` : '';
             const helperRow = [...helpers.children].find(item => item.dataset.assignmentHelpers === row.dataset.registrationAssignment);
             helperRow.querySelector('[data-helper-heading]').textContent = `Helpers for ${stall.value ? stallLabel : 'unselected stall'}`;
-            if (stall.value) stallLabels.push(stallLabel);
             if (previewUrl) refreshPreview(row, registered.get(select.value), stallLabel);
         }
         if (previews) form.querySelector('[data-preview-empty]').hidden = Boolean(assignments.children.length);
-
-        const first = form.elements.namedItem('first_name').value.trim();
-        const last = form.elements.namedItem('last_name').value.trim();
-        const person = [first, last].filter(Boolean).join(' ');
-        review.replaceChildren(
-            paragraph(person || 'Enter the stallholder’s name.'),
-            paragraph(`${registered.size} ${registered.size === 1 ? 'business' : 'businesses'} · ${assignments.children.length} ${assignments.children.length === 1 ? 'stall selection' : 'stall selections'}`),
-        );
-        if (stallLabels.length) review.append(paragraph(stallLabels.join(', ')));
     }
 
     function titleCase(value) {
@@ -145,12 +130,11 @@
             requests.set(key, state);
         }
         const payload = {
-            tenant_id: form.dataset.tenant || null,
-            business_id: business?.row.querySelector('[data-registration-business-id]')?.value || null,
             business_category_id: business?.category.value || null,
             stall_id: row.querySelector('[data-assignment-stall]').value,
-            start_date: row.querySelector('[data-assignment-start]').value,
+            start_date: row.querySelector('[data-assignment-start]').value || null,
             end_date: row.querySelector('[data-assignment-end]').value || null,
+            category_rate_id: selectCategoryRates(row, business?.category.value) || null,
         };
         const interval = row.querySelector('[data-billing-days]');
         if (interval) {
@@ -162,11 +146,11 @@
         if (state.fingerprint === fingerprint) return;
         state.fingerprint = fingerprint;
         state.abort?.abort();
-        if (!active || !payload.business_category_id || !payload.stall_id || !payload.start_date) {
-            showPreview(state.container, label, 'Choose an active business with a category, a stall and a start date.');
+        if (!active || !payload.business_category_id || !payload.stall_id) {
+            showPreview(state.container, label, 'Choose an active business with a category and an available stall.');
             return;
         }
-        showPreview(state.container, label, interval ? 'Checking the approved rate and billing interval…' : 'Checking the approved rate and policy…');
+        showPreview(state.container, label, 'Checking the tagged rate…');
         const abort = new AbortController();
         state.abort = abort;
         fetch(previewUrl, {
@@ -202,7 +186,7 @@
             }
             return;
         }
-        if (field.matches('[data-business-name], #first_name, #last_name')) update();
+        if (field.matches('[data-business-name]')) update();
     });
 
     form.addEventListener('change', event => {

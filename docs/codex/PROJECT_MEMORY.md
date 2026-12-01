@@ -130,3 +130,11 @@ The tenant 136 edit failed while Laravel read `tenants.registration_draft`. All 
 ## Static lease generator — 2026-12-01
 
 The normal lease route uses the configured private v04 file and produces an unissued document. Template registration, approval, and assessment eligibility are no longer generation dependencies. Keep owned assignment selection, advisory blanks, exact saved rent, private output and auditing. Preserve legal records, original files, approval history, and separately authorized review and issuance. See `docs/STATIC_LEASE_GENERATION.md`.
+
+## Simplified stall assignment — 2026-12-01
+
+New assignments use the sole row tagged to the business category or the row explicitly selected when several exist. Approval status and effective dates are audit metadata for assignment. Keep rate administration, formal lease and prospective monthly override workflows separate. A tenant or business can occupy different available stalls. The active stall key, locked overlap check and assignment transaction still protect per-stall exclusivity.
+
+## Tenant account lifecycle — 2026-12-02
+
+Registration creates an Active tenant with a stable reference in one save. Keep duplicate-submit protection and atomic registration with optional authorized stall selections. Only the status action may deactivate or restore. Existing tenancy, billing, payment and legal records continue to reference the original soft-deleted row. Keep historic encrypted draft bytes for MIS. Do not require them for editing or replay their selections.

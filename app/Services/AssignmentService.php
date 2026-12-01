@@ -1,6 +1,6 @@
 <?php
 namespace App\Services;
-use App\Models\{User, Stall, Tenant, Business, Market, StallAssignment, RentalAgreement, RentalPolicy};
+use App\Models\{User, Stall, Tenant, Business, Market, StallAssignment, RentalAgreement};
 use Illuminate\Support\Facades\{DB, Validator};
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,39 +15,40 @@ class AssignmentService
         }
         $rules = [
             "stall_id" => "required|integer|exists:stalls,id",
-            "tenant_id" => "required|integer|exists:tenants,id",
-            "business_id" => "required|integer|exists:businesses,id",
+            "tenant_id" => "nullable|required_without:business_id|integer|exists:tenants,id",
+            "business_id" => "nullable|integer|exists:businesses,id",
+            "category_rate_id" => "nullable|integer",
             "rental_rate_id" => "prohibited",
             "start_date" => "required|date_format:Y-m-d|before_or_equal:today",
             "end_date" => "nullable|date_format:Y-m-d|after_or_equal:start_date",
             "agreement_reference" => "nullable|string|max:120|unique:rental_agreements,reference",
             "remarks" => "nullable|string|max:2000",
             "concurrent_authorization_reference" => "nullable|string|max:120",
-            "concurrent_authorization_reason" => "nullable|required_with:concurrent_authorization_reference|string|min:5|max:1000",
+            "concurrent_authorization_reason" => "nullable|string|max:1000",
             "helpers" => "nullable|array|max:2",
         ];
         if (config('billing.fixed_day_enabled', false)) {
             $rules += ['billing_interval_days'=>'nullable|integer|between:1,366',
                 'daily_cusa'=>['nullable','regex:/\A[0-9]{1,12}(\.[0-9]{1,2})?\z/']];
         }
+        $data['start_date'] = $data['start_date'] ?? today()->toDateString();
         $d = Validator::make($data, $rules)->validate();
         return DB::transaction(function () use ($actor, $d) {
-            $tenant = Tenant::whereKey($d["tenant_id"])->lockForUpdate()->firstOrFail();
+            $tenantId = $d['tenant_id'] ?? Business::whereKey($d['business_id'])->value('tenant_id');
+            $tenant = Tenant::withTrashed()->whereKey($tenantId)->lockForUpdate()->firstOrFail();
+            $this->check($tenant->isActiveAccount(), 'Choose an active tenant for a new assignment.');
             $stall = Stall::whereKey($d["stall_id"])->lockForUpdate()->firstOrFail();
-            $this->check(
-                $tenant->status === "active" && in_array($stall->status, ["vacant", "reserved"]),
-                "Only active tenants and vacant/reserved stalls may be assigned.",
-            );
-            $this->check($stall->market->status === 'active' && $stall->section
-                && (int) $stall->section->market_id === (int) $stall->market_id && $stall->section->status === 'active',
+            $this->check(in_array($stall->status, ['vacant', 'reserved'], true) && !$stall->assignments()
+                ->where('active_stall_id', $stall->id)->lockForUpdate()->exists(),
+                'This stall is unavailable or already has an active assignment.');
+            $market = Market::whereKey($stall->market_id)->lockForUpdate()->firstOrFail();
+            $section = $stall->section()->where('market_id', $market->id)->lockForUpdate()->first();
+            $this->check($market->status === 'active' && $section && $section->status === 'active',
                 'Market and section must be active.');
-            $business = Business::whereKey($d["business_id"])->lockForUpdate()->firstOrFail();
-            $this->check((int) $business->tenant_id === (int) $tenant->id && $business->status === "active",
-                "Business does not belong to this tenant or is inactive.");
+            $business = $this->assignmentBusiness($d, $tenant);
             $end = $d["end_date"] ?? "9999-12-31";
             $conflict = $this->overlapping($stall->assignments(), $d["start_date"], $end)->lockForUpdate()->exists();
             $this->check(!$conflict, "Assignment dates overlap an existing occupancy.");
-            $d['concurrency_policy'] = $this->authorizeConcurrency($tenant, $stall, $d, $end);
             $assignment = StallAssignment::create([
                 "stall_id" => $stall->id,
                 "tenant_id" => $tenant->id,
@@ -65,8 +66,7 @@ class AssignmentService
                 app(TenantDataService::class)->saveHelpers($actor, $assignment, $d["helpers"]);
             }
             $assessment = app(RentalCalculationService::class)
-                ->assess($actor, $assignment, config('billing.fixed_day_enabled', false)
-                    ? $assignment->start_date : substr($assignment->start_date, 0, 7), 'initial', $d);
+                ->assess($actor, $assignment, $assignment->start_date, 'initial', $d);
             RentalAgreement::create([
                 "stall_assignment_id" => $assignment->id,
                 "rental_assessment_id" => $assessment->id,
@@ -94,37 +94,30 @@ class AssignmentService
         });
     }
 
-    private function authorizeConcurrency(Tenant $tenant, Stall $stall, array $data, $end): ?RentalPolicy
+    public function assignmentBusiness(array $data, ?Tenant $tenant = null): Business
     {
-        // The tenant lock serializes concurrency checks. Acquire involved market locks in ascending ID order.
-        $other = $this->overlapping(
-            StallAssignment::where("tenant_id", $tenant->id)->where("status", "active"),
-            $data["start_date"],
-            $end,
-        )->lockForUpdate()->get(["id", "stall_id"]);
-        $markets = $other->load("stall:id,market_id")->pluck("stall.market_id")->push($stall->market_id)->unique();
-        $lockedMarkets = Market::whereIn('id', $markets)->orderBy('id')->lockForUpdate()->get(['id', 'status']);
-        $section = $stall->section()->where('market_id', $stall->market_id)->lockForUpdate()->first();
-        $this->check(
-            $lockedMarkets->firstWhere('id', $stall->market_id)->status === 'active' && $section && $section->status === 'active',
-            'Market and section must be active.',
-        );
-        if ($other->isEmpty()) {
-            return null;
+        $query = Business::where('status', 'active');
+        $tenantId = $tenant ? $tenant->id : ($data['tenant_id'] ?? null);
+        if ($tenantId !== null) {
+            $query->where('tenant_id', $tenantId);
         }
-        $this->check(mb_strlen(trim($data["concurrent_authorization_reason"] ?? "")) >= 5,
-            "Supply a reason authorizing the concurrent assignments.");
-        $calculation = app(RentalCalculationService::class);
-        $assignmentPolicy = null;
-        foreach ($markets->sort() as $marketId) {
-            $policy = $calculation->marketPolicy($marketId, $data["start_date"]);
-            $this->check($policy->max_concurrent_assignments >= $other->count() + 1,
-                "Every involved market's approved policy must permit the tenant's total concurrent assignments.");
-            if ((int) $marketId === (int) $stall->market_id) {
-                $assignmentPolicy = $policy;
-            }
+        if (isset($data['business_id'])) {
+            $query->whereKey($data['business_id']);
         }
-        return $assignmentPolicy;
+        if ($tenant) {
+            $query->lockForUpdate();
+        }
+        $businesses = $query->limit(2)->get();
+        if ($businesses->count() !== 1) {
+            throw ValidationException::withMessages(['business_id'=>$businesses->isEmpty()
+                ? 'Select an active business belonging to the tenant.'
+                : 'This tenant has multiple active businesses. Choose the business for this stall.']);
+        }
+        $business = $businesses->first();
+        if ($tenant) {
+            $business->setRelation('tenant', $tenant);
+        }
+        return $business;
     }
     public function end(User $actor, StallAssignment $assignment, $date, $reason)
     {
@@ -137,7 +130,7 @@ class AssignmentService
             ],
         )->validate();
         return DB::transaction(function () use ($actor, $assignment, $date, $reason) {
-            Tenant::whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
+            Tenant::withTrashed()->whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
             $stall = Stall::whereKey($assignment->stall_id)->lockForUpdate()->firstOrFail();
             $a = StallAssignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
             $this->check(
@@ -180,10 +173,6 @@ class AssignmentService
             $offset = \Carbon\Carbon::parse($assignment->start_date)->diffInDays(\Carbon\Carbon::parse($data['start_date']), false);
             $this->check($days > 0 && $offset > 0 && $offset % $days === 0,
                 'Renew or transfer on a fixed-day interval boundary.');
-            if (!config('billing.fixed_day_enabled', false)) {
-                $this->check(substr($data['start_date'], 8) === '01',
-                    'The new monthly agreement must also start on the first day of a month.');
-            }
         } else {
             $this->check(substr($data["start_date"], 8) === "01",
                 "Transfers start on a month boundary until proration policy is approved.");
@@ -193,7 +182,8 @@ class AssignmentService
             "Transfer must follow the original start date.",
         );
         return DB::transaction(function () use ($actor, $assignment, $data) {
-            Tenant::whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
+            $tenant = Tenant::withTrashed()->whereKey($assignment->tenant_id)->lockForUpdate()->firstOrFail();
+            $this->check($tenant->isActiveAccount(), 'Reactivate the tenant before creating a new term or transferring a stall.');
             Stall::whereIn("id", [$assignment->stall_id, $data["stall_id"]])
                 ->orderBy("id")
                 ->lockForUpdate()
@@ -206,6 +196,10 @@ class AssignmentService
             );
             $data["tenant_id"] = $assignment->tenant_id;
             $new = $this->assign($actor, $data);
+            if (!$new->agreement->assessment->isFixedDays()) {
+                $this->check(substr($data['start_date'], 8) === '01',
+                    'The new monthly agreement must also start on the first day of a month.');
+            }
             Audit::record(
                 $actor,
                 "assignment.transferred",

@@ -9,20 +9,22 @@ class AssignmentRequest extends FormRequest
     }
     public function rules()
     {
+        $transfer = $this->routeIs("assignments.transfer");
         $rules = [
             "stall_id" => "required|integer|exists:stalls,id",
-            "business_id" => "required|integer|exists:businesses,id",
+            "business_id" => ($transfer ? 'required' : 'nullable')."|integer|exists:businesses,id",
+            "category_rate_id" => "nullable|integer",
             "rental_rate_id" => "prohibited",
-            "start_date" => "required|date_format:Y-m-d",
+            "start_date" => ($transfer ? 'required' : 'nullable')."|date_format:Y-m-d|before_or_equal:today",
             "end_date" => "nullable|date_format:Y-m-d",
             "agreement_reference" => "nullable|string|max:120",
             "remarks" => "nullable|string|max:2000",
             "concurrent_authorization_reference" => "nullable|string|max:120",
-            "concurrent_authorization_reason" => "nullable|required_with:concurrent_authorization_reference|string|min:5|max:1000",
+            "concurrent_authorization_reason" => "nullable|string|max:1000",
         ];
-        return $rules + self::billingTermsRules() + ($this->routeIs("assignments.transfer")
+        return $rules + self::billingTermsRules() + ($transfer
             ? ["reason" => "required|string|min:5|max:1000"]
-            : ["tenant_id" => "required|integer|exists:tenants,id"]);
+            : ["tenant_id" => "nullable|required_without:business_id|integer|exists:tenants,id"]);
     }
 
     public static function billingTermsRules(string $prefix = ''): array

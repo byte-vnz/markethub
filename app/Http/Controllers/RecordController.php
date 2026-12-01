@@ -263,12 +263,6 @@ class RecordController extends Controller
                 $d["created_by"] = $id ? $m->created_by : $request->user()->id;
                 $d["updated_by"] = $request->user()->id;
             }
-            if ($type === "tenants" && ($d["status"] ?? "") === "inactive") {
-                $this->check(
-                    !StallAssignment::where("tenant_id", $id)->where("status", "active")->exists(),
-                    "End active assignments before archiving this tenant.",
-                );
-            }
             if ($type === 'markets' && ($d['status'] ?? '') === 'inactive') {
                 $q = Stall::where('market_id', $id)->where('status', 'occupied');
                 $this->check(

@@ -1,9 +1,10 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\{StallAssignment, Stall, Tenant, Business};
-use App\Services\AssignmentService;
+use App\Models\{StallAssignment, Stall, Business};
+use App\Services\{AssignmentService, RentalCalculationService};
 use App\Http\Requests\AssignmentRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 class AssignmentController extends Controller
 {
     public function index(Request $r)
@@ -20,26 +21,56 @@ class AssignmentController extends Controller
             "assignments" => $q->latest()->paginate(20)->withQueryString(),
         ]);
     }
-    public function create()
+    public function create(Request $request)
     {
         $this->authorize("assignments.manage");
         return view("assignments.form", [
             "stalls" => Stall::whereIn("status", ["vacant", "reserved"])
                 ->inActiveSection()
-                ->whereNotNull("location_type")
+                ->whereIn('location_type', ['inner', 'outer'])->where('area', '>', 0)
+                ->whereHas('market', function ($query) { $query->where('status', 'active'); })
                 ->with("market")
                 ->orderBy("code")
                 ->get(),
-            "tenants" => Tenant::where("status", "active")->orderBy("name")->get(),
-            "businesses" => $this->businesses()->with("tenant")->get(),
+            "businesses" => $this->businesses()->with("tenant")
+                ->when($request->filled('tenant_id'), function ($query) use ($request) {
+                    $query->where('tenant_id', filter_var($request->query('tenant_id'), FILTER_VALIDATE_INT) ?: 0);
+                })->get(),
         ]);
     }
     public function store(AssignmentRequest $r, AssignmentService $s)
     {
-        $s->assign($r->user(), $r->validated());
-        return redirect()
+        $assignment = $s->assign($r->user(), $r->validated());
+        $response = redirect()
             ->route("assignments.index")
-            ->with("success", "Tenant assigned. History and agreement saved.");
+            ->with("success", "Stall assigned successfully.");
+        $assessment = $assignment->agreement->assessment;
+        $warnings = [];
+        if (!$assignment->tenant->phone || !$assignment->business->permit_reference || !$assignment->end_date) {
+            $warnings[] = 'Some optional tenant, permit or term details are incomplete and can be added later.';
+        }
+        if ($assessment->isFixedDays() && !config('billing.fixed_day_enabled')) {
+            $warnings[] = 'No single effective monthly policy was available. Base rent uses the configured '.$assessment->billing_days.'-day interval.';
+        }
+        if ($warnings) {
+            $response->with('assignment_warning', implode(' ', $warnings));
+        }
+        if (!$assessment->isFixedDays() && $r->user()->can('rentals.override.request')
+            && $r->user()->can('tenants.view') && $r->user()->can('billing.view')) {
+            $response->with('assignment_rental_tenant_id', $assignment->tenant_id);
+        }
+        return $response;
+    }
+    public function preview(AssignmentRequest $request, AssignmentService $service, RentalCalculationService $calculator)
+    {
+        $data = $request->validated();
+        $business = $service->assignmentBusiness($data);
+        $stall = Stall::findOrFail($data['stall_id']);
+        $amounts = $calculator->resolveAssignment($business, $stall, $data['start_date'] ?? today()->toDateString(), $data);
+        return response()->json(Arr::only($amounts, [
+            'business_category_name', 'location_type', 'floor_area', 'rental_rate_sqm', 'daily_rental',
+            'monthly_rental', 'billing_days', 'billing_cycle',
+        ]))->header('Cache-Control', 'private, no-store');
     }
     public function end(Request $r, StallAssignment $assignment, AssignmentService $s)
     {
@@ -49,6 +80,7 @@ class AssignmentController extends Controller
     public function transferForm(StallAssignment $assignment)
     {
         $this->authorize("assignments.manage");
+        abort_unless($assignment->tenant->isActiveAccount(), 422, 'Reactivate the tenant before creating a new term or transferring a stall.');
         $assessment = optional($assignment->agreement)->assessment;
         return view("assignments.transfer", [
             "assignment" => $assignment,
@@ -79,7 +111,7 @@ class AssignmentController extends Controller
 
     private function businesses()
     {
-        return Business::with("businessCategory")->where("status", "active")
+        return Business::with(['businessCategory.rentalRates' => function ($query) { $query->orderBy('id'); }])->where("status", "active")
             ->whereHas("tenant", function ($query) {
                 $query->where("status", "active");
             })->whereHas("businessCategory", function ($query) {

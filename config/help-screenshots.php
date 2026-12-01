@@ -135,4 +135,7 @@ return [
     "contracts--76-unissued-working-copy" => base_path("docs/user-manual/screenshots/contracts/76-unissued-working-copy.png"),
     "contracts--77-unissued-working-copy-warning" => base_path("docs/user-manual/screenshots/contracts/77-unissued-working-copy-warning.png"),
     "tenants--78-unavailable-registration" => base_path("docs/user-manual/screenshots/tenants/78-unavailable-registration.png"),
+    "tenants--79-save-registration" => base_path("docs/user-manual/screenshots/tenants/79-save-registration.png"),
+    "tenants--80-tenant-deactivation" => base_path("docs/user-manual/screenshots/tenants/80-tenant-deactivation.png"),
+    "tenants--81-inactive-account" => base_path("docs/user-manual/screenshots/tenants/81-inactive-account.png"),
 ];

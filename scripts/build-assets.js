@@ -3,5 +3,7 @@ for (const [source, target] of [['node_modules/chart.js/dist/chart.umd.js','char
 fs.copyFileSync('resources/js/app.js','public/assets/app.js');
 
 fs.copyFileSync('resources/js/tenant-registration.js','public/assets/tenant-registration.js');
+fs.copyFileSync('resources/js/assignment-rates.js','public/assets/assignment-rates.js');
+fs.copyFileSync('resources/js/stall-assignment.js','public/assets/stall-assignment.js');
 fs.copyFileSync('resources/js/rental-overrides.js','public/assets/rental-overrides.js');
 fs.copyFileSync('resources/js/contract-working-copy.js','public/assets/contract-working-copy.js');

@@ -189,3 +189,19 @@ Final SQLite verification passed 325 tests and 2,545 assertions, including prote
 ## Static lease generator — 2026-12-01
 
 Read `docs/STATIC_LEASE_GENERATION.md`. The main generator uses the private default v04 file. This release requires no new migrations or role seeding. Keep the source private, retain the existing temporary-file cleanup task and verify the selected file can be mapped. Deploy the built assets with the PHP and views. Existing original downloads and legal records remain protected. Confirm Word pagination, optional local PDF conversion and physical printing on the target workstation.
+
+## Simplified stall assignment — 2026-12-01
+
+The old assignment path filtered by approved rate effectivity and required a market-policy cap and a reason for additional occupancy. The new path selects by category tag and applies Inner minimum or Outer maximum to verified area. Staff can assign additional available stalls, with per-stall locks and unique active occupancy intact. A successful save creates occupancy, an agreement and an initial assessment in one transaction. Lease generation, payment posting and monthly rent overrides are separate workflows.
+
+Deploy the assignment and tenant controllers, Form Requests, services, route and Blade updates with the compiled scripts in `public/assets` and the v1.12 Help exports. The existing `2026_11_25_000001_support_fixed_day_billing` migration must already be applied before deploying to an installation that still has the older schema. This change adds no migration, backfill, or seed. Verify the prerequisite on staging or through the operator’s approved deployment procedure. The default interval is `FIXED_DAY_BILLING_DAYS` (7 when unset). `FIXED_DAY_BILLING_ENABLED` exposes editable interval and record-only CUSA fields and chooses fixed terms over an available monthly policy.
+
+The disposable full SQLite suite passed 332 tests and 2,646 assertions. Seven focused tests passed 94 assertions on a separate local MySQL 8.4.7 instance. Reload the assignment and tenant registration forms after updating the assets. Verify native PHP 7.4 in the target runtime, and confirm MySQL lock behavior under simultaneous requests before rollout. See `docs/user-manual/VERIFICATION.md` for browser and document checks.
+
+## Tenant registration and account status — 2026-12-02
+
+Read `docs/operations/TENANT_ACCOUNT_STATUS.md`. Batch 5 ran on the verified local `markethub` target after a private verified backup. The database went from 3 Active, 196 Draft and 1 Archived to 199 Active and 1 Inactive. Existing tenant references and protected record fingerprints match. Place the v1.13 Help exports and compiled assets with the code. For another target, use a new verified backup and apply only the tenant-account migration after confirming its target and prerequisite. Preserve the old encrypted payloads for authorized MIS recovery.
+
+Verification passed 336 SQLite tests with 2,704 assertions and 5 disposable MySQL tests with 98 assertions. The local read-only smoke checks returned HTTP 200, and Chrome verified the one-save form and administrator account controls. See `docs/user-manual/VERIFICATION.md` for Help, keyboard and document checks.
+
+For a separate DBA activation, use `database/scripts/activate_draft_tenants.sql` and the runbook in `docs/operations/TENANT_ACCOUNT_STATUS.md`. The standalone journal covers only non-deleted drafts and allows a scoped rollback before application writes resume. The Laravel migration still handles the full account rollout. The standalone path was tested on disposable MySQL 8.4.7.

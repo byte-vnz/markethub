@@ -1,7 +1,7 @@
 <?php
 
 return [
-    "version" => "1.11",
+    "version" => "1.13",
     "updated" => "2026-12-01",
     "manual" => base_path("docs/user-manual/USER_MANUAL.md"),
     "quick" => base_path("docs/user-manual/QUICK_REFERENCE_GUIDE.md"),
@@ -53,13 +53,13 @@ return [
             "path" => base_path("docs/user-manual/workflows/03-tenant.png"),
             "label" => "Tenant registration",
             "alt" =>
-                "Find the stallholder, register owned businesses and pending stalls, preview category rental, save draft or confirm the related records together.",
+                "Enter tenant and business details, review optional stall selections, and save an active account in one step.",
         ],
         "04-stall-assignment" => [
             "path" => base_path("docs/user-manual/workflows/04-stall-assignment.png"),
             "label" => "Stall assignment",
             "alt" =>
-                "Check business ownership, stall location and area, approved category rates and any required policy, then freeze the agreement.",
+                "Choose an available stall and tenant business, review the tagged rate and daily rent, then save the frozen assessment.",
         ],
         "05-contract" => [
             "path" => base_path("docs/user-manual/workflows/05-contract.png"),

@@ -102,3 +102,11 @@ Keep Laravel's authenticated casts and the existing APP_KEY. Report unreadable s
 ## Separate document generation from saved formal records — 2026-12-01
 
 Use the configured v04 DOCX directly for unissued generation, with technical mapping checks and no approved template lookup. Use recorded rents and label the saved billing interval. Leave ambiguous amounts blank. Existing formal records retain legal reviews and original checksum-verified files. Keep historical template rows and files even though the registration and approval actions are retired.
+
+## Select rates by category tag for new occupancy — 2026-12-01
+
+Resolve one tagged row automatically or require an explicit choice when a category has several. Freeze the selected row ID, amounts, recorded dates and existing references on the assessment. Rate dates and approval continue to govern separate approval and reviewed correction workflows. Preserve the active stall index, occupancy overlap and billing coverage checks. The installation’s configured fixed-day interval supplies terms when no unique monthly policy is available. Historical policies and concurrent authorization values remain readable.
+
+## One-save registration and protected account status — 2026-12-02
+
+Use the existing role grants for active profile editing. Restrict account state changes and inactive browsing to the two administrator roles with tenant permissions. Use Laravel SoftDeletes and a locked transaction for deactivation, restoration and status auditing. Include deleted tenants through historical relationships and collections. Fall back to known creation timestamps for converted drafts, while preserving opaque payloads and relationships. Use a forward migration to preserve lifecycle history.

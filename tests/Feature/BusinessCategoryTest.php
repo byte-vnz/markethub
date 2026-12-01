@@ -97,15 +97,16 @@ class BusinessCategoryTest extends TestCase
             $actor = $this->actor('migration');
             $market = $this->market();
             $section = MarketSection::create(['market_id' => $market->id, 'name' => 'Fictional section', 'code' => 'S']);
-            $stall = Stall::create(['market_id' => $market->id, 'market_section_id' => $section->id, 'code' => 'LEGACY', 'classification' => 'Legacy', 'area' => '5.00']);
-            $tenant = Tenant::create(['reference' => 'LEGACY-1', 'name' => 'Fictional tenant', 'status' => 'active']);
-            $business = Business::create(['tenant_id' => $tenant->id, 'name' => 'Original trade name', 'category' => 'Legacy trade', 'permit_reference' => 'Old permit']);
+            $stallId = DB::table('stalls')->insertGetId(['market_id' => $market->id, 'market_section_id' => $section->id, 'code' => 'LEGACY', 'classification' => 'Legacy', 'area' => '5.00']);
+            $tenantId = DB::table('tenants')->insertGetId(['reference' => 'LEGACY-1', 'name' => 'Fictional tenant', 'status' => 'active']);
+            $businessId = DB::table('businesses')->insertGetId(['tenant_id' => $tenantId, 'name' => 'Original trade name', 'category' => 'Legacy trade', 'permit_reference' => 'Old permit']);
+            $business = Business::findOrFail($businessId);
             // Raw legacy inserts avoid caching pre-upgrade Eloquent column guards for later tests.
-            $assignmentId = DB::table('stall_assignments')->insertGetId(['business_id' => $business->id, 'tenant_id' => $tenant->id, 'stall_id' => $stall->id,
-                'active_stall_id' => $stall->id, 'start_date' => '2026-01-01', 'authorized_by' => $actor->id]);
+            $assignmentId = DB::table('stall_assignments')->insertGetId(['business_id' => $businessId, 'tenant_id' => $tenantId, 'stall_id' => $stallId,
+                'active_stall_id' => $stallId, 'start_date' => '2026-01-01', 'authorized_by' => $actor->id]);
             $legacy = $business->fresh()->getAttributes();
             Schema::disableForeignKeyConstraints();
-            $orphan = Business::create(['tenant_id' => 99999, 'name' => 'Fictional orphan']);
+            $orphanId = DB::table('businesses')->insertGetId(['tenant_id' => 99999, 'name' => 'Fictional orphan']);
             Schema::enableForeignKeyConstraints();
 
             DB::statement('CREATE INDEX stalls_location_type_index ON stalls (code)');
@@ -125,12 +126,12 @@ class BusinessCategoryTest extends TestCase
 
             $this->assertSame($legacy, array_intersect_key($business->fresh()->getAttributes(), $legacy));
             $this->assertSame($business->id, DB::table('stall_assignments')->where('id',$assignmentId)->value('business_id'));
-            $this->assertNull($stall->fresh()->location_type);
-            $this->assertNull($tenant->fresh()->registration_draft);
-            $this->assertSame(99999, $orphan->fresh()->tenant_id);
+            $this->assertNull(DB::table('stalls')->where('id', $stallId)->value('location_type'));
+            $this->assertNull(DB::table('tenants')->where('id', $tenantId)->value('registration_draft'));
+            $this->assertSame(99999, DB::table('businesses')->where('id', $orphanId)->value('tenant_id'));
             $violations = DB::select('PRAGMA foreign_key_check');
             $this->assertCount(1, $violations);
-            $this->assertSame(['businesses', $orphan->id, 'tenants'], [$violations[0]->table, $violations[0]->rowid, $violations[0]->parent]);
+            $this->assertSame(['businesses', $orphanId, 'tenants'], [$violations[0]->table, $violations[0]->rowid, $violations[0]->parent]);
             $this->expectException(\Illuminate\Database\QueryException::class);
             $business->delete();
         } finally {

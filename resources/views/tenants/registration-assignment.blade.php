@@ -22,17 +22,17 @@
             <input type="search" class="mt-2" id="stall-{{ $assignmentKey }}-search" placeholder="Filter by market, section or stall code" data-option-search="stall-{{ $assignmentKey }}" maxlength="100">
             <p class="text-sm text-slate-600 mt-2" data-stall-basis></p>
         </div>
-        <div><label for="stall-{{ $assignmentKey }}-start">Start date</label><input type="date" id="stall-{{ $assignmentKey }}-start" name="pending_assignments[{{ $assignmentKey }}][start_date]" value="{{ $selection['start_date'] ?? today()->toDateString() }}" max="{{ today()->toDateString() }}" data-assignment-start required @include('components.field-error-attributes', ['field'=>'pending_assignments['.$assignmentKey.'][start_date]','id'=>'stall-'.$assignmentKey.'-start'])>@include('components.field-error', ['field'=>'pending_assignments['.$assignmentKey.'][start_date]','id'=>'stall-'.$assignmentKey.'-start'])</div>
+        @if(auth()->user()->can('assignments.manage'))
+            @include('assignments.category-rates', ['rateCategories'=>$businessCategories->where('is_active', true), 'rateField'=>'pending_assignments['.$assignmentKey.'][category_rate_id]', 'rateId'=>'stall-'.$assignmentKey.'-rate', 'rateValue'=>$selection['category_rate_id'] ?? null])
+        @endif
+        <div><label for="stall-{{ $assignmentKey }}-start">Occupancy start (defaults to today)</label><input type="date" id="stall-{{ $assignmentKey }}-start" name="pending_assignments[{{ $assignmentKey }}][start_date]" value="{{ $selection['start_date'] ?? '' }}" max="{{ today()->toDateString() }}" data-assignment-start @include('components.field-error-attributes', ['field'=>'pending_assignments['.$assignmentKey.'][start_date]','id'=>'stall-'.$assignmentKey.'-start'])>@include('components.field-error', ['field'=>'pending_assignments['.$assignmentKey.'][start_date]','id'=>'stall-'.$assignmentKey.'-start'])</div>
         <div><label for="stall-{{ $assignmentKey }}-end">End date <span class="text-slate-500 font-normal">(optional)</span></label><input type="date" id="stall-{{ $assignmentKey }}-end" name="pending_assignments[{{ $assignmentKey }}][end_date]" value="{{ $selection['end_date'] ?? '' }}" data-assignment-end @include('components.field-error-attributes', ['field'=>'pending_assignments['.$assignmentKey.'][end_date]','id'=>'stall-'.$assignmentKey.'-end'])>@include('components.field-error', ['field'=>'pending_assignments['.$assignmentKey.'][end_date]','id'=>'stall-'.$assignmentKey.'-end'])</div>
         @include('assignments.billing-terms', ['billingFieldPrefix'=>'pending_assignments['.$assignmentKey.']','billingIdPrefix'=>'stall-'.$assignmentKey])
     </div>
-    <details class="mt-3">
-        <summary class="cursor-pointer text-sm font-semibold text-slate-700">Concurrent assignment authorization</summary>
-        <p class="text-sm text-slate-600 mt-2">A reason and an approved policy permitting concurrent assignments are required when another active assignment overlaps the new term.</p>
-        <div class="grid md:grid-cols-2 gap-3 mt-3">
-            <div><label for="stall-{{ $assignmentKey }}-auth">Authorization reference (optional)</label><input id="stall-{{ $assignmentKey }}-auth" name="pending_assignments[{{ $assignmentKey }}][concurrent_authorization_reference]" value="{{ $selection['concurrent_authorization_reference'] ?? '' }}" maxlength="255" @include('components.field-error-attributes', ['field'=>'pending_assignments['.$assignmentKey.'][concurrent_authorization_reference]','id'=>'stall-'.$assignmentKey.'-auth'])>@include('components.field-error', ['field'=>'pending_assignments['.$assignmentKey.'][concurrent_authorization_reference]','id'=>'stall-'.$assignmentKey.'-auth'])</div>
-            <div><label for="stall-{{ $assignmentKey }}-reason">Authorization reason</label><textarea id="stall-{{ $assignmentKey }}-reason" name="pending_assignments[{{ $assignmentKey }}][concurrent_authorization_reason]" rows="2" maxlength="2000" @include('components.field-error-attributes', ['field'=>'pending_assignments['.$assignmentKey.'][concurrent_authorization_reason]','id'=>'stall-'.$assignmentKey.'-reason'])>{{ $selection['concurrent_authorization_reason'] ?? '' }}</textarea>@include('components.field-error', ['field'=>'pending_assignments['.$assignmentKey.'][concurrent_authorization_reason]','id'=>'stall-'.$assignmentKey.'-reason'])</div>
-        </div>
-    </details>
+    @foreach(['concurrent_authorization_reference', 'concurrent_authorization_reason'] as $legacyField)
+        @if(!empty($selection[$legacyField]))
+            <input type="hidden" name="pending_assignments[{{ $assignmentKey }}][{{ $legacyField }}]" value="{{ $selection[$legacyField] }}">
+        @endif
+    @endforeach
     <button type="button" class="btn secondary mt-3" data-remove-assignment>Remove stall selection</button>
 </fieldset>

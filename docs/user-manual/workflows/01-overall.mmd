@@ -1,10 +1,10 @@
 flowchart TD
-    N0["Administrator: Configure markets and classified stalls. Approve category rates and applicable policies."]
-    N1["Market personnel: Register the tenant and linked businesses. Save a draft when needed."]
+    N0["Administrator: Configure markets and classified stalls. Configure tagged category rates and monthly policies."]
+    N1["Market personnel: Save the tenant and linked businesses in one active registration."]
     N0 --> N1
     N2["Assignment manager: Review the rental preview and confirm eligible occupancy."]
     N1 --> N2
-    N2 -->|Validation fails| F2["Resolve missing approvals, stall classification or a conflicting assignment."]
+    N2 -->|Validation fails| F2["Resolve a missing rate, stall classification or conflicting occupancy."]
     N3["Contract officers: Generate an unissued lease from the available recorded details."]
     N2 --> N3
     N3 -->|Validation fails| F3["Preserve original files for existing legal records."]

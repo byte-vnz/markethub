@@ -5,7 +5,6 @@ use App\Http\Requests\AssignmentRequest;
 use App\Models\{AuditLog, Business, BusinessCategory, Market, MarketSection, RentalAssessment, Stall, StallCategory, Tenant};
 use App\Services\{Ledger, RentalCalculationService, TenantDataService};
 use App\Support\AssignmentRental;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -19,7 +18,7 @@ class TenantController extends Controller
         'issued'=>'Issued','signed'=>'Signed','active'=>'Active','expired'=>'Expired',
         'terminated'=>'Terminated','void'=>'Void',
     ];
-    private const TENANT_STATUSES = ['draft','active','inactive','archived'];
+    private const TENANT_STATUSES = ['active'=>'Active','inactive'=>'Inactive','all'=>'All Accounts'];
 
     public function index(Request $request)
     {
@@ -38,11 +37,22 @@ class TenantController extends Controller
             'market_id'=>'nullable|integer|exists:markets,id',
             'section_id'=>'nullable|integer|exists:market_sections,id',
             'location_type'=>'nullable|in:inner,outer,unclassified',
-            'status'=>['nullable', Rule::in(self::TENANT_STATUSES)],
+            'status'=>['nullable', Rule::in(array_keys(self::TENANT_STATUSES))],
             'lease_status'=>['nullable', Rule::in(array_keys(self::LEASE_STATUSES))],
             'payment_status'=>'nullable|in:overdue,outstanding,settled,unbilled',
         ]);
-        $query = Tenant::query()->select('tenants.*')->with('businesses.businessCategory')
+        $accountFilter = $filters['status'] ?? 'active';
+        $canManageAccounts = $actor->canManageTenantAccounts();
+        abort_unless($accountFilter === 'active' || $canManageAccounts, 403);
+        $query = Tenant::query();
+        if ($accountFilter === 'all') {
+            $query->withTrashed();
+        } elseif ($accountFilter === 'inactive') {
+            $query->onlyTrashed();
+        } else {
+            $query->active();
+        }
+        $query->select('tenants.*')->with('businesses.businessCategory')
             ->with(['assignments'=>function ($query) use ($actor) {
                 $query->where('status', 'active')->orderBy('id')->with('stall.market');
                 if ($actor->can('billing.view')) {
@@ -86,9 +96,6 @@ class TenantController extends Controller
                 }
             });
         }
-        if ($request->filled('status')) {
-            $query->where('status', $filters['status']);
-        }
         if ($request->filled('lease_status')) {
             $query->whereHas('contracts', function ($contracts) use ($filters) {
                 $status = $filters['lease_status'];
@@ -112,7 +119,8 @@ class TenantController extends Controller
             'businessCategories'=>BusinessCategory::orderBy('name')->get(),
             'markets'=>Market::orderBy('name')->get(),
             'sections'=>MarketSection::inDisplayOrder()->get(),
-            'tenantStatuses'=>self::TENANT_STATUSES, 'leaseStatuses'=>self::LEASE_STATUSES,
+            'accountFilter'=>$accountFilter, 'tenantStatuses'=>$canManageAccounts ? self::TENANT_STATUSES : ['active'=>'Active'],
+            'leaseStatuses'=>self::LEASE_STATUSES,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -134,16 +142,13 @@ class TenantController extends Controller
     public function create()
     {
         $this->authorize('tenants.manage');
-        return $this->form(new Tenant(['status'=>'draft','citizenship'=>'Filipino']), collect(), null, collect());
+        return $this->form(new Tenant(['citizenship'=>'Filipino']), collect(), null, collect());
     }
 
     public function edit(Request $request, $id)
     {
-        $record = Tenant::findOrFail($id);
+        $record = Tenant::active()->findOrFail($id);
         $this->authorize('update', $record);
-        if (optional($request->session()->get('errors'))->has('registration_version')) {
-            $request->session()->forget('_old_input');
-        }
         $assignments = $record->assignments()->with('stall')->orderByDesc('start_date')->get();
         $selected = old('helper_assignment_id', $request->input('assignment_id'));
         $helperAssignment = $selected ? $assignments->firstWhere('id', (int)$selected) : $assignments->first();
@@ -153,41 +158,20 @@ class TenantController extends Controller
 
     private function form(Tenant $record, $assignments, $helperAssignment, $helpers)
     {
-        $registration = !$record->exists || $record->status === 'draft';
-        $draft = [];
-        $draftUnavailable = false;
-        if ($registration) {
-            try {
-                $draft = $record->readRegistrationDraft() ?? [];
-            } catch (DecryptException $exception) {
-                $draftUnavailable = true;
-                $registration = false;
-            }
-        }
+        $registration = !$record->exists;
         $governmentId = $record->governmentId();
-        $data = compact('record','assignments','helperAssignment','helpers','registration','draftUnavailable','governmentId');
+        $data = compact('record','assignments','helperAssignment','helpers','registration','governmentId');
         if ($registration) {
-            $keys = array_flip($draft['businesses'] ?? []);
-            $businesses = [];
-            foreach ($record->businesses()->orderBy('id')->get() as $business) {
-                $key = $keys[$business->id] ?? 'business-'.$business->id;
-                $businesses[$key] = $business->getAttributes();
-                $keys[$business->id] = $key;
-            }
-            $pending = [];
-            foreach ($draft['assignments'] ?? [] as $selection) {
-                $pending[] = $selection + ['business_key'=>$keys[$selection['business_id']] ?? ''];
-            }
-            $retry = session()->hasOldInput('registration_action');
-            $businesses = $retry ? $this->retryRows(old('businesses', [])) : $businesses;
-            $pending = $retry ? $this->retryRows(old('pending_assignments', [])) : $pending;
+            $businesses = $this->retryRows(old('businesses', []));
+            $pending = auth()->user()->can('assignments.manage') ? $this->retryRows(old('pending_assignments', [])) : [];
             $selectedIds = collect($pending)->pluck('stall_id')->filter(function ($id) { return is_scalar($id) && ctype_digit((string)$id); });
             $stalls = collect();
-            if (auth()->user()->can('stalls.view') || auth()->user()->can('assignments.manage')) {
-                $stalls = $this->eligibleStalls()->orWhereIn('id', $selectedIds)->with('market','section')->orderBy('market_id')->orderBy('code')->get();
-            }
             $businessCategories = BusinessCategory::orderBy('sort_order')->orderBy('name')->get();
-            $data += compact('businesses','pending','stalls','businessCategories','draft');
+            if (auth()->user()->can('assignments.manage')) {
+                $stalls = $this->eligibleStalls()->orWhereIn('id', $selectedIds)->with('market','section')->orderBy('market_id')->orderBy('code')->get();
+                $businessCategories->load(['rentalRates' => function ($query) { $query->orderBy('id'); }]);
+            }
+            $data += compact('businesses','pending','stalls','businessCategories');
         }
         return response()->view('tenants.form', $data)->header('Cache-Control', 'private, no-store');
     }
@@ -219,33 +203,48 @@ class TenantController extends Controller
     {
         $service = app(TenantDataService::class);
         $tenant = $service->save($request->user(), $request->validated(), $id);
+        if (!$id && !$tenant->isActiveAccount()) {
+            return redirect()->route('records.index', 'tenants')->with('success', 'This registration was already saved.');
+        }
         $response = redirect()->route('records.show', ['tenants',$tenant->id]);
-        if (($request->input('registration_action') || !$id) && $service->hasDuplicate($tenant)) {
+        if (!$id && $service->hasDuplicate($tenant)) {
             $response->with('duplicate_warning', 'Another tenant has a similar name, account number or phone. Review the tenant list before making any record corrections.');
         }
-        if ($request->input('registration_action') === 'confirm' && $request->user()->can('rentals.override.request') &&
+        if (!$id && $request->user()->can('rentals.override.request') &&
             $request->user()->can('rentals.override.view') && $request->user()->can('billing.view') && $tenant->assignments()->exists()) {
             $response->with('registered_rental_link', config('billing.fixed_day_enabled') ? 'fixed_days' : true);
         }
-        $message = $request->input('registration_action') === 'draft' ? 'Registration draft saved.' : 'Tenant saved.';
+        $message = $id ? 'Tenant saved.' : 'Tenant registered successfully. Account is now active.';
         return $response->with('success', $message);
+    }
+
+    public function changeAccountStatus(Request $request, int $id, TenantDataService $service)
+    {
+        abort_unless($request->user()->canManageTenantAccounts(), 403);
+        $data = $request->validate(['status'=>'required|in:active,inactive', 'reason'=>'nullable|string|max:1000']);
+        $active = $data['status'] === 'active';
+        $tenant = $service->changeAccountStatus($request->user(), $id, $active, $data['reason'] ?? null);
+
+        return redirect()->route('records.show', ['tenants',$tenant->id])->with('success', $active
+            ? 'Tenant account has been reactivated successfully.' : 'Tenant account has been deactivated successfully.');
     }
 
     public function preview(Request $request, RentalCalculationService $calculator)
     {
         $this->authorize('tenants.manage');
         $this->authorize('assignments.manage');
+        $request->merge(['start_date'=>$request->input('start_date') ?? today()->toDateString()]);
         $data = $request->validate([
             'tenant_id'=>'nullable|integer|exists:tenants,id','business_id'=>'nullable|integer|required_without:business_category_id',
             'business_category_id'=>'nullable|integer|required_without:business_id|exists:business_categories,id',
-            'stall_id'=>'required|integer','start_date'=>'required|date_format:Y-m-d|before_or_equal:today',
+            'stall_id'=>'required|integer','category_rate_id'=>'nullable|integer','start_date'=>'required|date_format:Y-m-d|before_or_equal:today',
             'end_date'=>'nullable|date_format:Y-m-d|after_or_equal:start_date',
         ] + AssignmentRequest::billingTermsRules());
         $tenant = !empty($data['tenant_id']) ? Tenant::findOrFail($data['tenant_id']) : null;
         if ($tenant) {
             $this->authorize('update', $tenant);
-            if (!in_array($tenant->status, ['active','draft'], true)) {
-                throw ValidationException::withMessages(['tenant_id'=>'Choose an active tenant or an open registration draft.']);
+            if (!$tenant->isActiveAccount()) {
+                throw ValidationException::withMessages(['tenant_id'=>'Choose an active tenant.']);
             }
         }
         if (!empty($data['business_id'])) {
@@ -265,8 +264,9 @@ class TenantController extends Controller
             ->where(function ($query) use ($data) { $query->whereNull('end_date')->orWhere('end_date', '>=', $data['start_date']); })->exists()) {
             throw ValidationException::withMessages(['stall_id'=>'This stall is unavailable for the selected dates or lacks a verified location and area.']);
         }
-        $period = config('billing.fixed_day_enabled') ? $data['start_date'] : substr($data['start_date'], 0, 7);
-        $amounts = $calculator->resolve($business, $stall, $data['start_date'], $period, Arr::only($data, ['billing_interval_days','daily_cusa']));
+        $amounts = $calculator->resolveAssignment($business, $stall, $data['start_date'],
+            Arr::only($data, ['category_rate_id','billing_interval_days','daily_cusa']));
+        $period = ($amounts['billing_cycle'] ?? null) === 'fixed_days' ? $data['start_date'] : substr($data['start_date'], 0, 7);
         $assessment = new RentalAssessment(['period'=>$period,'billing_days'=>$amounts['billing_days'],'basis'=>$amounts]);
         return response()->json([
             'period'=>$period,
@@ -282,24 +282,32 @@ class TenantController extends Controller
 
     public function show($id)
     {
-        $record = Tenant::findOrFail($id);
-        $this->authorize('view', $record);
         $actor = auth()->user();
+        $canManageAccounts = $actor->canManageTenantAccounts();
+        $record = ($canManageAccounts ? Tenant::withTrashed() : Tenant::active())->findOrFail($id);
+        $this->authorize('view', $record);
         $tabs = [
             'overview'=>'Overview','personal'=>'Personal Information','businesses'=>'Businesses',
             'assignments'=>'Stall Assignments','rental'=>'Rental Information','helpers'=>'Authorized Helpers',
             'payments'=>'Payment History','contracts'=>'Lease Contracts','activity'=>'Activity History',
         ];
         foreach (['assignments'=>'assignments.view','rental'=>'billing.view','helpers'=>'assignments.view',
-            'payments'=>'payments.view','contracts'=>'contracts.view','activity'=>'audit.view'] as $tab=>$permission) {
+            'payments'=>'payments.view','contracts'=>'contracts.view'] as $tab=>$permission) {
             if (!$actor->can($permission)) {
                 unset($tabs[$tab]);
             }
         }
+        if (!$canManageAccounts && !$actor->can('audit.view')) {
+            unset($tabs['activity']);
+        }
         $tab = request()->query('tab', 'overview');
         abort_unless(is_string($tab), 404);
         abort_unless(isset($tabs[$tab]), 404);
-        $data = compact('record','tabs','tab');
+        $data = compact('record','tabs','tab','canManageAccounts');
+        $data['hasAccountObligations'] = $canManageAccounts && $record->isActiveAccount() && (
+            $record->assignments()->where('status','active')->exists() || $record->contracts()->exists() ||
+            Ledger::bills()->where('tenant_id', $record->id)->whereRaw(Ledger::balanceSql().'>0')->exists()
+        );
         if ($tab === 'personal') {
             $data['governmentId'] = $record->governmentId();
         }
@@ -351,6 +359,11 @@ class TenantController extends Controller
             $data['contracts'] = $record->contracts()->with('assignment.stall')->latest('id')->paginate(15)->withQueryString();
         }
         if ($tab === 'activity') {
+            if (!$actor->can('audit.view')) {
+                $data['activity'] = AuditLog::with('actor:id,name')->where('entity_type','Tenant')->where('entity_id',$record->id)
+                    ->whereIn('action', ['tenants.deactivated','tenants.reactivated'])->latest('id')->paginate(20)->withQueryString();
+                return response()->view('tenants.show', $data)->header('Cache-Control','private, no-store');
+            }
             $entities = ['Business'=>$record->businesses()];
             foreach (['StallAssignment'=>['assignments.view','assignments'],'LeaseContract'=>['contracts.view','contracts'],
                 'RentalBill'=>['billing.view','bills'],'Payment'=>['payments.view','payments']] as $type=>[$permission,$relation]) {
