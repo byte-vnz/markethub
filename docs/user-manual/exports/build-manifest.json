@@ -1,23 +1,23 @@
 {
-  "version": "1.9",
-  "prepared": "2026-11-27",
-  "source_revision": "source-sha256-fe08fe60619c",
+  "version": "1.11",
+  "prepared": "2026-12-01",
+  "source_revision": "source-sha256-f6c2d9a15ea2",
   "workflow_diagrams": 12,
   "pdf": {
     "Market_Stall_User_Manual.pdf": {
-      "pages": 101,
+      "pages": 98,
       "outline_entries": 28,
       "annotations": 28,
       "issues": []
     },
     "Quick_Reference_Guide.pdf": {
-      "pages": 7,
+      "pages": 6,
       "outline_entries": 8,
       "annotations": 16,
       "issues": []
     }
   },
   "docx_visual_verification": "not performed by this builder; use render_docx.py",
-  "USER_MANUAL.md_sha256": "a7c1793cca3ac60ca30c746b31cc8f760968af002783831cd7e7ebddcf933118",
-  "QUICK_REFERENCE_GUIDE.md_sha256": "ca30da64db1fa6b5c6ec97eec89d87735a77d62e1751c2b63679fe2653c7dde8"
+  "USER_MANUAL.md_sha256": "984400bfbef1bf2a46f0610ea4aa7491347e158af902eec7aa3ef4e147b8f5fa",
+  "QUICK_REFERENCE_GUIDE.md_sha256": "1a55edbbba12fe3b28161680ac79036b07b0df1dbe7cd5c841c2d1d8f70b891c"
 }

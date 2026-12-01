@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
-use App\Models\{User, Tenant, StallAssignment, LeaseContract, ContractTemplate};
+use App\Models\{User, Tenant, StallAssignment, LeaseContract, ContractTemplate, RentalAssessment};
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{DB, Validator, Storage};
 use Illuminate\Support\Str;
@@ -17,6 +18,7 @@ class LeaseContractService
             throw ValidationException::withMessages(["contract" => $message]);
         }
     }
+    // Historical formal workflow API. The application generator does not create a formal lease record.
     public function create(User $actor, array $input)
     {
         $this->authorize($actor, "contracts.create");
@@ -54,13 +56,14 @@ class LeaseContractService
             $this->check($business && $business->status === "active" &&
                 (int) $business->tenant_id === (int) $a->tenant_id,
                 'The assessed business is inactive or belongs to another tenant. Review the assignment ownership.');
+            $snapshot = $this->readAssessmentSnapshot($initial);
             $changes = InitialAssignmentCorrectionService::materialChanges(
                 InitialAssignmentCorrectionService::changes($initial, $business));
             if ($changes) {
                 $this->check(false, InitialAssignmentCorrectionService::message($changes,
                     InitialAssignmentCorrectionService::blockingState((int)$a->id)));
             }
-            $goods = $initial->snapshot['business']['permitted_goods'] ?? null;
+            $goods = $snapshot['business']['permitted_goods'] ?? null;
             $this->check(is_string($goods) && trim($goods) !== "" && mb_strlen($goods) <= 180,
                 "Verified permitted goods or services must contain 1 to 180 characters. Review and Update Assignment Details before the first lease draft; an existing contract requires authorized amendment or renewal.");
             $this->check(
@@ -121,6 +124,16 @@ class LeaseContractService
             "Lease period must fall within the existing assignment dates.",
         );
     }
+    private function readAssessmentSnapshot(RentalAssessment $assessment): array
+    {
+        try {
+            $snapshot = $assessment->snapshot;
+        } catch (DecryptException | \TypeError | \ErrorException $exception) {
+            throw ValidationException::withMessages(['contract'=>'The saved rental assessment details are unavailable. Ask MIS to recover them before preparing a formal lease.']);
+        }
+        return is_array($snapshot) ? $snapshot : [];
+    }
+
     public function generate(User $actor, LeaseContract $contract, array $signatory)
     {
         $this->authorize($actor, "contracts.generate");
@@ -139,6 +152,9 @@ class LeaseContractService
             $assessment = $c->assessment;
             $this->check((bool) $assessment,
                 "Renew this assignment and create a new contract draft with an approved assessment.");
+            $assessmentSnapshot = $this->readAssessmentSnapshot($assessment);
+            $this->check(is_array($assessmentSnapshot['business'] ?? null),
+                'The saved assessment is missing the verified business details required for a formal lease.');
             app(RentalOverrideService::class)->guardContractTerms($c->assignment, $c->start_date, $c->end_date, $assessment);
             $template = $c->template;
             $this->check(
@@ -156,7 +172,10 @@ class LeaseContractService
                 !empty($c->tenant->last_name) && !empty($c->tenant->first_name),
                 "Supply verified structured first and last names before generation.",
             );
-            $tenant = app(TenantDataService::class)->contractData($c->tenant, $c->assignment);
+            $governmentId = $c->tenant->governmentId();
+            $this->check(!$governmentId['unreadable'],
+                'The saved government ID number is unavailable. Ask MIS to recover it before generating the formal lease.');
+            $tenant = app(TenantDataService::class)->contractData($c->tenant, $c->assignment, $governmentId);
             $this->check(
                 !empty($tenant["lessee_full_name"]) &&
                     !empty($tenant["residential_address"]) &&
@@ -194,7 +213,7 @@ class LeaseContractService
                 "lease_period" => $c->start_date . " – " . $c->end_date,
                 "permitted_goods" => $template->source_checksum === ContractTemplateService::V04_SHA256
                     ? trim(implode(' / ', array_filter([
-                        $assessment->snapshot['business']['line_of_business'] ?? null,
+                        $assessmentSnapshot['business']['line_of_business'] ?? null,
                         $c->permitted_goods,
                     ], function ($value) { return $value !== null && trim((string) $value) !== ''; })))
                     : $c->permitted_goods,
@@ -215,7 +234,7 @@ class LeaseContractService
                 "equivalent_rate_per_sqm" => $assessment->equivalent_rate_per_sqm,
                 "market_section_id" => $assessment->market_section_id,
                 "market_section_name" => $assessment->market_section_name ?? ($assessment->basis['stall_section_name'] ?? null),
-                "business" => $assessment->snapshot["business"],
+                "business" => $assessmentSnapshot["business"],
                 "execution_day" => date("j", strtotime($c->execution_date)),
                 "execution_month" => date("F", strtotime($c->execution_date)),
                 "execution_year" => date("Y", strtotime($c->execution_date)),

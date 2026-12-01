@@ -4,11 +4,11 @@
 
 # Complete User Manual
 
-**Operational reference v1.9 — prepared for LGU review**
+**Operational reference v1.11 — prepared for LGU review**
 
-**Preparation date:** 27 November 2026
+**Preparation date:** 1 December 2026
 
-**Application:** MarketHub, Laravel 8.83.29, working source snapshot of 27 November 2026
+**Application:** MarketHub, Laravel 8.83.29, working source snapshot of 1 December 2026
 
 **Source revision:** recorded in the export build manifest.
 
@@ -18,6 +18,8 @@ Screenshots show the actual application using synthetic records in an isolated d
 
 | Revision | Date | Description | Approval status |
 | --- | --- | --- | --- |
+| 1.11 | 2026-12-01 | Static v04 lease generation with advisory warnings and recorded rent | LGU review pending |
+| 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
 | 1.9 | 2026-11-27 | Unissued v04 lease working copies with advisory missing-information review | LGU review pending |
 | 1.5 | 2026-11-26 | Optional assignment information and automatic agreement references | LGU review pending |
 | 1.4 | 2026-11-26 | Optional fixed-day assignments and separate billing periods | LGU review pending |
@@ -137,7 +139,7 @@ Figure 26. Responsive menu drawer; the available links still depend on the signe
 
 Figure 64. The same navigation groups and Sign out remain available above the page when the drawer script is unavailable.
 
-The groups are **Dashboard**, **Management**, **Transactions**, **Reports**, **Administration**, **Settings**, and **Help & Support**. Use **Tenant Management** under Management for tenant and business records. **Transactions** includes Rental Billing, Rental Payments, Payment History and Outstanding Balances as permitted. **Administration** provides Audit Logs. **Settings** contains Users and Roles, Business Categories, Rental Policies, Contract Templates, Market Sections, Stall Categories, Legacy Rental Rates and System Settings. Help & Support provides User Manual, Quick Reference, System Workflows and FAQs through authenticated routes.
+The groups are **Dashboard**, **Management**, **Transactions**, **Reports**, **Administration**, **Settings**, and **Help & Support**. Use **Tenant Management** under Management for tenant and business records. **Transactions** includes Rental Billing, Rental Payments, Payment History and Outstanding Balances as permitted. **Administration** provides Audit Logs. **Settings** contains Users and Roles, Business Categories, Rental Policies, Market Sections, Stall Categories, Legacy Rental Rates and System Settings. Help & Support provides User Manual, Quick Reference, System Workflows and FAQs through authenticated routes.
 
 ### 2.3 Account details, passwords and logout
 
@@ -257,7 +259,7 @@ Use the sequence below because selectors and validation depend on parent records
 6. **Settings → Business Categories:** review the category and its dated, authorized rate revision.
 7. **Settings → Rental Policies.** Verify effective approvals for monthly calculation and for additional occupancy. MIS follows the fixed-day rollout runbook when authorizing fixed-day assignment creation.
 8. **Management → Market Stall Layout → Edit layout:** arrange registered inventory if required.
-9. **Settings → Contract Templates:** have the authorized officer register and review the source template before contract preparation.
+9. **Lease Contracts:** have MIS verify that the private v04 source is present before staff generate documents.
 10. **Settings → System Settings:** set the organization display name and optional notice.
 
 **Expected response:** new records appear in their lists; ordinary resource saves display **“Record saved.”** Existing records remain retained. **Validation:** duplicate market codes, duplicate section codes within a market, duplicate category names, nonexistent linked records and unsupported status values are rejected. **Common mistake:** creating a stall before its section, entering an unapproved rate, or expecting display settings to approve a financial policy.
@@ -451,7 +453,7 @@ Figure 08. Validation feedback from the isolated demonstration.
 
 ### 6.2 Tenant data dictionary
 
-“Optional” below describes saving a tenant profile. Formal contract generation imposes stricter completeness checks described in Chapter 7; the separate unissued working copy can use incomplete records. Dates use `YYYY-MM-DD`. Text limits are server limits; long text still requires document layout review.
+“Optional” below describes saving a tenant profile. The lease generator can use incomplete records with advisory warnings. Dates use `YYYY-MM-DD`. Text limits are server limits; long text still requires document layout review.
 
 | Field / group | Required to save | Format and validation / treatment |
 | --- | --- | --- |
@@ -459,7 +461,7 @@ Figure 08. Validation feedback from the isolated demonstration.
 | Last name; first name | Yes on new profile | Text, each at most 100; supplying either structured field requires both. |
 | Legacy full name | Retained | Existing unsplit name is preserved when both structured fields remain blank; max 255 if explicitly supplied. |
 | Middle name; middle initial | No | Text max 100 / 10; initial normalized with period; formatted full name max 255. |
-| Civil status | No | single, married, widowed, separated, other; current template generation supports Single/Married only. |
+| Civil status | No | single, married, widowed, separated, other; the v04 form marks Single or Married when recorded and leaves the other statuses unmarked. |
 | Gender | No | female, male, other, prefer_not_to_say from configuration. |
 | Citizenship | No | Text max 100; Filipino default does not replace verification. |
 | Contact number | No | Text max 40; no numeric-only conversion. Required for contract generation. |
@@ -486,6 +488,12 @@ Figure 08. Validation feedback from the isolated demonstration.
 2. Filter tenant status, business category, physical stall category, market or stall location. Payment and lease status require the applicable permissions. Stall-related filters can match historical assignments.
 3. Open a profile. Its nine tabs are **Overview**, **Personal Information**, **Businesses**, **Stall Assignments**, **Rental Information**, **Authorized Helpers**, **Payment History**, **Lease Contracts** and **Activity History**. Your role controls which tabs you can open. Rental and payment figures come from the authorized assessments and ledger.
 4. Select **Edit tenant** to update verified current information. A blank government ID number keeps the existing value. A draft instead offers **Resume registration**.
+
+If **Saved registration details are unavailable** appears, use **Save profile changes** for verified profile information and give the tenant reference to MIS for recovery. Resuming or confirming the registration requires the saved draft to become readable. An unavailable saved government ID stays in the record and requires MIS recovery before replacement. An unissued lease working copy can omit the number with an advisory. Existing legal records remain subject to their review and issuance controls.
+
+![Fictional tenant edit form with a saved registration unavailable warning](screenshots/tenants/78-unavailable-registration.png)
+
+Figure 78. The profile remains editable while the saved registration awaits recovery.
 5. Arrange authorized ending of active assignments before deactivating or archiving a tenant.
 
 **Expected response:** the tenant has one profile and one list row with related business and assignment summaries. **Validation:** **“End active assignments before archiving or deactivating this tenant.”** **Common mistake:** creating a second tenant based on a typo or treating a shared account number as proof that records should be merged.
@@ -587,81 +595,41 @@ Figure 71. Fictional assignment form. A blank agreement reference generates an i
 
 Figure W04. Stall assignment, authority checks and the frozen rental assessment.
 
-### 7.2 Register and approve a template
+### 7.2 Generate a lease contract
 
-Only an officer with the separate template permissions can perform this task. New drafts use the unchanged private `v04_San_Pedro_Public_Market_Lease_Template.docx`; the earlier v02 source and issued files remain for history. Registration prepares a separate working copy. Authorized staff must inspect all nine pages and resolve the source's invalid sample date and `INNER/CORNER` label against the application's `Inner/Outer` classification before approving v04. The form does not accept an arbitrary uploaded replacement.
+1. Open **Generate Lease Contract** from **Management → Lease Contracts**, a tenant profile, or the stall assignment register. Load the tenant if you entered from the registry.
+2. Choose the intended assignment when relevant. The generator accepts ongoing and ended assignments, including fixed-day terms. With no assignment selected, stall and rental fields are blank.
+3. Enter commencement, expiration and execution dates if known. If both term dates are supplied, expiration must follow commencement.
+4. Review **Lease Contract Details** and the **Incomplete Contract Information** notice. Changes to the selection update the details when scripting is available. **Refresh details** also works without scripting. Expand or collapse the notice as needed.
+5. Choose **Generate Lease Contract** to download the unissued DOCX. Use **Download Contract** if you need to save the generated file again from the page. **Preview Contract (PDF)** uses a configured converter. **Print Contract** provides a printable PDF when conversion works or the DOCX for Word.
 
-1. Open **Settings → Contract Templates**.
-2. Enter a unique version and descriptive name; register a private working copy.
-3. Download it and compare with the authoritative source in an approved compatible document application.
-4. Have the duly authorized reviewer verify legal wording, logo, fields, all pages, tables, signatures and notarial blanks.
-5. Only after real review, enter approval reference/effective date, attest to visual verification and approve.
+The application opens the configured private v04 source directly. It uses available verified records and leaves missing fields blank. It can use recorded initial base rent or a saved legacy monthly agreement amount. Fixed-day rent is labeled with the recorded interval. An applicable recorded manual rate can fill the daily amount when it covers the whole selected term. The generator leaves unverified amounts blank when the period or terms are ambiguous. It does not recalculate rent, collect advance payments or change the assignment. Missing information and unavailable tenant identity details are advisory.
 
-**Expected response:** registered versions appear in the list; approved versions become selectable for drafts. **Validation:** missing authoritative source returns an error; version must be unique; approval reference, effective date and accepted visual-review confirmation are required. **Common mistakes:** checking the attestation merely to enable a button, editing source legal wording to fit a screen, or assuming test success verifies the target nine-page layout. Successful Word/page-by-page fidelity is a separate acceptance task.
+A valid target, ownership and suitable dates when supplied are required. A missing, unreadable or incompatible DOCX needs MIS attention. The document is unissued and temporary. A generation or print request is audited. Saved legal records continue to appear in the Lease Contracts registry.
 
-![Template registry](screenshots/contracts/14-templates.png)
+![Fictional lease contract details](screenshots/contracts/76-unissued-working-copy.png)
 
-Figure 14. Template registry; the training screen does not grant legal or policy approval.
+Figure 76. An assignment entry point loads its tenant, business, stall and recorded rent.
 
-### 7.3 Create and calculate a lease draft
+![Fictional incomplete-information notice and enabled lease actions](screenshots/contracts/77-unissued-working-copy-warning.png)
 
-1. Open **Management → Lease Contracts** and select the create-draft action. You can also select **Prepare lease contract** from the active tenant’s **Lease Contracts** tab to show only assignments for that tenant.
-2. Select an active monthly assessed assignment and the approved v04 template version. The assessment must contain 1–180 characters of verified permitted goods or services. If business name, trade, goods or category changed before the first contract, correct the business record, then choose **Review and Update Assignment Details**. Compare old/current fields and approved rental amounts, enter a reason, and confirm. The earlier assessment remains in history. A legacy assignment needs an eligible monthly renewal. Fixed-day assignments need a separately approved compatible contract workflow.
-3. Enter effectivity, expiration and execution dates. Contract dates must fall within the assignment.
-4. Select **Save draft**. Review the permitted goods, location, area, applied rate, billing days, base rent, CUSA and initial advance/deposit breakdown. The effectivity month is the contract’s reference billing period.
+Figure 77. Expandable advice and the actions for generating or printing a lease document.
 
-**Expected response:** the draft uses the agreement’s current reviewed, frozen business and rental basis. **Validation:** expiration must follow effectivity and overlapping in-force lease records are rejected. A pending draft must be voided before initial correction; approved, issued or signed contracts, saved bills and rental overrides preserve their historical basis and require the appropriate authorized correction, amendment or renewal. Permit and registration reference updates alone are administrative; the reassessment action is not offered and no issued contract changes. If stall area or location changes during review, reload the rental comparison. **Common mistake:** using the draft to change assessed trade details, rent, CUSA or billing days.
+### 7.3 Review a discrepancy in saved assignment details
 
-![Lease contract registry](screenshots/contracts/10-registry.png)
+The generator can display **Review and Update Assignment Details** for a material difference between current business information and the assessment. This opens the separate assignment correction process. Compare the saved and current fields and amounts and give a reason if authorized. Dependent contracts or financial history can require a different authorized correction or renewal. The optional review does not block document generation.
 
-Figure 10. Lease Contracts registry with search and status controls.
+![Fictional first-lease correction review](screenshots/contracts/75-initial-assignment-correction.png)
 
-![Contract draft form](screenshots/contracts/11-draft-form.png)
+Figure 75. Review comparison for an eligible assignment.
 
-Figure 11. Lease draft form for an active assessed assignment, approved template and lease dates.
+### 7.4 Reprint an existing original
 
-![Figure 75. Fictional first-lease correction review.](screenshots/contracts/75-initial-assignment-correction.png)
+Use the Lease Contracts registry for previously saved formal contract records. Open a record and select **Original DOCX**, **Printable PDF** if one exists, or **Download for printing**. The original-file checksum is verified. If saved snapshot details are unavailable, use the preserved original and refer the contract reference to MIS.
 
-![Assessed lease draft breakdown](screenshots/contracts/12-draft.png)
+![Existing contract ready screen](screenshots/contracts/13-ready.png)
 
-Figure 12. Saved lease draft showing the assessed basis and calculation for review.
-
-### 7.4 Generate, review, download and print
-
-1. With `contracts.generate`, verify the current tenant names, address/contact, government ID and issuance details or documented exception. Verify the current authorized helpers for the assignment. First generation captures these details in the contract while using the frozen assessment for the business and financial terms.
-2. Confirm the source-template lessor name shown by the application. Supply only verified optional lessor identification details; leave unknown notarial facts blank.
-3. Select **Generate DOCX** and confirm the dialog.
-4. Download **Original DOCX**. Open it in a compatible document application and inspect every page against the authoritative source.
-5. If **Printable PDF** exists, inspect it too; otherwise use Word to inspect/print the original DOCX. **Download for printing** uses the preserved file and records a print action; it is not an embedded Word editor.
-6. Refer any page overflow, long names, changed signatory requirement, unsupported civil-status mapping or financial inconsistency for authorized review before approval.
-
-**Expected response:** the contract moves from `draft` to `ready` and retains an encrypted immutable snapshot and original document with checksum. Reprints retrieve the same preserved original, including for previously generated legacy contracts. **Validation:** approved template must be effective on execution date; changed checksum blocks use; only a draft can generate. The template supports Single/Married; other civil statuses require an authorized template mapping. **Common mistakes:** treating `ready` as issued or approved, typing fictional signatory authority, or claiming the converter exists because a PDF button appears elsewhere in the application.
-
-![Generated contract status](screenshots/contracts/13-ready.png)
-
-Figure 13. Generated-document `ready` stage, preserved download controls and review gate; not proof of authorized issuance or Word layout acceptance.
-
-### 7.4a Generate an unissued working copy with incomplete information
-
-Use **Management → Lease Contracts → Unissued working copy** when an authorized officer needs a DOCX for review before the formal contract details are complete. This is a temporary document, not a saved lease contract, approval, signature or issuance. Access requires contract generation and download permissions. Printable PDF also requires print permission and a configured working converter.
-
-1. Select the tenant. If the tenant has one or more stalls, select the **intended assignment**; the application never chooses one implicitly. If no assignment is selected, stall, business and rent fields remain blank.
-2. Supply commencement, expiration and execution dates only if known. When both term dates are supplied, expiration must follow commencement.
-3. Select **Review available information**. The expandable **Incomplete Contract Information** notice lists missing items in plain language. Collapse it if needed. Missing information does not disable generation; the optional link opens the tenant profile for later correction.
-4. Select **Generate and download DOCX**. Open the file in a compatible document application to preview and print. If **Preview printable PDF** appears, it can open a converted copy in a new tab; if conversion fails, use the DOCX. The status message reports success or a technical error and restores the buttons.
-5. After authorized record corrections, repeat the selection and download. The new copy reads the current recorded tenant and business information. Earlier formal contracts, frozen assessments, posted bills and payments are unchanged.
-
-**Expected response:** the DOCX uses the checksum-verified private v04 source. Missing values render blank, including unsupported civil-status checkboxes; recorded zero is preserved as zero. A selected monthly assignment supplies its saved initial rental assessment only when no approved manual override may apply to the term. If an override overlaps or dates are too incomplete to rule it out, rent fields remain blank with a warning instead of showing an obsolete amount. A fixed-day assignment cannot be represented as monthly rent in this v04 document, so monthly fields also remain blank with a warning. The working copy is logged and its temporary private files are removed after the download; abandoned copies older than a day are pruned. It is never added to the Lease Contract Registry.
-
-**Blocking technical checks:** access control, CSRF, a valid tenant and owned assignment, dates in the accepted format and order when supplied, a matching v04 source checksum, safe template data and file generation. These are separate from advisory data completeness. Formal draft, original generation, review and issuance still require their existing approved rate, template, business and legal conditions.
-
-![Fictional unissued working-copy selection screen](screenshots/contracts/76-unissued-working-copy.png)
-
-Figure 76. Fictional tenant selected with optional assignment and dates left blank.
-
-![Fictional incomplete-information notice and enabled DOCX action](screenshots/contracts/77-unissued-working-copy-warning.png)
-
-Figure 77. One expandable advisory notice lists missing information while the DOCX action remains enabled.
+Figure 13. Existing formal record with preserved download and review controls.
 
 ### 7.5 Controlled issuance and closure
 
@@ -1138,33 +1106,17 @@ Figure L08. Actual map/detail screen; occupancy colors are separate from payment
 
 Figure L09. Actual Outer Vegetables assessment preview for the fictional exercise.
 
-### Step 10 — Staff creates the lease record
+### Step 10 — Staff selects the lease details
 
-**Responsible:** MS, MA or SA with `contracts.create`. **Prerequisites:** active assessed assignment and approved template. **Menu:** Tenant Management → Lease Contracts tab → Prepare lease contract, or Management → Lease Contracts → create draft.
+**Responsible:** an officer with contract generation and download permissions. Open **Generate Lease Contract** from the tenant or assignment. In this exercise choose Elena’s TRAIN-A-001 assignment. Enter the fictional commencement and expiration dates if known. Review the recorded stall, business, area and base rent. Use **Refresh details** if needed. Missing fields receive advisory warnings.
 
-1. Select Elena’s TRAIN-A-001 assessed assignment and the eligible template.
-2. Enter synthetic **2026-11-01 to 2027-01-31** lease dates and the applicable execution date.
-3. Review the frozen goods and November total **8,364.00**, along with the advance/deposit breakdown. Before the first contract, use **Review and Update Assignment Details** for a verified change when no billing or contract obligations exist. Use the authorized amendment or renewal workflow when history requires it.
+### Step 11 — Staff generates and prints the lease document
 
-**Input:** assessed assignment, lease dates and approved template. **Expected:** saved contract draft and breakdown. **Validation:** missing template, overlapping contract period or invalid dates block saving. **Common mistake:** expecting a draft to post rent or collect an advance. **Next:** permitted generation and genuine review.
+Choose **Generate Lease Contract** to download the unissued DOCX. With print permission, select **Print Contract** to obtain a printable PDF if conversion is available, or use Word to print the DOCX. Inspect the actual file before printing. This exercise produces an unissued file and leaves the lease registry and ledger as they were.
 
-![Lifecycle lease draft](screenshots/contracts/11-draft-form.png)
+![Lifecycle lease generation](screenshots/contracts/77-unissued-working-copy-warning.png)
 
-Figure L10. Lease draft form for reviewing an assessed assignment and entering the contract dates.
-
-### Step 11 — Staff generates and prints the contract
-
-**Responsible:** MA/SA generates/downloads/prints; SA separately reviews/approves/issues under actual authority. **Prerequisites:** complete verified profile, approved effective template and applicable real review environment.
-
-1. Open the draft, verify current tenant identity, verified ID and authorized assignment helpers, confirm signatory information and select **Generate DOCX**.
-2. Download the preserved original; inspect all pages in a compatible renderer before any approval or printing for execution.
-3. Stop at the review gate unless an authorized officer actually performs the comparison and policy references exist. Printing a training sample does not issue a contract.
-
-**Input:** verified signatory data and actual review reference only when justified. **Expected:** `ready` and original file; optional PDF only if conversion works. **Validation:** incomplete ID, unsupported civil status or checksum/policy failure blocks progress. **Common mistake:** checking nine-page review without opening the file. **Next:** verify independent occupancy.
-
-![Lifecycle generated document](screenshots/contracts/13-ready.png)
-
-Figure L11. Actual generated-ready screen; final Word fidelity, legal review and authorized issuance are not inferred from it.
+Figure L11. Advisory warnings and unissued document actions in the fictional fixture.
 
 ### Step 12 — Staff verifies occupancy
 
@@ -1321,7 +1273,7 @@ When the dates are eligible, generate a draft for 1 through 7 November and a sep
 | Rate or policy cannot be approved | Verify current draft terms, official reference, effective dates and overlapping approved revisions. If the draft changed, reopen and review it before approval. |
 | Cannot assign stall | Check the active tenant and linked active business/category, stall status, verified Inner/Outer and area, approved category rate and dates. Check effective market policy where required. For concurrent occupancy, enter the reason and verify approved capacity in every involved market. |
 | Tenant cannot be archived | End active assignments through the authorized workflow first. Do not erase the tenant or relabel occupancy. |
-| No approved template | Authorized template manager registers the preserved source, obtains real visual review and records approval. Do not invent approval references. |
+| Lease DOCX unavailable | Ask MIS to check the configured private v04 file and make sure the file keeps its supported field layout. Review compulsory access and target selection. |
 | Lease draft or generation fails | For a draft, check that the assessment contains verified permitted goods or services and matches the current business details. For generation, check structured names, address/phone, ID, civil status, template date and checksum. |
 | Contract PDF unavailable | Use original DOCX for authorized inspection/printing; MIS must configure/test a compatible local converter. This does not affect report PDF export. |
 | Contract issue fails | Confirm ready document, actual review approval, configured numbering/rental-policy references and current eligible term. Do not bypass gates. |

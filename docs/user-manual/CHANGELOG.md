@@ -1,5 +1,13 @@
 # Documentation revisions
 
+## Version 1.11 — 2026-12-01
+
+Documented the default static v04 lease generator, recorded fixed-day and legacy amounts, advisory warnings and the preserved original download controls for historical records. Replaced the current generation figures and workflow.
+
+## Version 1.10 — 2026-12-01
+
+Documented profile editing while MIS recovers saved registration details or a government ID. Added a fictional screenshot and updated the tenant workflow.
+
 ## Version 1.9 — 2026-11-27
 
 Added the temporary unissued v04 lease working-copy workflow, consolidated advisory warning guidance, explicit assignment selection, DOCX/optional PDF behavior, two fictional screenshots and an updated lease workflow diagram. Formal approval and issuance remain separately gated.

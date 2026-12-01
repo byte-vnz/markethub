@@ -1,6 +1,5 @@
 # MarketHub development
-Active lease source: private v04, mapped in docs/V04_CONTRACT_UPGRADE.md. Keep v02 and issued originals for history; register and obtain authorized visual approval of a v04 working copy before use. Outer/Corner terminology and the source's invalid sample end date require office review. Never edit the source DOCX.
-The separate unissued working-copy route uses current encoded information with advisory blanks and private temporary v04 output. It does not create or relax a formal lease; preserve the strict approval and issuance flow. See docs/SEAMLESS_LEASE_WORKING_COPY.md.
+Active lease source: private v04 from config/contracts.php. Generate an unissued file from recorded data with advisory blanks. The generator uses no registered or approved template row. Preserve v02 and existing original files for history. Keep the established review and issuance controls for saved formal records. See docs/STATIC_LEASE_GENERATION.md.
 Tenant references: new records use the Manila-date `SPPMYYYY-MM-DD-####` sequence via TenantReferenceService. Preserve existing references and `tenant_reference_sequences` high-water marks. The forward migration and MySQL concurrency rehearsal are operator gates; see docs/operations/TENANT_REFERENCE_SEQUENCE.md.
 Read docs/codex/PROJECT_MEMORY.md, CURRENT_STATE.md, DECISIONS.md and HANDOFF.md before coding. Inspect actual source. Follow docs/MASTER_SPEC.md and preserve completed functionality and user data.
 

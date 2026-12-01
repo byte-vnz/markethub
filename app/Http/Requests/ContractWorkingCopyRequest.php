@@ -9,7 +9,8 @@ class ContractWorkingCopyRequest extends FormRequest
     {
         $actor = $this->user();
         return $actor && $actor->active && $actor->can('contracts.generate') &&
-            $actor->can($this->input('format') === 'pdf' ? 'contracts.print' : 'contracts.download');
+            $actor->can($this->input('format') === 'pdf' || in_array($this->input('intent'), ['print','preview'], true)
+                ? 'contracts.print' : 'contracts.download');
     }
 
     public function rules()
@@ -20,7 +21,8 @@ class ContractWorkingCopyRequest extends FormRequest
             'start_date'=>'nullable|date_format:Y-m-d',
             'end_date'=>'nullable|date_format:Y-m-d',
             'execution_date'=>'nullable|date_format:Y-m-d',
-            'format'=>'required|in:docx,pdf',
+            'format'=>'nullable|in:docx,pdf',
+            'intent'=>'nullable|in:review,generate,print,preview',
         ];
     }
 }

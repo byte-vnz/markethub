@@ -3,6 +3,7 @@ namespace App\Services;
 
 use App\Http\Requests\TenantRequest;
 use App\Models\{Tenant, TenantHelper, StallAssignment, User};
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{DB, Validator};
 use Illuminate\Support\Str;
@@ -30,18 +31,35 @@ class TenantDataService
                 throw ValidationException::withMessages(['registration_action'=>'Save a draft or confirm the unified registration.']);
             }
             $tenant = $id ? Tenant::whereKey($id)->lockForUpdate()->firstOrFail() : new Tenant();
+            $draft = null;
+            $draftUnavailable = false;
+            if ($tenant->exists && $tenant->status === 'draft') {
+                try {
+                    $draft = $tenant->readRegistrationDraft();
+                } catch (DecryptException $exception) {
+                    $draftUnavailable = true;
+                }
+            }
+            $profileOnly = $draftUnavailable && !$action && !empty($data['profile_form'])
+                && ($data['status'] ?? null) === 'draft';
+            if ($profileOnly && (!empty($data['helper_assignment_id']) || !empty($data['helpers']))) {
+                throw ValidationException::withMessages(['status'=>'Saved registration details are unavailable. Save only profile details until MIS can recover the registration.']);
+            }
             if ($action) {
                 if ($tenant->exists && $tenant->status !== 'draft') {
                     throw ValidationException::withMessages(['registration_action'=>'This registration is already closed. Manage its businesses and assignments from the tenant profile.']);
                 }
-                if ($tenant->exists && ($tenant->registration_draft['version'] ?? null) !== $version) {
+                if ($draftUnavailable) {
+                    throw ValidationException::withMessages(['registration_action'=>'Saved registration details are unavailable. Ask MIS to recover the registration before resuming it.']);
+                }
+                if ($tenant->exists && ($draft['version'] ?? null) !== $version) {
                     throw ValidationException::withMessages(['registration_version'=>'This draft changed in another session. Reload it before continuing.']);
                 }
                 $data['status'] = $action === 'draft' ? 'draft' : 'active';
-            } elseif (($data['status'] ?? null) === 'draft' || $tenant->status === 'draft') {
+            } elseif (!$profileOnly && (($data['status'] ?? null) === 'draft' || $tenant->status === 'draft')) {
                 throw ValidationException::withMessages(['status'=>'Use the registration form to continue this draft.']);
             }
-            if (($data['status'] ?? 'active') !== 'active' && $tenant->exists && $tenant->assignments()->where('status','active')->exists()) {
+            if (!$profileOnly && ($data['status'] ?? 'active') !== 'active' && $tenant->exists && $tenant->assignments()->where('status','active')->exists()) {
                 throw ValidationException::withMessages(['status'=>'End active assignments before archiving or deactivating this tenant.']);
             }
             $old = $tenant->getAttributes();
@@ -66,8 +84,13 @@ class TenantDataService
                     unset($data['name']);
                 }
             }
-            if (empty($data['government_id_number'])) {
+            // Only the registration workflow can replace the encrypted draft, after checking its version.
+            unset($data['registration_draft']);
+            $submittedId = $data['government_id_number'] ?? null;
+            if ($submittedId === null || $submittedId === '') {
                 unset($data['government_id_number']);
+            } elseif (!Tenant::isGovernmentIdNumber($submittedId) || $tenant->governmentId()['unreadable']) {
+                throw ValidationException::withMessages(['government_id_number'=>'Enter a verified ID number only. Ask MIS to recover any unavailable saved ID before replacing it.']);
             }
             if (empty($data['citizenship'])) {
                 $data['citizenship'] = $tenant->citizenship ?: 'Filipino';
@@ -183,7 +206,7 @@ class TenantDataService
         })->exists();
     }
 
-    public function contractData(Tenant $tenant, ?StallAssignment $assignment = null)
+    public function contractData(Tenant $tenant, ?StallAssignment $assignment = null, ?array $governmentId = null)
     {
         if ($assignment && (int)$assignment->tenant_id !== (int)$tenant->id) {
             throw ValidationException::withMessages(['tenant'=>'The assignment does not belong to this tenant.']);
@@ -204,7 +227,7 @@ class TenantDataService
             'residential_address'=>$tenant->address,
             'contact_number'=>$tenant->phone,
             'government_id_type'=>$tenant->government_id_type,
-            'government_id_number'=>$tenant->government_id_number,
+            'government_id_number'=>($governmentId ?? $tenant->governmentId())['value'],
             'id_date_place_issued'=>$issued,
             'government_id_date_issued'=>$tenant->government_id_date_issued,
             'government_id_place_issued'=>$tenant->government_id_place_issued,

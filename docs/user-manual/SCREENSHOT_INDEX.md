@@ -107,9 +107,15 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 | --- | --- | --- |
 | 75 | [Reviewed first-lease business and rental comparison](screenshots/contracts/75-initial-assignment-correction.png) | 1440 × 1060 |
 
-## Unissued lease working copy (v1.9)
+## Static lease contract generation (v1.11)
 
 | Figure | Fictional application capture | Dimensions |
 | --- | --- | --- |
-| 76 | [Tenant selection with optional assignment and lease dates](screenshots/contracts/76-unissued-working-copy.png) | 1440 × 1060 |
-| 77 | [Expandable advisory notice and enabled DOCX generation](screenshots/contracts/77-unissued-working-copy-warning.png) | 1440 × 1060 |
+| 76 | [Selected tenant, assignment and recorded lease details](screenshots/contracts/76-unissued-working-copy.png) | 1440 × 1060 |
+| 77 | [Advisory notice and enabled generate and print actions](screenshots/contracts/77-unissued-working-copy-warning.png) | 1440 × 1060 |
+
+## Tenant encryption recovery (v1.10)
+
+| Figure | Fictional application capture | Dimensions |
+| --- | --- | --- |
+| 78 | [Profile edit with an unavailable saved registration](screenshots/tenants/78-unavailable-registration.png) | 1440 × 1060 |

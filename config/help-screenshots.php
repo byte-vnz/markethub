@@ -134,4 +134,5 @@ return [
     "contracts--75-initial-assignment-correction" => base_path("docs/user-manual/screenshots/contracts/75-initial-assignment-correction.png"),
     "contracts--76-unissued-working-copy" => base_path("docs/user-manual/screenshots/contracts/76-unissued-working-copy.png"),
     "contracts--77-unissued-working-copy-warning" => base_path("docs/user-manual/screenshots/contracts/77-unissued-working-copy-warning.png"),
+    "tenants--78-unavailable-registration" => base_path("docs/user-manual/screenshots/tenants/78-unavailable-registration.png"),
 ];

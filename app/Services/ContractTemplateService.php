@@ -23,6 +23,18 @@ class ContractTemplateService
         212 => 'lessee_full_name', 213 => 'lessee_identity', 214 => 'id_date_place_issued',
     ];
 
+    private const V04_LABELS = [
+        7=>'FULL NAME OF LESSEE (LAST NAME, FIRST NAME, M.I.)', 10=>'CIVIL STATUS / GENDER',
+        12=>'CITIZENSHIP', 14=>'PERMANENT RESIDENTIAL ADDRESS', 17=>'CONTACT NUMBER',
+        19=>'VALID GOVERNMENT-ISSUED ID TYPE', 21=>'ID NUMBER', 24=>'DATE & PLACE ISSUED',
+        26=>'REGISTERED HELPER(S) / IMMEDIATE FAMILY MEMBER(S) AUTHORIZED TO TEND STALL (MAX. 2)',
+        32=>'STALL CODE', 35=>'STALL CATEGORY', 38=>'FLOOR AREA (SQ. METERS)', 40=>'LOCATION (INNER/CORNER)',
+        41=>'AUTHORIZED LINE OF BUSINESS / PERMITTED GOODS (STRICTLY LIMITED HERETO)',
+        44=>'BASE RATE PER SQ. METER', 47=>'DAILY STALL RENTAL', 49=>'ADVANCE RENTAL (2 MONTHS)',
+        51=>'SECURITY DEPOSIT (1 MONTH)', 53=>'TOTAL MONTHLY RENTAL', 56=>'LEASE TERM & EFFECTIVITY',
+        207=>'Competent Evidence of Identity', 208=>'Date/Place Issued',
+    ];
+
     // Zero-based paragraph locations in the reviewed, immutable v02 source only.
     const FIELDS = [
         8 => 'lessee_full_name', 13 => 'citizenship', 15 => 'residential_address',
@@ -42,16 +54,34 @@ class ContractTemplateService
         if (!in_array($sourceHash, [self::SOURCE_SHA256, self::V04_SHA256], true)) {
             throw new RuntimeException('The contract source differs from the reviewed v02/v04 templates. Review and map a new version first.');
         }
-        $v04 = $sourceHash === self::V04_SHA256;
+        return $this->prepareMapped($sourcePath, $targetPath, $sourceHash === self::V04_SHA256);
+    }
+
+    public function prepareDefault(string $sourcePath, string $targetPath, ?int $billingDays = null): void
+    {
+        if (!is_file($sourcePath) || !is_readable($sourcePath)) {
+            throw new RuntimeException('The configured lease DOCX is missing or unreadable.');
+        }
+        $this->prepareMapped($sourcePath, $targetPath, true, true, $billingDays);
+    }
+
+    private function prepareMapped(string $sourcePath, string $targetPath, bool $v04, bool $static = false, ?int $billingDays = null): array
+    {
         $fields = $v04 ? self::V04_FIELDS : self::FIELDS;
-        $xml = $this->readDocument($sourcePath);
-        $this->validateXml($xml);
-        $xml = $this->editParagraphs($xml, function ($paragraph, $index) use ($v04, $fields) {
+        $xml = $this->readDocument($sourcePath, $static);
+        $this->validateXml($xml, $static);
+        if ($static && $billingDays !== null) {
+            $fields[54] = 'recorded_period_rental';
+        }
+        $xml = $this->editParagraphs($xml, function ($paragraph, $index) use ($v04, $fields, $static, $billingDays) {
             if (isset($fields[$index])) {
                 return $this->setValue($paragraph, '${'.$fields[$index].'}');
             }
             if ($index === 2) {
                 return str_replace('SPPM-2026-11-01-C', '${contract_control_no}', $paragraph);
+            }
+            if ($static && $billingDays !== null && $index === 53) {
+                return $this->setValue($paragraph, 'RECORDED '.$billingDays.'-DAY BASE RENT');
             }
             if ($v04 && $index === 40) {
                 preg_match('/<w:pPr>.*?(<w:rPr>.*?<\/w:rPr>).*?<\/w:pPr>/s', $paragraph, $properties);
@@ -64,7 +94,7 @@ class ContractTemplateService
             if ($index === ($v04 ? 61 : 64)) {
                 return str_replace('_____ day of _____________, 2026', '${execution_day} day of ${execution_month}, ${execution_year}', $paragraph);
             }
-            if (in_array($index, $v04 ? [5, 65, 209] : [5, 68, 212], true)) {
+            if (!$static && in_array($index, $v04 ? [5, 65, 209] : [5, 68, 212], true)) {
                 return str_replace('HON. ART JOSEPH FRANCIS MERCADO', '${lessor_name}', $paragraph);
             }
             if ($index === ($v04 ? 79 : 82)) {
@@ -79,18 +109,28 @@ class ContractTemplateService
             }
             return $paragraph;
         });
-        $this->writeCopy($sourcePath, $targetPath, $xml);
         preg_match_all('/\$\{([a-z_0-9]+)\}/', $xml, $matches);
-        return ['source_checksum' => $sourceHash, 'checksum' => hash_file('sha256', $targetPath), 'placeholders' => array_values(array_unique($matches[1]))];
+        $placeholders = array_values(array_unique($matches[1]));
+        if ($static && (substr_count($xml, '${contract_control_no}') !== 2 ||
+            array_diff(array_values($fields), $placeholders) ||
+            array_diff(['execution_day', 'execution_month', 'execution_year'], $placeholders))) {
+            throw new RuntimeException('The configured lease DOCX cannot be mapped as v04.');
+        }
+        $this->writeCopy($sourcePath, $targetPath, $xml);
+        return ['source_checksum' => hash_file('sha256', $sourcePath), 'checksum' => hash_file('sha256', $targetPath), 'placeholders' => $placeholders];
     }
 
-    public function readDocument(string $path): string
+    public function readDocument(string $path, bool $requirePackage = false): string
     {
         $zip = new ZipArchive();
         if ($zip->open($path) !== true) {
             throw new RuntimeException('Unable to open the private DOCX document.');
         }
         try {
+            if ($requirePackage && ($zip->locateName('[Content_Types].xml') === false ||
+                $zip->locateName('_rels/.rels') === false)) {
+                throw new RuntimeException('The configured lease DOCX package is incomplete.');
+            }
             $xml = $zip->getFromName('word/document.xml');
             if ($xml === false || strlen($xml) > 5000000) {
                 throw new RuntimeException('Invalid or oversized DOCX document XML.');
@@ -101,7 +141,7 @@ class ContractTemplateService
         }
     }
 
-    public function validateXml(string $xml): void
+    public function validateXml(string $xml, bool $static = false): void
     {
         $prior = libxml_use_internal_errors(true);
         try {
@@ -111,8 +151,22 @@ class ContractTemplateService
             }
             $xpath = new DOMXPath($document);
             $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
-            if ($xpath->query('//w:tbl')->length !== 5 || $xpath->query('//w:gridSpan')->length !== 16 || !in_array($xpath->query('//w:p')->length, [221, 224], true)) {
+            $paragraphs = $xpath->query('//w:p');
+            if ($xpath->query('//w:tbl')->length !== 5 || $xpath->query('//w:gridSpan')->length !== 16 ||
+                !in_array($paragraphs->length, $static ? [221] : [221, 224], true)) {
                 throw new RuntimeException('The contract document structure differs from the reviewed template.');
+            }
+            if ($static) {
+                foreach (self::V04_LABELS as $position=>$label) {
+                    if (trim($paragraphs->item($position)->textContent) !== $label) {
+                        throw new RuntimeException('The configured lease DOCX has incompatible v04 field positions.');
+                    }
+                }
+                foreach (array_diff(array_keys(self::V04_FIELDS), [13,57]) as $position) {
+                    if (trim($paragraphs->item($position)->textContent) !== '') {
+                        throw new RuntimeException('A mapped blank field in the configured lease DOCX contains unexpected text.');
+                    }
+                }
             }
         } finally {
             libxml_clear_errors();

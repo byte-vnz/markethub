@@ -1,24 +1,10 @@
 flowchart TD
-    N0["Authorized officer: For early review, select the tenant and intended stall assignment when known."]
-    N1["Application: List missing information as advisory items. Generate a temporary unissued v04 DOCX with blanks."]
+    N0["Authorized officer: Open the generator from a tenant, an assignment or the lease registry."]
+    N1["Authorized officer: Choose the tenant and intended stall. Enter lease dates if known."]
     N0 --> N1
-    N1 -->|Validation fails| F1["Reject unauthorized access, invalid targets or changed source files."]
-    N2["Authorized officer: Download, preview or print the working copy. Correct records and regenerate when available."]
+    N2["Application: Load the private v04 DOCX. Show lease details and any incomplete information as advice."]
     N1 --> N2
-    N3["Draft officer: For a formal contract, select an active monthly assessment with verified goods or services and an approved template."]
+    N3["Authorized officer: Generate the unissued DOCX. Preview or print using an available format."]
     N2 --> N3
-    N3 -->|Validation fails| F3["Review first-lease details or renew."]
-    N4["Generating officer: Verify current tenant identity, ID and authorized assignment helpers."]
+    N4["Historical record viewer: Open an existing legal record to retrieve the preserved original."]
     N3 --> N4
-    N4 -->|Validation fails| F4["Resolve incomplete identity, template or checksum checks."]
-    N5["Application: Freeze current identity and helpers with assessed trade and rental terms. Store original DOCX."]
-    N4 --> N5
-    N6["Authorized reviewer: Compare original and generated pages. Record actual visual review."]
-    N5 --> N6
-    N7["Issuing officer: Check approved numbering, rental and advance/deposit authority before issue."]
-    N6 --> N7
-    N7 -->|Validation fails| F7["Keep the contract ready when issuance authority is incomplete."]
-    N8["Authorized uploader: Upload the executed signed copy."]
-    N7 --> N8
-    N9["Issuing officer: Activate within eligible dates and active occupancy."]
-    N8 --> N9

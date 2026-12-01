@@ -90,3 +90,15 @@ Treat business name, trade, goods and category as material to the first lease. N
 
 Use an ephemeral, explicitly labeled working copy for incomplete early lease information. Never turn missing monetary data into zero or select a stall implicitly. Keep persisted formal leases strict and preserve their frozen assessment, original file, approval and issuance gates. The working copy uses the checksum-pinned private v04 source and audited temporary output only; it has no migration. PDF is optional where a reviewed converter is configured.
 If an approved manual override may apply to the selected term, leave the v04 rental amounts blank with an advisory instead of printing the initial assessment as current. Prune abandoned private output after one day through the scheduler and on later generation.
+
+## Initial assessment index order — 2026-12-01
+
+Install the target unique index before removing the previous one in both directions. Each starts with the child foreign key column, so one index enforces business uniqueness and supports the unchanged assignment foreign key. Use metadata checks to resume committed MySQL DDL, and retain assessment history by blocking rollback after the first revision or correction.
+
+## Unavailable encrypted tenant fields — 2026-12-01
+
+Keep Laravel's authenticated casts and the existing APP_KEY. Report unreadable separately from missing. Permit independently verified tenant profile changes without writing the saved draft or unreadable ID. Keep confirmation and formal preparation behind verification. Historical keys are supplied explicitly to the scoped recovery command and staged output is encrypted in private storage. Original database values stay in place.
+
+## Separate document generation from saved formal records — 2026-12-01
+
+Use the configured v04 DOCX directly for unissued generation, with technical mapping checks and no approved template lookup. Use recorded rents and label the saved billing interval. Leave ambiguous amounts blank. Existing formal records retain legal reviews and original checksum-verified files. Keep historical template rows and files even though the registration and approval actions are retired.

@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.9 | Updated 27 November 2026 | Prepared for LGU review
+Version 1.11 | Updated 1 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -26,9 +26,9 @@ On a narrow screen, open **Menu** and press Escape to return to it after closing
 | Generate and post rental bills | Super Administrator; Market Administrator |
 | Record and post payment references | Super Administrator; Authorized Collection Officer |
 | Reverse payments, adjust bills and confirm reconciliation | Super Administrator; Treasury/Accounting Officer |
-| Prepare contract draft | Super Administrator; Market Administrator; Market Staff |
+| View saved lease records | Super Administrator; Market Administrator; Market Staff |
 | Generate/download/print contract; upload signed copy | Super Administrator; Market Administrator |
-| Approve/issue/void contract; manage/approve templates | Super Administrator |
+| Approve, issue or void an existing formal contract | Super Administrator |
 | Accounts, role assignment and system settings | Super Administrator |
 | Dashboard and permitted summaries | All six roles, including LGU Management Viewer |
 
@@ -40,7 +40,7 @@ Role grants do not override record-state checks, approval requirements or LGU au
 2. In **Management → Stall Management**, register a unique stall code within its market, section, classification, verified area and **Inner** or **Outer** location. Existing unclassified stalls need verified classification before new assessment.
 3. In **Settings → Business Categories**, review the rate history. The 21 seeded categories start with undated draft rates. An authorized approver reviews the current minimum, maximum, effective dates and official reference before approval. Reopen and review again if an edit made the approval screen stale.
 4. In **Settings → Rental Policies**, verify effective approvals for monthly calculations and additional occupancy. The monthly policy's Calendar or Fixed days option determines the monthly day multiplier. For optional separate fixed-day periods, MIS follows the fixed-day rollout runbook.
-5. In **Settings → Users and Roles**, assign authorized staff roles. In **Contract Templates**, arrange approval of the authoritative DOCX working copy and configure authorized numbering and rental-policy references through MIS.
+5. In **Settings → Users and Roles**, assign authorized staff roles. Ask MIS to verify the configured private v04 source and any applicable policy references for existing legal records.
 
 ## Register a tenant and assign a stall
 
@@ -51,6 +51,8 @@ Role grants do not override record-state checks, approval requirements or LGU au
 5. Review the preview. Inner uses the approved category minimum and Outer the maximum. The server multiplies the daily rate by verified area. If fixed-day entry is available, choose 1 to 366 days and check the period base rent and recorded CUSA. Seven days is the installation default unless MIS configures a different value. An ordinary fixed-day assignment needs an approved category rate. Concurrent occupancy still requires the usual policy approval.
 6. Add up to two helpers per assignment. **Save draft** keeps pending selections without reserving a stall. An authorized officer selects **Confirm registration** after the eligibility checks. For an existing tenant, **Stall Assignments → Assign a tenant** also uses the approved assessment basis.
 7. Review the saved assignment, **Rental Information** and authorized helper records. Check occupied status on the map.
+
+If an edit opens with **Saved registration details are unavailable**, use **Save profile changes** for verified details and give MIS the tenant reference to recover the saved draft. If the saved government ID is unavailable, MIS must recover it before replacement or formal lease generation.
 
 Before the first monthly lease draft, changed business name, trade, goods or category needs **Review and Update Assignment Details**. Compare old/current fields and rent, give a reason and confirm. Reload the comparison if stall details change. Reference-only edits do not trigger reassessment. A saved bill, override or contract may require an authorized correction or renewal instead. Existing assessments and issued documents remain in history.
 
@@ -63,14 +65,10 @@ Before the first monthly lease draft, changed business name, trade, goods or cat
 
 ## Generate and retain a lease contract
 
-For an early document with missing tenant, stall, rent or date information, use **Management → Lease Contracts → Unissued working copy**. Choose the tenant and intended assignment (if known), review the consolidated advisory list, then download DOCX for preview or printing. Missing values remain blank; rent also stays blank if an approved manual override may apply. A PDF preview appears only with authorized print access and a configured converter. This file is temporary and unissued; it does not create a saved contract or relax formal approval and issuance checks.
-
-1. In **Management → Lease Contracts**, create a draft using an active assessed assignment, the approved v04 template and valid lease dates. An authorized template manager must register and visually review the private v04 working copy first. A legacy assignment requires an authorized renewal before a new assessed contract.
-2. Review the frozen business and rental basis of the monthly assignment. A lease draft needs 1–180 characters of verified goods or services in the assessment. If these are missing, complete the business details and use an eligible renewal. Fixed-day assignments need a separately approved compatible contract workflow.
-3. Verify current tenant identity, ID and authorized assignment helpers before **Generate DOCX**. That first generation captures them while preserving the assessed trade and rental details.
-4. Compare the preserved original against the authoritative source in an approved document application. A PDF is available if configured local conversion succeeds.
-5. An authorized reviewer records actual visual review. Issuance also requires approved numbering and rental-policy references and advance/deposit authorization. Upload the executed signed copy before separate activation.
-6. Use the authorized void/reissue workflow for a correction. Reprint retrieves the preserved original.
+1. Choose **Generate Lease Contract** from **Management → Lease Contracts**, the tenant profile or the stall assignment register.
+2. Load the tenant and select the intended stall assignment if known. Complete lease dates if known. Use **Refresh details** to review the current selection.
+3. Read any advisory warnings and select **Generate Lease Contract**. The private v04 source loads automatically. Recorded rent is shown on its saved basis and missing fields remain blank.
+4. Use **Print Contract** and preview the DOCX in Word, or choose **Preview Contract (PDF)** when conversion is available. The generated document is unissued. Use **Download for printing** in the registry to retrieve a previously saved legal original.
 
 ## Bill, record, post and monitor
 
@@ -98,7 +96,7 @@ In the fictional November example, an Outer Vegetables stall of 10 sq. m. uses P
 | Login rejected | Verify email, account active status and password; wait for throttle period if shown. |
 | Access denied or missing menu | Confirm the required permission with the account administrator. |
 | Cannot save | Check the error summary and follow the link to a field when shown. Correct the values before retrying. Re-enter passwords or protected ID values when required. |
-| Contract unavailable | Check current tenant details, active assessed assignment, template approval/effectivity and policy references. Issuance needs actual visual review. |
+| Contract unavailable | Check access, valid tenant and assignment, and availability of the private DOCX. Missing data is advisory. |
 | Download unavailable | Check permissions, file availability/renderer and the browser's download behavior; ask MIS about integrity errors. |
 | Session expired | Sign in again, check whether the prior submission saved, and avoid duplicate posting. |
 | Incorrect amount or closure within saved bill coverage | Ask the authorized financial officer about the available correction. Preserve posted history. |

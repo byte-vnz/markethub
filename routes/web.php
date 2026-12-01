@@ -134,12 +134,12 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         "contracts.index",
     );
     Route::get("/contracts/create", [
-        \App\Http\Controllers\LeaseContractController::class,
-        "create",
+        \App\Http\Controllers\ContractWorkingCopyController::class,
+        "form",
     ])->name("contracts.create");
     Route::post("/contracts", [
-        \App\Http\Controllers\LeaseContractController::class,
-        "store",
+        \App\Http\Controllers\ContractWorkingCopyController::class,
+        "download",
     ])->name("contracts.store");
     Route::get("/contracts/working-copy", [
         \App\Http\Controllers\ContractWorkingCopyController::class,
@@ -149,18 +149,6 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         \App\Http\Controllers\ContractWorkingCopyController::class,
         "download",
     ])->name("contracts.working-copy.download");
-    Route::get("/contract-templates", [
-        \App\Http\Controllers\LeaseContractController::class,
-        "templates",
-    ])->name("contract-templates.index");
-    Route::post("/contract-templates", [
-        \App\Http\Controllers\LeaseContractController::class,
-        "registerTemplate",
-    ])->name("contract-templates.store");
-    Route::post("/contract-templates/{template}/approve", [
-        \App\Http\Controllers\LeaseContractController::class,
-        "approveTemplate",
-    ])->name("contract-templates.approve");
     Route::get("/contract-templates/{template}/download", [
         \App\Http\Controllers\LeaseContractController::class,
         "downloadTemplate",
@@ -170,8 +158,8 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         "show",
     ])->name("contracts.show");
     Route::post("/contracts/{contract}/generate", [
-        \App\Http\Controllers\LeaseContractController::class,
-        "generate",
+        \App\Http\Controllers\ContractWorkingCopyController::class,
+        "historicalDraft",
     ])->name("contracts.generate");
     Route::post("/contracts/{contract}/signed", [
         \App\Http\Controllers\LeaseContractController::class,

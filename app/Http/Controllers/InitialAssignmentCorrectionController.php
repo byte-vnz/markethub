@@ -19,6 +19,6 @@ class InitialAssignmentCorrectionController extends Controller
     {
         $service->apply($request->user(), $assignment, $request->validated());
         return redirect()->route('contracts.create',['assignment_id'=>$assignment->id])
-            ->with('success','Assignment details and approved rental basis updated. The earlier assessment is retained. Review the first lease draft.');
+            ->with('success','Assignment details and approved rental basis updated. The earlier assessment is retained.');
     }
 }

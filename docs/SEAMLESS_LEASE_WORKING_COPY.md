@@ -1,5 +1,7 @@
 # Unissued lease working-copy implementation — 2026-11-27
 
+This is the historical implementation checkpoint. The current entry points, static source mapping and operator instructions are in [Static lease contract generation](STATIC_LEASE_GENERATION.md).
+
 ## Root cause and decision
 
 The original `LeaseContractService::create` requires an eligible assessed assignment, verified goods, approved template and dates because it creates a persisted legal draft with non-null term and monetary columns. `generate` then requires verified identity, ID, supported civil status, source checksum and frozen contract information. The strict renderer rejects missing placeholders. Removing these checks from formal contracts would permit incomplete persisted or issued legal records and conflict with immutable financial history.

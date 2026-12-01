@@ -11,7 +11,6 @@ class ContractWorkingCopyService
 {
     public function inspect(User $actor, array $input): array
     {
-        $this->authorize($actor, $input['format'] ?? 'docx');
         $data = Validator::make($input, [
             'tenant_id'=>'required_without:assignment_id|nullable|integer|exists:tenants,id',
             'assignment_id'=>'nullable|integer|exists:stall_assignments,id',
@@ -19,7 +18,12 @@ class ContractWorkingCopyService
             'end_date'=>'nullable|date_format:Y-m-d',
             'execution_date'=>'nullable|date_format:Y-m-d',
             'format'=>'nullable|in:docx,pdf',
+            'intent'=>'nullable|in:review,generate,print,preview',
         ])->validate();
+        $intent = $data['intent'] ?? 'generate';
+        $format = $data['format'] ?? ($intent === 'preview' ||
+            ($intent === 'print' && is_file((string) config('contracts.pdf_executable'))) ? 'pdf' : 'docx');
+        $this->authorize($actor, $format === 'pdf' || in_array($intent, ['print','preview'], true));
         if (!empty($data['start_date']) && !empty($data['end_date']) &&
             $data['end_date'] <= $data['start_date']) {
             throw ValidationException::withMessages(['end_date'=>'The expiration date must follow the commencement date when both are supplied.']);
@@ -33,26 +37,45 @@ class ContractWorkingCopyService
             throw ValidationException::withMessages(['assignment_id'=>'Choose an assignment belonging to the selected tenant.']);
         }
 
-        $tenantData = app(TenantDataService::class)->contractData($tenant, $assignment);
-        $assessment = $assignment && $assignment->agreement ? $assignment->agreement->assessment : null;
+        $governmentId = $tenant->governmentId();
+        $tenantData = app(TenantDataService::class)->contractData($tenant, $assignment, $governmentId);
+        $agreement = $assignment ? $assignment->agreement : null;
+        $assessment = $agreement ? $agreement->assessment : null;
         $monthlyAssessment = $assessment && $assessment->purpose === 'initial' && !$assessment->isFixedDays()
             ? $assessment : null;
+        $fixedDays = $assessment && $assessment->isFixedDays();
         $overrideHistoryAvailable = !$monthlyAssessment || Schema::hasTable('rental_overrides');
-        $overrideMayApply = $monthlyAssessment && $overrideHistoryAvailable && RentalOverride::where('stall_assignment_id',$assignment->id)
-            ->covering($data['start_date'] ?? '1000-01-01',$data['end_date'] ?? null)->exists();
-        $rentAssessment = !$overrideHistoryAvailable || $overrideMayApply ? null : $monthlyAssessment;
+        $overrides = $monthlyAssessment && $overrideHistoryAvailable
+            ? RentalOverride::where('stall_assignment_id',$assignment->id)
+                ->covering($data['start_date'] ?? '1000-01-01',$data['end_date'] ?? null)->limit(2)->get()
+            : collect();
+        $overrideMayApply = $overrides->isNotEmpty();
+        $override = $overrides->first();
+        $coversTerm = $overrides->count() === 1 && isset($data['start_date'], $data['end_date'])
+            && $override->effective_from <= $data['start_date']
+            && ($override->lastCoveredDate() === null || $override->lastCoveredDate() >= $data['end_date']);
+        $rentAssessment = !$overrideHistoryAvailable || $overrideMayApply ? null : $assessment;
+        $legacyMonthlyRent = !$assessment && $agreement && $agreement->rental_rate_id !== null
+            ? $agreement->monthly_amount : null;
         $stall = $assignment ? $assignment->stall : null;
         $business = $assignment ? $assignment->business : null;
-        $savedBusiness = $assessment && is_array($assessment->snapshot)
-            ? ($assessment->snapshot['business'] ?? []) : [];
+        $assessmentSnapshotUnavailable = false;
+        try {
+            $savedBusiness = $assessment ? ($assessment->snapshot['business'] ?? []) : [];
+        } catch (\Illuminate\Contracts\Encryption\DecryptException | \TypeError | \ErrorException $exception) {
+            $savedBusiness = [];
+            $assessmentSnapshotUnavailable = true;
+        }
         $trade = $business ? $business->line_of_business : ($savedBusiness['line_of_business'] ?? null);
         $goods = $business ? $business->permitted_goods : ($savedBusiness['permitted_goods'] ?? null);
         $description = trim(implode(' / ', array_filter([$trade, $goods], function ($value) {
             return $value !== null && trim((string) $value) !== '';
         })));
         $basis = $assessment && is_array($assessment->basis) ? $assessment->basis : [];
-        $section = $assessment ? ($assessment->market_section_name ?: ($basis['stall_section_name'] ?? null))
-            : ($stall && $stall->section ? $stall->section->name : null);
+        $section = $assessment->market_section_name ?? $basis['stall_section_name'] ?? null;
+        if ($section === null || $section === '') {
+            $section = $stall->section->name ?? null;
+        }
         $category = $assessment ? $assessment->business_category_name
             : ($business && $business->businessCategory ? $business->businessCategory->name : null);
         $location = $assessment ? $assessment->location_type : ($stall ? $stall->location_type : null);
@@ -65,7 +88,6 @@ class ContractWorkingCopyService
         $execution = $data['execution_date'] ?? null;
         $snapshot = array_merge($tenantData, [
             'contract_control_no'=>'UNISSUED WORKING COPY',
-            'lessor_name'=>'HON. ART JOSEPH FRANCIS MERCADO',
             'lessor_id_type'=>null, 'lessor_id_number'=>null,
             'lessor_id_date_place_issued'=>null,
             'stall_code'=>$assessment ? $assessment->stall_code : ($stall ? $stall->code : null),
@@ -73,17 +95,18 @@ class ContractWorkingCopyService
             'stall_location'=>$location ? ucfirst($location) : null,
             'floor_area'=>$assessment ? $assessment->floor_area : ($stall ? $stall->area : null),
             'permitted_goods'=>$description ?: null,
-            'rental_rate_sqm'=>$rentAssessment ? $rentAssessment->rental_rate_sqm : null,
-            'daily_rental'=>$rentAssessment ? $rentAssessment->daily_rental : null,
-            'monthly_rental'=>$rentAssessment ? $rentAssessment->monthly_rental : null,
-            'advance_rental'=>$rentAssessment ? $rentAssessment->advance_rental : null,
-            'security_deposit'=>$rentAssessment ? $rentAssessment->security_deposit : null,
+            'rental_rate_sqm'=>$coversTerm ? $override->override_rate_per_sqm : ($rentAssessment->rental_rate_sqm ?? null),
+            'daily_rental'=>$coversTerm ? $override->proposed_daily_rental : ($rentAssessment->daily_rental ?? null),
+            'monthly_rental'=>$fixedDays ? null : ($rentAssessment ? $rentAssessment->monthly_rental : $legacyMonthlyRent),
+            'recorded_period_rental'=>$fixedDays && $rentAssessment ? $rentAssessment->monthly_rental : null,
+            'advance_rental'=>!$fixedDays && $rentAssessment ? $rentAssessment->advance_rental : null,
+            'security_deposit'=>!$fixedDays && $rentAssessment ? $rentAssessment->security_deposit : null,
             'lease_period'=>$start || $end ? ($start ?: '__________').' – '.($end ?: '__________') : null,
             'execution_day'=>$execution ? Carbon::parse($execution)->format('j') : null,
             'execution_month'=>$execution ? Carbon::parse($execution)->format('F') : null,
             'execution_year'=>$execution ? Carbon::parse($execution)->format('Y') : null,
         ]);
-        foreach (['floor_area','rental_rate_sqm','daily_rental','monthly_rental','advance_rental','security_deposit'] as $key) {
+        foreach (['floor_area','rental_rate_sqm','daily_rental','monthly_rental','recorded_period_rental','advance_rental','security_deposit'] as $key) {
             if ($snapshot[$key] !== null) {
                 $snapshot[$key] = (string) $snapshot[$key];
             }
@@ -91,7 +114,8 @@ class ContractWorkingCopyService
         $warnings = [];
         foreach (['lessee_full_name'=>'Tenant name','residential_address'=>'Tenant residential address',
             'contact_number'=>'Tenant contact number','government_id_type'=>'Government ID type',
-            'government_id_number'=>'Government ID number','id_date_place_issued'=>'Government ID issuance details'] as $key=>$label) {
+            'government_id_number'=>$governmentId['unreadable'] ? 'Saved government ID number is unavailable' : 'Government ID number',
+            'id_date_place_issued'=>'Government ID issuance details'] as $key=>$label) {
             if (trim((string) ($snapshot[$key] ?? '')) === '') {
                 $warnings[] = $label;
             }
@@ -114,24 +138,25 @@ class ContractWorkingCopyService
         if (trim((string) $category) === '') {
             $warnings[] = 'Business category';
         }
-        if (!$assessment) {
-            $warnings[] = 'Approved rental assessment';
-        } elseif (!$monthlyAssessment) {
-            $warnings[] = 'Monthly rental basis for this assignment';
-        }
-        if ($overrideMayApply) {
+        if ($coversTerm) {
+            $warnings[] = 'Monthly rent for the recorded manual rate is unavailable';
+        } elseif ($overrideMayApply) {
             $warnings[] = 'Approved manual rent may apply to the selected term';
         }
         if (!$overrideHistoryAvailable) {
             $warnings[] = 'Rental override history is unavailable for this assignment';
         }
-        if (trim((string) $snapshot['monthly_rental']) === '') {
-            $warnings[] = 'Monthly rental amount';
+        $rentalAmount = $fixedDays ? $snapshot['recorded_period_rental'] : $snapshot['monthly_rental'];
+        if ($rentalAmount === null) {
+            $warnings[] = $fixedDays ? 'Recorded period rental amount' : 'Monthly rental amount';
         }
         if (trim((string) $snapshot['permitted_goods']) === '') {
             $warnings[] = 'Business or permitted goods';
         }
-        if ($assessment && $business && InitialAssignmentCorrectionService::materialChanges(
+        if ($assessmentSnapshotUnavailable) {
+            $warnings[] = 'Saved assessment business details are unavailable';
+        }
+        if (!$assessmentSnapshotUnavailable && $assessment && $business && InitialAssignmentCorrectionService::materialChanges(
             InitialAssignmentCorrectionService::changes($assessment,$business))) {
             $warnings[] = 'Business details differ from the saved rental assessment';
         }
@@ -141,39 +166,45 @@ class ContractWorkingCopyService
                 $warnings[] = $label;
             }
         }
-        return ['tenant'=>$tenant,'assignment'=>$assignment,'snapshot'=>$snapshot,
-            'warnings'=>$warnings,'format'=>$data['format'] ?? 'docx'];
+        return [
+            'tenant'=>$tenant, 'assignment'=>$assignment, 'snapshot'=>$snapshot, 'warnings'=>$warnings,
+            'format'=>$format, 'intent'=>$intent, 'businessName'=>$business->name ?? $savedBusiness['name'] ?? null,
+            'section'=>$section, 'rentalAmount'=>$rentalAmount,
+            'fixedBillingDays'=>$fixedDays && $assessment->billing_days > 0 ? $assessment->billing_days : null,
+        ];
     }
 
     public function generate(User $actor, array $input): array
     {
         $review = $this->inspect($actor, $input);
         $this->pruneStale();
-        $source = config('contracts.source_path');
-        if (!is_file($source) || hash_file('sha256', $source) !== ContractTemplateService::V04_SHA256) {
-            throw new \RuntimeException('The reviewed v04 source template is missing or changed.');
-        }
+        $source = (string) config('contracts.source_path');
         $directory = 'private/contract-working-copies/'.Str::uuid();
         Storage::disk('local')->makeDirectory($directory);
         $absolute = storage_path('app/'.$directory);
         try {
             $prepared = $absolute.'/prepared.docx';
             $docx = $absolute.'/working-copy.docx';
-            app(ContractTemplateService::class)->prepare($source,$prepared);
+            app(ContractTemplateService::class)->prepareDefault($source,$prepared,$review['fixedBillingDays']);
             app(ContractGenerationService::class)->renderWorkingCopy($prepared,$review['snapshot'],$docx);
             $path = $docx;
-            if ($review['format'] === 'pdf') {
-                $path = app(ContractPdfConversionService::class)->convert($docx,$absolute);
-                if (!$path) {
+            $format = $review['format'];
+            if ($format === 'pdf') {
+                $pdf = app(ContractPdfConversionService::class)->convert($docx,$absolute);
+                if ($pdf) {
+                    $path = $pdf;
+                } elseif ($review['intent'] === 'print') {
+                    $format = 'docx';
+                } else {
                     throw new \RuntimeException('PDF preview is unavailable. Download the DOCX and use Word to preview or print it.');
                 }
             }
-            Audit::record($actor,'contract.working_copy.generated',
+            Audit::record($actor,$review['intent'] === 'print' ? 'contract.working_copy.print' : 'contract.working_copy.generated',
                 $review['assignment'] ?: $review['tenant'],[],
-                ['template_version'=>'v04','format'=>$review['format'],'result'=>'generated'],
+                ['template_version'=>'v04','format'=>$format,'result'=>'generated'],
                 $review['warnings'] ? 'Missing or incomplete: '.implode('; ',$review['warnings']) : 'Information complete');
             return ['path'=>$path,'directory'=>$directory,'warnings'=>$review['warnings'],
-                'format'=>$review['format']];
+                'format'=>$format];
         } catch (\Throwable $exception) {
             $this->cleanup($directory);
             Log::warning('Contract working copy generation failed.', ['failure_type'=>get_class($exception)]);
@@ -226,9 +257,9 @@ class ContractWorkingCopyService
         return $removed;
     }
 
-    private function authorize(User $actor, string $format): void
+    private function authorize(User $actor, bool $printing): void
     {
         abort_unless($actor->active && $actor->can('contracts.generate') &&
-            $actor->can($format === 'pdf' ? 'contracts.print' : 'contracts.download'),403);
+            $actor->can($printing ? 'contracts.print' : 'contracts.download'),403);
     }
 }

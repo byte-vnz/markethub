@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-01 static lease generation
+
+- Use the private v04 DOCX without template registration, approval or assessment eligibility in the main generator.
+- Add recorded lease details and advisory review while preserving historical legal records, documents and permissions.
+- Update the v1.11 manual, figures, workflow and operator handoff.
+
+## 2026-12-01 tenant encryption handling
+
+- Restore profile editing when a saved draft or government ID is unreadable and protect the original encrypted fields on save.
+- Add a scoped historical-key audit and private encrypted recovery staging. Preserve authorized original lease reprints while formal preparation still requires verification.
+- Document the 196 affected drafts and the missing historical-key blocker. Update the fictional user manual and Help examples.
+
+## 2026-12-01 initial assignment correction migration
+
+- Install the replacement assessment unique key before removing its predecessor in either migration direction. Resume already committed MySQL DDL and preserve the assignment foreign key and assessment history.
+- Apply the targeted migration on the configured local MySQL database after verifying a private backup.
+
 ## 2026-11-27 unissued lease working copy
 - Added authorized tenant/assignment selection, consolidated nonblocking warnings and temporary v04 DOCX output with missing placeholders blank.
 - Kept formal contract validation, immutable records and issuance controls intact. Added audit, isolated tests, fictional responsive browser capture and v1.9 manual material.

@@ -1,5 +1,5 @@
 <?php
-$activeFilename = 'v04_San_Pedro_Public_Market_Lease_Template.docx';
+$activeFilename = basename(str_replace('\\', '/', (string) env('CONTRACT_SOURCE_FILENAME', 'v04_San_Pedro_Public_Market_Lease_Template.docx')));
 return [
     'active_template_filename' => $activeFilename,
     'source_path' => storage_path('app/private/references/'.$activeFilename),

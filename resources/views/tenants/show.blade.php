@@ -53,7 +53,7 @@
             @foreach(['previous_account_number'=>'Previous account number','present_account_number'=>'Present account number','government_id_type'=>'Government-issued ID type'] as $field=>$label)
                 <div class="detailrow"><dt>{{ $label }}</dt><dd>{{ $record->$field ?: '—' }}</dd></div>
             @endforeach
-            <div class="detailrow"><dt>ID number</dt><dd>@can('tenants.view_sensitive'){{ $record->government_id_number ?: '—' }}@else{{ $record->masked_government_id_number ?: '—' }}@endcan</dd></div>
+            <div class="detailrow"><dt>ID number</dt><dd>@if($governmentId['unreadable'])Saved government ID number is unavailable.@else @can('tenants.view_sensitive'){{ $governmentId['value'] ?? '—' }}@else{{ $governmentId['masked'] ?? '—' }}@endcan @endif</dd></div>
             @foreach(['government_id_date_issued'=>'Date issued','government_id_place_issued'=>'Place issued','government_id_issuance_exception_reason'=>'Issuance exception reason'] as $field=>$label)
                 <div class="detailrow"><dt>{{ $label }}</dt><dd>{{ $record->$field ?: '—' }}</dd></div>
             @endforeach
@@ -116,14 +116,8 @@
                     @can('stalls.view')<a class="text-sm text-blue-800 underline" href="{{ route('records.show',['stalls',$assignment->stall_id]) }}">View stall</a>@endcan
                     @if($assignment->status==='active')
                         @can('assignments.manage')<a class="text-sm text-blue-800 underline" href="{{ route('assignments.transfer-form',$assignment) }}">Transfer or renew</a>@endcan
-                        @can('contracts.create')
-                            @if(optional(optional($assignment->agreement)->assessment)->isFixedDays())
-                                <span class="text-sm text-slate-600">The monthly lease template is unavailable for this fixed-day agreement.</span>
-                            @else
-                                <a class="text-sm text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$assignment->id]) }}">Prepare lease contract</a>
-                            @endif
-                        @endcan
                     @endif
+                    @can('contracts.generate')@can('contracts.download')<a class="text-sm text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$assignment->id]) }}">Generate Lease Contract</a>@endcan @endcan
                 </div>
             </article>
         @empty <p class="text-sm text-slate-600 mt-4">No stall assignments recorded.</p> @endforelse
@@ -247,7 +241,7 @@
 
 @case('contracts')
     <section class="panel">
-        <div class="flex flex-wrap items-start justify-between gap-3"><h2 id="lease-contracts-heading">Lease contracts</h2>@can('contracts.create')@if($record->status==='active')<a class="btn" href="{{ route('contracts.create',['tenant_id'=>$record->id]) }}">Prepare lease contract</a>@endif @endcan</div>
+        <div class="flex flex-wrap items-start justify-between gap-3"><h2 id="lease-contracts-heading">Lease contracts</h2>@can('contracts.generate')@can('contracts.download')<a class="btn" href="{{ route('contracts.create',['tenant_id'=>$record->id]) }}">Generate Lease Contract</a>@endcan @endcan</div>
         <div class="tablewrap mt-3" role="region" aria-labelledby="lease-contracts-heading" tabindex="0"><table><thead><tr><th scope="col">Contract</th><th scope="col">Stall</th><th scope="col">Period</th><th scope="col">Status</th></tr></thead><tbody>
             @forelse($contracts as $contract)
                 <tr><td><a class="text-blue-800 underline" href="{{ route('contracts.show',$contract) }}">{{ $contract->control_number }}</a></td><td>{{ $contract->assignment->stall->code }}</td><td>{{ $contract->start_date }} – {{ $contract->end_date }}</td><td>{{ ucfirst($contract->status) }}</td></tr>

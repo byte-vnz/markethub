@@ -48,6 +48,93 @@ class TenantEnhancementTest extends TestCase
         $this->post('/manage/tenants', ['profile_form'=>'1','status'=>'active'])->assertSessionHasErrors(['last_name','first_name']);
     }
 
+    public function test_unreadable_registration_allows_only_profile_edits_and_preserves_the_saved_draft(): void
+    {
+        $tenant = Tenant::create(['reference'=>'UNREADABLE-DRAFT','name'=>'Fictional tenant','status'=>'draft']);
+        $draft = $this->encryptWithDifferentKey('{"version":"unreadable","assignments":[{"stall_id":12}]}');
+        \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenant->id)->update(['registration_draft'=>$draft]);
+        $url = '/manage/tenants/'.$tenant->id;
+
+        $this->get($url.'/edit')->assertOk()->assertSee('Saved registration details are unavailable')
+            ->assertSee('Save profile changes')->assertDontSee('Confirm registration')->assertDontSee($draft);
+        $this->put($url,['profile_form'=>'1','status'=>'draft','remarks'=>'Verified fictional edit'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->put($url,['profile_form'=>'1','status'=>'active'])->assertSessionHasErrors('status');
+        $this->put($url,['profile_form'=>'1','registration_action'=>'confirm',
+            'submission_key'=>(string) \Illuminate\Support\Str::uuid()])->assertSessionHasErrors('registration_action');
+        $this->assertSame('draft', $tenant->fresh()->status);
+        $this->assertSame('Verified fictional edit', $tenant->fresh()->remarks);
+        $this->assertSame($draft, $tenant->fresh()->getRawOriginal('registration_draft'));
+        $this->assertDatabaseCount('stall_assignments', 0);
+        $this->assertDatabaseCount('tenant_registration_submissions', 0);
+    }
+
+    public function test_unreadable_id_is_hidden_and_cannot_be_replaced_via_profile_request(): void
+    {
+        $tenant = Tenant::create(['reference'=>'UNREADABLE-ID','name'=>'Fictional tenant','status'=>'active']);
+        $raw = $this->encryptWithDifferentKey('Fictional private identifier');
+        \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenant->id)->update(['government_id_number'=>$raw]);
+        $url = '/manage/tenants/'.$tenant->id;
+        $this->get($url.'/edit')->assertOk()->assertSee('Saved government ID number is unavailable')->assertDontSee($raw);
+        $this->get($url.'?tab=personal')->assertOk()->assertSee('Saved government ID number is unavailable')->assertDontSee($raw);
+        $this->put($url,['profile_form'=>'1','status'=>'active','government_id_number'=>null,
+            'remarks'=>'Fictional update without an ID'])->assertSessionHasNoErrors();
+        $this->put($url,['profile_form'=>'1','status'=>'active','government_id_number'=>'FAKE-REPLACEMENT'])
+            ->assertSessionHasErrors('government_id_number');
+        $this->assertSame($raw,$tenant->fresh()->getRawOriginal('government_id_number'));
+        $this->assertSame('Fictional update without an ID',$tenant->fresh()->remarks);
+    }
+
+    private function encryptWithDifferentKey(string $value): string
+    {
+        return (new \Illuminate\Encryption\Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString($value);
+    }
+
+    public function test_malformed_envelope_and_authenticated_invalid_draft_shape_remain_protected(): void
+    {
+        $tenant = Tenant::create(['reference'=>'MALFORMED-DRAFT','name'=>'Fictional tenant','status'=>'draft']);
+        $malformed = base64_encode('{"iv":[],"value":"test","mac":"test"}');
+        $unexpected = \Illuminate\Support\Facades\Crypt::encryptString(
+            '{"version":"fictional","assignments":[{"business_id":1,"start_date":[]}]}'
+        );
+        foreach ([$malformed, $unexpected] as $ciphertext) {
+            \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenant->id)
+                ->update(['registration_draft'=>$ciphertext]);
+            $this->get('/manage/tenants/'.$tenant->id.'/edit')->assertOk()
+                ->assertSee('Saved registration details are unavailable')->assertDontSee($ciphertext);
+            $this->artisan('tenants:audit-encryption',['--tenant'=>(string)$tenant->id])
+                ->expectsOutput("Tenant {$tenant->id} | registration_draft | unreadable")->assertExitCode(0);
+        }
+    }
+
+    public function test_historical_key_stages_authenticated_values_without_replacing_the_original(): void
+    {
+        $tenant = Tenant::create(['reference'=>'RECOVERY-TEST','name'=>'Fictional tenant','status'=>'draft']);
+        $key = random_bytes(32);
+        $historical = new \Illuminate\Encryption\Encrypter($key,'AES-256-CBC');
+        $draft = ['version'=>'Fictional previous version','businesses'=>[],'assignments'=>[]];
+        $raw = $historical->encryptString(json_encode($draft, JSON_THROW_ON_ERROR));
+        \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenant->id)->update(['registration_draft'=>$raw]);
+        $historicalPath = tempnam(sys_get_temp_dir(), 'markethub-fictional-key-');
+        $disk = \Illuminate\Support\Facades\Storage::fake('local');
+        try {
+            file_put_contents($historicalPath, 'APP_KEY=base64:'.base64_encode($key).PHP_EOL);
+            $options = ['--tenant'=>(string) $tenant->id, '--historical-env'=>$historicalPath];
+            $this->artisan('tenants:audit-encryption', $options)->expectsOutput("Tenant {$tenant->id} | registration_draft | recoverable")
+                ->doesntExpectOutput($draft['version'])->assertExitCode(0);
+            $this->assertSame([], $disk->allFiles());
+            $this->artisan('tenants:audit-encryption', $options + ['--stage'=>true])->assertExitCode(0);
+            $files = $disk->allFiles('private/tenant-encryption-recovery');
+            $this->assertCount(1, $files);
+            $this->assertStringNotContainsString($draft['version'], $disk->get($files[0]));
+            $artifact = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($disk->get($files[0])), true);
+            $this->assertSame(['tenant_id'=>$tenant->id,'fields'=>['registration_draft'=>$draft]], $artifact);
+            $this->assertSame($raw, $tenant->fresh()->getRawOriginal('registration_draft'));
+        } finally {
+            unlink($historicalPath);
+        }
+    }
+
     private function assignment(Tenant $tenant)
     {
         $market = Market::create(['code'=>'SYN','name'=>'Synthetic market']);

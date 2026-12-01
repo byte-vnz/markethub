@@ -118,3 +118,15 @@ The first-lease error came from strict equality of current business fields and t
 
 Authorized staff can generate a temporary unissued DOCX from a current tenant and explicitly selected assignment despite incomplete identity, stall, business, rent or dates. Missing values are blank and listed in one advisory; fixed-day rent is not presented as monthly. Source checksum, ownership, RBAC, CSRF and safe XML checks remain blocking. No lease, assessment or financial record is created or revised. Formal contract review and issuance gates are unchanged. See `docs/SEAMLESS_LEASE_WORKING_COPY.md`; no live database work was performed.
 Review added conservative blank rent when approved overrides may apply or their history is unavailable. One-day abandoned-file cleanup must be scheduled before staff use the route; see `docs/operations/INSTALLATION.md`.
+
+## Initial assignment correction migration repair — 2026-12-01
+
+InnoDB used the old assessment uniqueness index for `rental_assessments_stall_assignment_id_foreign`. Both migration directions now install the target unique key first, with `stall_assignment_id` leading. Retry recognizes committed schema steps and adds missing correction foreign keys. Rollback refuses to remove nonzero revisions or populated correction history. See `docs/INITIAL_LEASE_CORRECTION.md` for the repair and database verification.
+
+## Tenant encryption recovery — 2026-12-01
+
+The tenant 136 edit failed while Laravel read `tenants.registration_draft`. All 196 saved drafts failed MAC verification under the active key and matched their original bytes in a pre-migration backup. No authorized historical key was available. Allow profile changes while preserving the unavailable draft and keep registration confirmation blocked. For an unreadable ID keep the saved value and omit it only from an unissued working copy. Use the scoped audit and encrypted staging procedure in `docs/operations/TENANT_ENCRYPTION_RECOVERY.md`.
+
+## Static lease generator — 2026-12-01
+
+The normal lease route uses the configured private v04 file and produces an unissued document. Template registration, approval, and assessment eligibility are no longer generation dependencies. Keep owned assignment selection, advisory blanks, exact saved rent, private output and auditing. Preserve legal records, original files, approval history, and separately authorized review and issuance. See `docs/STATIC_LEASE_GENERATION.md`.

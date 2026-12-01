@@ -83,8 +83,15 @@ class BusinessService
 
     private function invalidateDraft(Tenant $tenant): void
     {
-        if ($tenant->status === 'draft' && $tenant->registration_draft) {
-            $draft = $tenant->registration_draft;
+        if ($tenant->status !== 'draft') {
+            return;
+        }
+        try {
+            $draft = $tenant->readRegistrationDraft();
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $exception) {
+            throw ValidationException::withMessages(['tenant_id'=>'Saved registration details are unavailable. Ask MIS to recover the registration before changing linked businesses.']);
+        }
+        if ($draft !== null) {
             $draft['version'] = (string)Str::uuid();
             $tenant->registration_draft = $draft;
             $tenant->save();

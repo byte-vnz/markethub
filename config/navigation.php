@@ -226,14 +226,6 @@ return [
                 "active" => ["rental-policies.*"],
             ],
             [
-                "label" => "Contract Templates",
-                "route" => "contract-templates.index",
-                "permission" => "contract_templates.manage",
-                "params" => [],
-                "icon" => "receipt",
-                "active" => ["contract-templates.*"],
-            ],
-            [
                 "label" => "Market Sections",
                 "route" => "records.index",
                 "permission" => "sections.view",

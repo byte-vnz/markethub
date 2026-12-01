@@ -5,6 +5,7 @@ use App\Http\Requests\AssignmentRequest;
 use App\Models\{AuditLog, Business, BusinessCategory, Market, MarketSection, RentalAssessment, Stall, StallCategory, Tenant};
 use App\Services\{Ledger, RentalCalculationService, TenantDataService};
 use App\Support\AssignmentRental;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -153,9 +154,19 @@ class TenantController extends Controller
     private function form(Tenant $record, $assignments, $helperAssignment, $helpers)
     {
         $registration = !$record->exists || $record->status === 'draft';
-        $data = compact('record','assignments','helperAssignment','helpers','registration');
+        $draft = [];
+        $draftUnavailable = false;
         if ($registration) {
-            $draft = $record->registration_draft ?? [];
+            try {
+                $draft = $record->readRegistrationDraft() ?? [];
+            } catch (DecryptException $exception) {
+                $draftUnavailable = true;
+                $registration = false;
+            }
+        }
+        $governmentId = $record->governmentId();
+        $data = compact('record','assignments','helperAssignment','helpers','registration','draftUnavailable','governmentId');
+        if ($registration) {
             $keys = array_flip($draft['businesses'] ?? []);
             $businesses = [];
             foreach ($record->businesses()->orderBy('id')->get() as $business) {
@@ -216,7 +227,8 @@ class TenantController extends Controller
             $request->user()->can('rentals.override.view') && $request->user()->can('billing.view') && $tenant->assignments()->exists()) {
             $response->with('registered_rental_link', config('billing.fixed_day_enabled') ? 'fixed_days' : true);
         }
-        return $response->with('success', $tenant->status === 'draft' ? 'Registration draft saved.' : 'Tenant saved.');
+        $message = $request->input('registration_action') === 'draft' ? 'Registration draft saved.' : 'Tenant saved.';
+        return $response->with('success', $message);
     }
 
     public function preview(Request $request, RentalCalculationService $calculator)
@@ -288,6 +300,9 @@ class TenantController extends Controller
         abort_unless(is_string($tab), 404);
         abort_unless(isset($tabs[$tab]), 404);
         $data = compact('record','tabs','tab');
+        if ($tab === 'personal') {
+            $data['governmentId'] = $record->governmentId();
+        }
         if (in_array($tab, ['assignments','rental','helpers'], true)) {
             $data['profileAssignments'] = $record->assignments()->with('stall.market','stall.section','stall.category','business.businessCategory')
                 ->when($actor->can('billing.view') || ($tab === 'assignments' && $actor->can('contracts.create')), function ($query) {

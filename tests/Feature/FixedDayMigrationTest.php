@@ -85,6 +85,20 @@ class FixedDayMigrationTest extends TestCase
         }, 'FOREIGN KEY constraint failed');
     }
 
+    public function test_initial_correction_migration_can_roll_back_with_existing_assessment_history(): void
+    {
+        $this->upgrade();
+        $before = $this->history();
+        $migration = database_path('migrations/2026_11_26_000002_add_initial_assignment_corrections.php');
+        $this->artisan('migrate', ['--realpath'=>true, '--path'=>[$migration]])->assertExitCode(0);
+        $this->assertSame(0, DB::table('rental_assessments')->where('id', 41)->value('revision'));
+        $this->artisan('migrate:rollback', ['--step'=>1])->assertExitCode(0);
+        $this->assertFalse(Schema::hasTable('assignment_basis_corrections'));
+        $this->assertSame($before, $this->history());
+        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        $this->assertSame(1, (int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys);
+    }
+
     /** @dataProvider fixedDayRollbackMarkers */
     public function test_rollback_refuses_fixed_day_data(string $table, int $id, array $changes): void
     {

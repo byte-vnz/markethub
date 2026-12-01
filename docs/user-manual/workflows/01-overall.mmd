@@ -5,9 +5,9 @@ flowchart TD
     N2["Assignment manager: Review the rental preview and confirm eligible occupancy."]
     N1 --> N2
     N2 -->|Validation fails| F2["Resolve missing approvals, stall classification or a conflicting assignment."]
-    N3["Contract officers: For eligible monthly assignments, draft, generate, review and issue through approval gates."]
+    N3["Contract officers: Generate an unissued lease from the available recorded details."]
     N2 --> N3
-    N3 -->|Validation fails| F3["Keep the document at its current stage until eligible."]
+    N3 -->|Validation fails| F3["Preserve original files for existing legal records."]
     N4["Billing officer: Generate complete monthly or fixed-day drafts, then review and explicitly post."]
     N3 --> N4
     N5["Collection officer: Record, allocate and post payments against eligible posted bills."]

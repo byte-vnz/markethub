@@ -1,5 +1,23 @@
 # Current state — 2026-11-17
 
+## Static lease generator — 2026-12-01
+
+`/contracts/create` is the main generator from the registry, tenant or stall assignment. It loads the configured private v04 DOCX and accepts incomplete, ended and fixed-day cases without template or rate approval. The web template registration and approval actions are removed. Files are unissued, and existing formal records and their reprints are retained. No live database work was performed and no schema update is required. See `docs/STATIC_LEASE_GENERATION.md`.
+
+The full SQLite suite passed 328 tests and 2,584 assertions. Fictional Chrome verified detail refresh, download and the DOCX print fallback. The existing v04 source checksum matches the recorded hash.
+
+## Tenant encryption incident — 2026-12-01
+
+The protected read-only request for tenant 136 now returns 200 with the profile-only save action. The configured local MySQL database has 196 unreadable registration drafts and 200 empty ID numbers. No historical key was available to authenticate the original drafts. Source changes preserve the ciphertext, enforce write guards and keep authorized contract reprints available. No database repair or migration ran. See `docs/operations/TENANT_ENCRYPTION_RECOVERY.md`.
+
+The final SQLite suite passed 325 tests and 2,545 assertions. The protected browser preview verified profile saving with fictional data. Real recovery still requires an authorized historical key that validates the original MAC.
+
+## Initial assignment correction migration repair — 2026-12-01
+
+The corrected migration ran on the configured local MySQL 8.4.7 `markethub` database as batch 4 after a checked 39-table InnoDB backup. The failed attempt had already added `revision`; the repaired run installed the new four-column unique key before removing the old one, and created the correction table with four foreign keys. Existing foreign key definitions and referential actions matched the preflight. Before and after fingerprints matched for tenant, stall, assignment, payment and assessment records. See `docs/INITIAL_LEASE_CORRECTION.md`.
+
+Disposable MySQL passed 32 assertions for install, retry, rollback and fictional assignment and rent correction. The full SQLite suite passed 319 tests and 2,480 assertions. Native PHP 7.4, MariaDB and backup restoration were not exercised.
+
 Current phase: Phase 7 application verification complete for the implemented scope; Phase 8 deployment preparation documented. MySQL/Apache acceptance remains pending. This is a runnable Laravel application, not a deployed installation or a claim of full master-spec acceptance.
 
 Implemented: authentication and six roles; markets/sections/categories/stalls; tenants/businesses; persistent grid map; assignment/end/transfer/renewal history; effective rental rates and agreement snapshots; monthly billing drafts/posting/adjustments; payment drafts/voids/posting/allocations/reversal/linked corrections/Treasury confirmation; receivables; dashboard; 16 reports with CSV/XLSX/PDF/print; staff/settings/audit; guarded fictional demo seeding.

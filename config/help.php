@@ -1,8 +1,8 @@
 <?php
 
 return [
-    "version" => "1.9",
-    "updated" => "2026-11-27",
+    "version" => "1.11",
+    "updated" => "2026-12-01",
     "manual" => base_path("docs/user-manual/USER_MANUAL.md"),
     "quick" => base_path("docs/user-manual/QUICK_REFERENCE_GUIDE.md"),
     "workflows" => base_path("docs/user-manual/workflows/README.md"),
@@ -63,9 +63,9 @@ return [
         ],
         "05-contract" => [
             "path" => base_path("docs/user-manual/workflows/05-contract.png"),
-            "label" => "Lease working copy and contract processing",
+            "label" => "Lease generation and saved contract processing",
             "alt" =>
-                "Temporary unissued working copy, formal draft, authorized visual review, issuance, signed copy and activation.",
+                "Generate an unissued lease from recorded information and reprint preserved originals from existing formal records.",
         ],
         "06-payment" => [
             "path" => base_path("docs/user-manual/workflows/06-payment.png"),

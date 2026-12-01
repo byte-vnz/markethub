@@ -4,9 +4,9 @@ flowchart TD
     N0 --> N1
     N2["Assignment manager: Confirm authorized occupancy. Review the frozen assessment."]
     N1 --> N2
-    N3["Contract officers: For eligible monthly terms, draft, generate, review and issue where authorized."]
+    N3["Contract officers: Generate and inspect the unissued lease document."]
     N2 --> N3
-    N3 -->|Validation fails| F3["Stop at unmet policy or visual-review gates"]
+    N3 -->|Validation fails| F3["Use the preserved original to reprint an existing formal lease."]
     N4["Billing / Collection: Post reviewed monthly or fixed-day bills and exact payment allocations."]
     N3 --> N4
     N5["Management / Treasury: Review dashboard, reports, outstanding balances and reconciliation"]

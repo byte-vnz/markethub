@@ -139,6 +139,75 @@ class LeaseContractWorkflowTest extends TestCase
             "submission_key" => (string) Str::uuid(),
         ];
     }
+    public function test_main_generator_uses_no_template_record_or_assessment_for_an_inactive_assignment(): void
+    {
+        ContractTemplate::query()->delete();
+        RentalAgreement::where('stall_assignment_id',$this->assignment->id)->delete();
+        \Illuminate\Support\Facades\DB::table('stall_assignments')->where('id',$this->assignment->id)
+            ->update(['status'=>'ended','active_stall_id'=>null]);
+        $manager = User::create(['name'=>'Fictional generator','email'=>'generator-only@example.test',
+            'password'=>'unused','active'=>true]);
+        $manager->assignRole('Market Administrator');
+        $this->assertFalse($manager->can('contract_templates.manage'));
+        $input = ['assignment_id'=>$this->assignment->id,'format'=>'docx'];
+
+        $this->actingAs($manager)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertSee('Lease Contract Details')->assertSee('Generate Lease Contract')
+            ->assertDontSee('Approved template version');
+        $response = $this->post(route('contracts.store'),$input)->assertOk();
+        $this->assertStringStartsWith('PK',$response->streamedContent());
+        $this->assertDatabaseCount('lease_contracts',0);
+        $this->assertDatabaseCount('contract_templates',0);
+        $this->assertDatabaseHas('stall_assignments',['id'=>$this->assignment->id,'status'=>'ended']);
+    }
+
+    public function test_main_generator_accepts_a_processable_replacement_and_uses_saved_rent_without_rechecking_approval(): void
+    {
+        $source = config('contracts.source_path');
+        $replacement = storage_path('app/'.$this->folder.'/replacement.docx');
+        copy($source,$replacement);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($replacement));
+        $this->assertTrue($zip->setArchiveComment('Fictional compatible replacement'));
+        $this->assertTrue($zip->close());
+        $this->assertNotSame(hash_file('sha256',$source),hash_file('sha256',$replacement));
+        config(['contracts.source_path'=>$replacement]);
+
+        $assessment = $this->assignment->agreement->assessment;
+        \Illuminate\Support\Facades\DB::table('rental_policies')->where('id',$assessment->rental_policy_id)
+            ->update(['status'=>'draft']);
+        $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertSee('PHP 6000.00');
+        $this->getJson(route('contracts.create',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertJsonPath('details.rent.value','PHP 6000.00')->assertDontSee('TEST-PRIVATE-ID');
+        $response = $this->post(route('contracts.store'),['assignment_id'=>$this->assignment->id,'intent'=>'print'])
+            ->assertOk()->assertHeader('Content-Type','application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $this->assertStringStartsWith('PK',$response->streamedContent());
+        $this->assertDatabaseHas('audit_logs',['action'=>'contract.working_copy.print']);
+        $this->assertDatabaseHas('rental_policies',['id'=>$assessment->rental_policy_id,'status'=>'draft']);
+        $this->assertDatabaseCount('lease_contracts',0);
+    }
+
+    public function test_main_generator_rejects_a_docx_with_shifted_identity_fields(): void
+    {
+        $source = config('contracts.source_path');
+        $replacement = storage_path('app/'.$this->folder.'/shifted.docx');
+        copy($source,$replacement);
+        $xml = app(ContractTemplateService::class)->readDocument($source);
+        $position = 0;
+        $changed = preg_replace_callback('/<w:p\b[^>]*?(?:\/>|>.*?<\/w:p>)/s', static function ($match) use (&$position) {
+            $index = $position++;
+            return $index === 7 ? '<w:p/>'.$match[0] : ($index === 43 ? '' : $match[0]);
+        },$xml);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($replacement));
+        $this->assertTrue($zip->addFromString('word/document.xml',$changed));
+        $this->assertTrue($zip->close());
+        config(['contracts.source_path'=>$replacement]);
+        $this->actingAs($this->admin)->postJson(route('contracts.store'),['tenant_id'=>$this->assignment->tenant_id])
+            ->assertStatus(503);
+        $this->assertDatabaseCount('lease_contracts',0);
+    }
     public function test_optional_assignment_goods_do_not_bypass_contract_requirements()
     {
         $this->assignment->business->update(['permitted_goods'=>null]);
@@ -175,7 +244,7 @@ class LeaseContractWorkflowTest extends TestCase
             'approval_reference'=>'SYNTHETIC ONLY',
         ]);
         $this->actingAs($this->admin)->get(route('contracts.create'))->assertOk()
-            ->assertSee('v04-test');
+            ->assertDontSee('v04-test');
         $contract = app(LeaseContractService::class)->create($this->admin,
             array_replace($this->input(), ['contract_template_id'=>$template->id]));
         $ready = app(LeaseContractService::class)->generate($this->admin,$contract,
@@ -330,9 +399,9 @@ class LeaseContractWorkflowTest extends TestCase
         ]);
         $this->actingAs($this->admin)->get('/contracts/create?tenant_id='.$this->assignment->tenant_id)
             ->assertOk()->assertSee($this->assignment->stall->code)->assertDontSee('OTHER-SCOPE-STALL');
-        $this->post('/contracts',array_replace($this->input(),[
-            'tenant_id'=>$this->assignment->tenant_id,'stall_assignment_id'=>$otherAssignment->id,
-        ]))->assertSessionHasErrors('contract');
+        $this->post('/contracts',[
+            'tenant_id'=>$this->assignment->tenant_id,'assignment_id'=>$otherAssignment->id,
+        ])->assertSessionHasErrors('assignment_id');
         $this->assertDatabaseCount('lease_contracts',0);
     }
 
@@ -349,7 +418,7 @@ class LeaseContractWorkflowTest extends TestCase
         $this->assertStringNotContainsString($draft->control_number,$csv);
         $this->get('/reports/lease-contract-registry?status=ready')->assertOk();
     }
-    public function test_legacy_assignment_requires_renewal_before_creating_a_contract()
+    public function test_legacy_assignment_uses_the_saved_monthly_rent()
     {
         $stall = $this->assignment->stall->replicate()->fill(["code" => "LEGACY"]);
         $stall->save();
@@ -366,21 +435,22 @@ class LeaseContractWorkflowTest extends TestCase
             "stall_assignment_id" => $assignment->id, "rental_rate_id" => $rate->id,
             "monthly_amount" => "2500.00", "reference" => "LEGACY", "start_date" => "2020-01-01",
         ]);
-        $this->actingAs($this->admin)->post("/contracts", array_replace($this->input(),
-            ["stall_assignment_id" => $assignment->id]))->assertSessionHasErrors("contract");
+        $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$assignment->id]))
+            ->assertOk()->assertSee('PHP 2500.00');
+        $response = $this->post('/contracts',['assignment_id'=>$assignment->id])->assertOk();
+        $this->assertStringStartsWith('PK',$response->streamedContent());
         $this->assertDatabaseCount("lease_contracts", 0);
     }
 
-    public function test_changed_trade_details_need_renewal_and_manual_values_are_rejected()
+    public function test_changed_trade_details_and_submitted_rent_do_not_gate_the_generator()
     {
-        $this->actingAs($this->admin)
-            ->post("/contracts", $this->input() + ["rental_rate_sqm" => "1.00"])
-            ->assertSessionHasErrors("rental_rate_sqm");
         $this->assignment->business->update(["permitted_goods" => "Changed goods"]);
-        $this->post("/contracts", $this->input())->assertSessionHasErrors("contract");
-        $this->assertStringContainsString('Synthetic permitted goods', session('errors')->first('contract'));
-        $this->assertStringContainsString('Changed goods', session('errors')->first('contract'));
-        $this->assertStringContainsString('Review and Update Assignment Details', session('errors')->first('contract'));
+        $input = ['assignment_id'=>$this->assignment->id, 'rental_rate_sqm'=>'1.00'];
+        $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertSee('Business details differ from the saved rental assessment');
+        $output = $this->post('/contracts',$input)->assertOk();
+        $this->assertStringStartsWith('PK',$output->streamedContent());
+        $this->assertSame('6000.00',$this->assignment->agreement->assessment->monthly_rental);
         $this->assertDatabaseCount("lease_contracts", 0);
     }
 
@@ -546,6 +616,7 @@ class LeaseContractWorkflowTest extends TestCase
 
     public function test_working_copy_rejects_changed_source_and_unavailable_pdf_without_creating_a_contract()
     {
+        $existingDirectories = Storage::disk('local')->directories('private/contract-working-copies');
         $service = app(\App\Services\ContractWorkingCopyService::class);
         $changedSource = storage_path('app/'.$this->folder.'/changed-source.docx');
         file_put_contents($changedSource, 'Changed fictional source');
@@ -554,8 +625,10 @@ class LeaseContractWorkflowTest extends TestCase
             $service->generate($this->admin,['tenant_id'=>$this->assignment->tenant_id]);
             $this->fail('A changed source template was accepted.');
         } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString('source template',$exception->getMessage());
+            $this->assertStringContainsString('DOCX',$exception->getMessage());
         }
+        $this->actingAs($this->admin)->postJson(route('contracts.store'),['tenant_id'=>$this->assignment->tenant_id])
+            ->assertStatus(503)->assertJson(['message'=>'The lease document could not be prepared. Check the configured DOCX or use DOCX if PDF conversion is unavailable.']);
         config(['contracts.source_path'=>storage_path('app/private/references/v04_San_Pedro_Public_Market_Lease_Template.docx'),
             'contracts.pdf_executable'=>null]);
         try {
@@ -565,7 +638,7 @@ class LeaseContractWorkflowTest extends TestCase
             $this->assertStringContainsString('DOCX',$exception->getMessage());
         }
         $this->assertDatabaseCount('lease_contracts',0);
-        $this->assertSame([],Storage::disk('local')->directories('private/contract-working-copies'));
+        $this->assertSame($existingDirectories,Storage::disk('local')->directories('private/contract-working-copies'));
     }
 
     public function test_working_copy_never_chooses_one_of_multiple_stalls_implicitly()
@@ -599,12 +672,24 @@ class LeaseContractWorkflowTest extends TestCase
         $basis['billing_cycle'] = 'fixed_days';
         $basis['fixed_billing_days'] = 7;
         \Illuminate\Support\Facades\DB::table('rental_assessments')->where('id',$initial->id)
-            ->update(['basis'=>json_encode($basis)]);
+            ->update(['basis'=>json_encode($basis), 'billing_days'=>7, 'monthly_rental'=>'1400.00']);
         $review = app(\App\Services\ContractWorkingCopyService::class)->inspect($this->admin,[
             'tenant_id'=>$this->assignment->tenant_id,'assignment_id'=>$this->assignment->id,
         ]);
         $this->assertNull($review['snapshot']['monthly_rental']);
-        $this->assertContains('Monthly rental basis for this assignment',$review['warnings']);
+        $this->assertSame('1400.00',$review['snapshot']['recorded_period_rental']);
+        $this->assertSame('200.00',$review['snapshot']['daily_rental']);
+        $output = app(\App\Services\ContractWorkingCopyService::class)->generate($this->admin,[
+            'assignment_id'=>$this->assignment->id,
+        ]);
+        try {
+            $xml = app(ContractTemplateService::class)->readDocument($output['path']);
+            $this->assertStringContainsString('RECORDED 7-DAY BASE RENT',$xml);
+            $this->assertStringContainsString('1400.00',$xml);
+            $this->assertStringNotContainsString('TOTAL MONTHLY RENTAL',$xml);
+        } finally {
+            app(\App\Services\ContractWorkingCopyService::class)->cleanup($output['directory']);
+        }
     }
 
     public function test_working_copy_does_not_print_obsolete_rent_when_approved_override_may_apply()
@@ -624,10 +709,12 @@ class LeaseContractWorkflowTest extends TestCase
         $current = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id,
             'assignment_id'=>$this->assignment->id,'start_date'=>'2026-11-01','end_date'=>'2027-10-31']);
         $this->assertNull($current['snapshot']['monthly_rental']);
-        $this->assertContains('Approved manual rent may apply to the selected term',$current['warnings']);
+        $this->assertContains('Monthly rent for the recorded manual rate is unavailable',$current['warnings']);
+        $this->assertSame('100.00',$current['snapshot']['daily_rental']);
         $undated = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id,
             'assignment_id'=>$this->assignment->id]);
         $this->assertNull($undated['snapshot']['monthly_rental']);
+        $this->assertNull($undated['snapshot']['daily_rental']);
         $prior = $service->inspect($this->admin,['tenant_id'=>$this->assignment->tenant_id,
             'assignment_id'=>$this->assignment->id,'start_date'=>'2026-09-01','end_date'=>'2026-10-31']);
         $this->assertSame('6000.00',$prior['snapshot']['monthly_rental']);
@@ -663,17 +750,67 @@ class LeaseContractWorkflowTest extends TestCase
 
     public function test_working_copy_page_warns_without_blocking_download_and_cleans_private_output()
     {
+        $existingDirectories = Storage::disk('local')->directories('private/contract-working-copies');
         $tenantId = $this->assignment->tenant_id;
         $this->actingAs($this->admin)->get(route('contracts.working-copy',['tenant_id'=>$tenantId]))
             ->assertOk()->assertSee('Incomplete Contract Information')
             ->assertSee('Contract commencement date')
-            ->assertSee('Generate and download DOCX');
+            ->assertSee('Generate Lease Contract');
         $response = $this->post(route('contracts.working-copy.download'),[
             'tenant_id'=>$tenantId,'format'=>'docx',
         ])->assertOk()->assertHeader('Cache-Control','no-store, private');
         $this->assertStringStartsWith('PK', $response->streamedContent());
-        $this->assertSame([], Storage::disk('local')->directories('private/contract-working-copies'));
+        $this->assertSame($existingDirectories, Storage::disk('local')->directories('private/contract-working-copies'));
         $this->assertDatabaseCount('lease_contracts',0);
+    }
+
+    public function test_unreadable_tenant_id_allows_working_copy_but_blocks_formal_generation(): void
+    {
+        $tenantId = $this->assignment->tenant_id;
+        $historical = new \Illuminate\Encryption\Encrypter(random_bytes(32), 'AES-256-CBC');
+        $ciphertext = $historical->encryptString('Fictional unavailable ID');
+        \Illuminate\Support\Facades\DB::table('tenants')->where('id',$tenantId)->update(['government_id_number'=>$ciphertext]);
+        $service = app(LeaseContractService::class);
+        $contract = $service->create($this->admin,$this->input());
+
+        $this->actingAs($this->admin)->get(route('contracts.working-copy',['tenant_id'=>$tenantId]))
+            ->assertOk()->assertSee('Saved government ID number is unavailable')->assertDontSee($ciphertext);
+        $response = $this->post(route('contracts.working-copy.download'),['tenant_id'=>$tenantId,'format'=>'docx'])
+            ->assertOk();
+        $this->assertStringStartsWith('PK',$response->streamedContent());
+        try {
+            $service->generate($this->admin,$contract,['lessor_name'=>'HON. ART JOSEPH FRANCIS MERCADO']);
+            $this->fail('Formal generation accepted an unreadable ID.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('saved government ID number is unavailable',$exception->errors()['contract'][0]);
+        }
+        $this->assertSame('draft',$contract->fresh()->status);
+        $this->assertSame($ciphertext,$this->assignment->tenant->fresh()->getRawOriginal('government_id_number'));
+    }
+
+    public function test_unreadable_assessment_is_advisory_for_working_copy_and_blocks_formal_lease(): void
+    {
+        $service = app(LeaseContractService::class);
+        $contract = $service->create($this->admin, $this->input());
+        $initial = $this->assignment->agreement->rental_assessment_id;
+        $historical = new \Illuminate\Encryption\Encrypter(random_bytes(32), 'AES-256-CBC');
+        $saved = $historical->encryptString('{"business":{}}');
+        \Illuminate\Support\Facades\DB::table('rental_assessments')->whereIn('id', [$initial, $contract->rental_assessment_id])
+            ->update(['snapshot'=>$saved]);
+        $this->actingAs($this->admin)->get(route('contracts.working-copy',['assignment_id'=>$this->assignment->id]))
+            ->assertOk()->assertSee('Saved assessment business details are unavailable');
+        foreach ([
+            function () use ($service) { $service->create($this->admin, $this->input()); },
+            function () use ($service, $contract) { $service->generate($this->admin, $contract, ['lessor_name'=>'HON. ART JOSEPH FRANCIS MERCADO']); },
+        ] as $prepare) {
+            try {
+                $prepare();
+                $this->fail('Formal lease preparation accepted an unreadable assessment.');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString('saved rental assessment details are unavailable',$exception->errors()['contract'][0]);
+            }
+        }
+        $this->assertSame('draft',$contract->fresh()->status);
     }
 
     public function test_working_copy_routes_require_generation_and_download_permissions()
@@ -926,6 +1063,13 @@ class LeaseContractWorkflowTest extends TestCase
         $this->get("/contracts/" . $c->id . "/download/docx")
             ->assertOk()
             ->assertDownload();
+        $historical = new \Illuminate\Encryption\Encrypter(random_bytes(32), 'AES-256-CBC');
+        \Illuminate\Support\Facades\DB::table('lease_contracts')->where('id',$c->id)
+            ->update(['snapshot'=>$historical->encryptString('{"lessee_full_name":"Fictional previous tenant"}')]);
+        $this->get("/contracts/" . $c->id)->assertOk()
+            ->assertSee('The saved contract details are unavailable')->assertSee('Download for printing')->assertDontSee('Changed later');
+        $this->get("/contracts/" . $c->id . "/download/docx?print=1")->assertOk()->assertDownload();
+        $this->assertSame($before, hash_file('sha256',storage_path('app/'.$c->docx_path)));
         $service->transition($this->admin, $c, "void", [
             "reason" => "Synthetic correction request",
         ]);
@@ -966,7 +1110,7 @@ class LeaseContractWorkflowTest extends TestCase
             "visual_review_reference" => "invalid",
             "visual_review_confirmed" => 1,
         ])->assertForbidden();
-        $this->get("/contract-templates")->assertForbidden();
+        $this->get("/contract-templates")->assertNotFound();
     }
     public function test_issuance_requires_authorized_visual_review_and_policy()
     {
@@ -997,9 +1141,11 @@ class LeaseContractWorkflowTest extends TestCase
         $contract = app(LeaseContractService::class)->create($this->admin, $this->input());
         $reference = $contract->tenant->reference;
         $this->actingAs($this->admin);
-        foreach (["/contracts", "/contracts/create", "/contract-templates"] as $url) {
+        foreach (["/contracts", "/contracts/create"] as $url) {
             $this->get($url)->assertOk();
         }
+        $this->get('/contract-templates')->assertNotFound();
+        $this->post('/contract-templates')->assertNotFound();
         $this->get('/contracts?q='.rawurlencode($reference))->assertOk()
             ->assertSee($contract->control_number)->assertSee($reference);
         $this->get(route('contracts.show', $contract))->assertOk()->assertSee($reference);

@@ -1,6 +1,6 @@
 # User documentation package
 
-Version 1.9, prepared 27 November 2026 for LGU review. This revision adds unissued v04 lease working copies with advisory missing-information review. It retains reviewed first-lease assignment corrections and automated Manila-date tenant references. The package also covers the private v04 lease source, optional tenant and business information, fixed-day billing, record-only CUSA, unified registration, rate and policy approvals, monthly assessed rentals, Market Sections and rental overrides. Captures use fictional demonstration records. LGU review is pending.
+Version 1.11, prepared 1 December 2026 for LGU review. This revision explains how to generate an unissued lease from the configured v04 source and how to reprint a preserved original. The package also covers tenant recovery, reviewed assignment corrections, automated tenant references, fixed-day billing, unified registration, rental approvals and overrides. Captures use fictional demonstration records. LGU review is pending.
 
 When reassociating an orphan business, supply the target tenant identifier to select its verified owner. Supply the required receipt, payment, financial approval and legal references in their respective workflows.
 

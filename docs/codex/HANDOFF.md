@@ -175,3 +175,17 @@ The first full forced SQLite suite passed 301 tests and 2,369 assertions. The 27
 ## Unissued lease working copy — 2026-11-27
 
 See `docs/SEAMLESS_LEASE_WORKING_COPY.md` for the root cause, mapping, validation split, source files and rollout boundary. The separate v04 route generates private temporary DOCX from current data with missing values blank and consolidated advisory warnings; an approved override or unavailable history leaves rent blank. The formal contract path is unchanged; no live database was read or written. Full disposable SQLite tests passed 318/2,467; focused checks passed 21/243. Fictional Chrome 152 passed warning, download and responsive checks. The v1.9 manual and Help exports were rebuilt and authenticated download checks passed; see `docs/user-manual/VERIFICATION.md`. Configure required daily pruning per `docs/operations/INSTALLATION.md` before staff use. Operator target PHP 7.4/MySQL, PDF converter, Word layout and authorized legal review remain pending.
+
+## Initial assignment correction migration repair — 2026-12-01
+
+The configured local `markethub` database is repaired and Laravel shows migration `2026_11_26_000002_add_initial_assignment_corrections` as ran in batch 4. The verified pre-change dump is under private backup storage. Read `docs/INITIAL_LEASE_CORRECTION.md` for the exact targeted command and verification before applying this repair to another deployment. Keep both migration directions ordered so the foreign key always has an index. With saved corrections or nonzero revisions, use a forward repair and retain historical data.
+
+## Tenant encryption incident — 2026-12-01
+
+Read `docs/operations/TENANT_ENCRYPTION_RECOVERY.md`. Tenant 136 and the other 195 saved drafts reject the current key. The edit endpoint is usable for profile changes, and the original draft bytes are preserved. Use the approved secret escrow to obtain a historical dotenv backup and audit it on an isolated copy with `tenants:audit-encryption`. The optional staged result is private and encrypted. No real historical key was available, and no real payload was re-encrypted or updated.
+
+Final SQLite verification passed 325 tests and 2,545 assertions, including protected profile writes, fictional key staging, contract preparation and original download for printing. The live probe was read-only. PDF conversion, native PHP 7.4 and MariaDB remain unverified.
+
+## Static lease generator — 2026-12-01
+
+Read `docs/STATIC_LEASE_GENERATION.md`. The main generator uses the private default v04 file. This release requires no new migrations or role seeding. Keep the source private, retain the existing temporary-file cleanup task and verify the selected file can be mapped. Deploy the built assets with the PHP and views. Existing original downloads and legal records remain protected. Confirm Word pagination, optional local PDF conversion and physical printing on the target workstation.

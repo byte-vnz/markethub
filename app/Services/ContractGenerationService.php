@@ -44,7 +44,10 @@ class ContractGenerationService
             } else {
                 $value = (string) $snapshot[$key];
             }
-            if (!mb_check_encoding($value, 'UTF-8') || preg_match('/[\x00-\x1F\x7F]|\$\{/', $value) || mb_strlen($value) > 1000) {
+            if ($allowBlanks) {
+                $value = preg_replace('/[\r\n\t]+/', ' ', $value);
+            }
+            if (!mb_check_encoding($value, 'UTF-8') || preg_match('/[\x00-\x1F\x7F]|\$\{/', $value) || mb_strlen($value) > ($allowBlanks ? 10000 : 1000)) {
                 throw new InvalidArgumentException('A contract snapshot field contains unsupported characters or exceeds the review limit: '.$key.'.');
             }
             return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
