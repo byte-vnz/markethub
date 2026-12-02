@@ -1,0 +1,40 @@
+{
+  "toc_chapter_pages": {
+    "1": 4,
+    "2": 7,
+    "3": 13,
+    "4": 16,
+    "5": 24,
+    "6": 29,
+    "7": 44,
+    "8": 66,
+    "9": 73,
+    "10": 75,
+    "11": 80,
+    "12": 83,
+    "13": 100,
+    "14": 103
+  },
+  "Market_Stall_User_Manual": {
+    "pages": 104,
+    "internal_link_destinations": 28,
+    "removed_content_absent": true
+  },
+  "Quick_Reference_Guide": {
+    "pages": 6,
+    "internal_link_destinations": 16,
+    "removed_content_absent": true
+  },
+  "docx": {
+    "valid_package": true,
+    "resolved_internal_links": 14
+  },
+  "screenshots_and_workflows_unchanged": true,
+  "docx_libreoffice_pages": 101,
+  "visual_review": "All PDF and DOCX contact sheets; full-size PDF page 5 and DOCX page 4. Existing design and assets preserved. Microsoft Word rendering not tested.",
+  "help_tests": {
+    "tests": 11,
+    "assertions": 156,
+    "database": "SQLite :memory:"
+  }
+}

@@ -552,6 +552,18 @@ def self_check():
     print("Self-check passed: Markdown, DOCX bookmarks, PDF layout and missing-image guard")
 
 
+def validate_operator_sources():
+    for filename in ("USER_MANUAL.md", "QUICK_REFERENCE_GUIDE.md"):
+        text = (MANUAL / filename).read_text(encoding="utf-8")
+        if re.search(r"Requirements and access|localhost|XAMPP|Laravel|Tailwind|PHP 7\.4", text, re.I):
+            raise ValueError(filename + ": keep technical requirements in the System Administrator Manual")
+        if filename == "USER_MANUAL.md":
+            intro = text.split("## Chapter 1 — Introduction", 1)[1].split("## Chapter 2", 1)[0]
+            numbers = re.findall(r"^### 1\.(\d+) ", intro, re.M)
+            if numbers != [str(n) for n in range(1, len(numbers) + 1)]:
+                raise ValueError("Introduction subsection numbering is not sequential")
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--diagrams-only",action="store_true")
@@ -566,7 +578,8 @@ def main():
         pdfmetrics.registerFont(TTFont(name,str(path)))
     pdfmetrics.registerFontFamily("Body",normal="Body",bold="BodyBold",italic="Body",boldItalic="BodyBold")
     MANUAL.mkdir(parents=True,exist_ok=True)
-    if args.self_check: self_check(); return
+    if args.self_check: self_check(); validate_operator_sources(); return
+    validate_operator_sources()
     count=make_diagrams()
     if args.diagrams_only:
         print("Generated %d editable Mermaid and print PNG workflow diagrams" % count); return

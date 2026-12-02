@@ -60,3 +60,7 @@ Initial lease correction: Chapter 7 and Figure 75 show the material-change revie
 | Narrow-screen navigation and wide tables | 2, 5, 10 | Figure 64 shows script-disabled navigation. Browser checks cover drawer focus, Escape, logout, and keyboard scrolling within Market Sections. |
 | Validation recovery | 2, 6, 11 | Linked server errors and retry values are covered by disposable automated tests. Existing workflow captures remain in context. Passwords and protected identity numbers stay blank after errors. |
 | Contract confirmations | 7 | Figure 66 shows the fictional Terminate prompt. The controlled browser check verified action names and cancellation. No contract issuance was performed. |
+
+## End-user documentation scope v1.15
+
+Former requirements Section 1.3 was removed; technical guidance is retained in the separate System Administrator Manual. Introduction numbering, generated contents and exports are refreshed. Existing screenshots and twelve workflow diagrams remain unchanged because no application UI or workflow changed. See VERIFICATION.md for publication and layout evidence.

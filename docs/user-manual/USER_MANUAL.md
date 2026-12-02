@@ -4,11 +4,11 @@
 
 # Complete User Manual
 
-**Operational reference v1.14 — prepared for LGU review**
+**Operational reference v1.15 — prepared for LGU review**
 
 **Preparation date:** 2 December 2026
 
-**Application:** MarketHub, Laravel 8.83.29, working source snapshot of 1 December 2026
+**Application:** MarketHub
 
 **Source revision:** recorded in the export build manifest.
 
@@ -21,6 +21,7 @@ Screenshots show the actual application using synthetic records in an isolated d
 | 1.11 | 2026-12-01 | Static v04 lease generation with advisory warnings and recorded rent | LGU review pending |
 | 1.12 | 2026-12-01 | Simplified stall assignment, tagged category rates and daily rent preview | LGU review pending |
 | 1.13 | 2026-12-02 | Single-step tenant registration and administrator account controls | LGU review pending |
+| 1.15 | 2026-12-02 | End-user focus; technical requirements moved to the System Administrator Manual | LGU review pending |
 | 1.14 | 2026-12-02 | Native lease PDF preview and editable DOCX download | LGU review pending |
 | 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
 | 1.9 | 2026-11-27 | Unissued v04 lease working copies with advisory missing-information review | LGU review pending |
@@ -64,15 +65,7 @@ The current application has no self-service account profile, change-password scr
 
 New assessments use the tagged category rate and verified stall location and area. A sole effective monthly policy supplies monthly terms when fixed-day entry is off. With no such policy, the configured interval applies, normally seven days. If fixed-day entry is enabled, staff can choose the interval and record optional CUSA separately. Each complete fixed-day interval bills base rent. Legacy agreements keep their saved monthly amount. Posting and corrections have separate controls.
 
-### 1.3 Requirements and access
-
-The intended environment is the existing local XAMPP installation serving only the application's `public/` directory. The local access address is normally `http://localhost/market-stall/`; MIS must supply the actual authorized address for another workstation. `localhost` refers to the computer on which the browser is running. Do not publish the project root or attempt to expose unrelated XAMPP applications.
-
-Use a current browser capable of JavaScript, cookies, local storage and downloading PDF/DOCX files. Edge and Chrome are practical choices for local training; the project does not publish a certified browser/version support matrix. The interface has desktop and responsive mobile/tablet navigation. Enable JavaScript for map details, charts, confirmations and the mobile drawer. PDF viewing and printing need a compatible viewer; editable contract preview needs Microsoft Word or another authorized compatible DOCX application. Contract PDF conversion depends on a separately configured compatible local converter and may be unavailable.
-
-The source targets PHP 7.4 syntax, Laravel 8.83.29, MySQL and locally compiled Tailwind CSS 3. The available development runtime and disposable tests do not establish actual PHP 7.4 runtime compatibility or MySQL concurrency acceptance. This unsupported stack is not approved for internet-facing production.
-
-### 1.4 Terms used in the manual
+### 1.3 Terms used in the manual
 
 | Term | Operational meaning |
 | --- | --- |
@@ -90,7 +83,7 @@ The source targets PHP 7.4 syntax, Laravel 8.83.29, MySQL and locally compiled T
 | CUSA | The approved monthly treatment is kept on monthly records. Fixed-day assessments can record CUSA for reference only. |
 | Approval reference | Reference to an actual authorized policy, decision or review; free text alone does not create authority. |
 
-### 1.5 Read the workflow before entering records
+### 1.4 Read the workflow before entering records
 
 1. Read the role matrix in Chapter 3 and identify the officer responsible for each controlled action.
 2. Confirm that the installation and database are the authorized operational or isolated training environment.
@@ -107,7 +100,7 @@ Figure W01. Overall implemented flow and separate document and financial control
 
 ### 2.1 Access and login
 
-1. Open the authorized application address. The local XAMPP address is `http://localhost/market-stall/`.
+1. Open the authorized application address supplied by MIS.
 2. Enter the email address assigned to your own account. The application uses email login, not a username.
 3. Enter your private password and select **Sign in**.
 4. Confirm that the dashboard and your account name/role appear. If you intended to open another authorized page, the application may return you to that page.
@@ -250,7 +243,7 @@ Permissions are explicit. Even Super Administrator has no unconditional bypass o
 
 ### 4.1 Prerequisites and sequence
 
-MIS must first prepare the installation, normal forward migrations, roles, private references and an authorized account. This is an operator manual, not permission to migrate or seed the operational database. Default local administrator provisioning is disabled by default, local/testing only and needs an explicit opt-in with a supplied strong private secret. It preserves existing accounts. Follow `docs/operations/DEFAULT_ADMIN.md`; there is no shipped password or approved production default account.
+Before entering operational records, confirm with MIS that the system and your authorized account are ready.
 
 Use the sequence below because selectors and validation depend on parent records:
 
@@ -1279,7 +1272,7 @@ When the dates are eligible, generate a draft for 1 through 7 November and a sep
 
 | Scenario | Operator action and escalation |
 | --- | --- |
-| Cannot open local URL / 403 / loading issue | Confirm authorized address, workstation and network. Ask MIS to check Apache/public-only routing and logs; do not publish project root or change unrelated XAMPP apps. |
+| Cannot open local URL / 403 / loading issue | Confirm the authorized address, workstation and network. Report the displayed error to MIS. |
 | Incorrect email/password or disabled account | Re-enter own email once carefully; administrator verifies active state/reset privately. There is no self-service recovery page. |
 | Too many login attempts | Wait the stated interval. Repeated unexpected failures should be reported to administrator/MIS. |
 | Missing menu | Expand the group, confirm role/account, then request an authorized access review. Empty groups are intentionally hidden. |
@@ -1293,7 +1286,7 @@ When the dates are eligible, generate a draft for 1 through 7 November and a sep
 | Tenant cannot be archived | End active assignments through the authorized workflow first. Do not erase the tenant or relabel occupancy. |
 | Lease DOCX unavailable | Ask MIS to check the configured private v04 file and make sure the file keeps its supported field layout. Review compulsory access and target selection. |
 | Lease draft or generation fails | For a draft, check that the assessment contains verified permitted goods or services and matches the current business details. For generation, check structured names, address/phone, ID, civil status, template date and checksum. |
-| Contract PDF unavailable | Use original DOCX for authorized inspection/printing; MIS must configure/test a compatible local converter. This does not affect report PDF export. |
+| Contract PDF unavailable | Use the original DOCX for authorized inspection/printing and report the unavailable PDF to MIS. This does not affect report PDF export. |
 | Contract issue fails | Confirm ready document, actual review approval, configured numbering/rental-policy references and current eligible term. Do not bypass gates. |
 | Unexpected contract amount | Compare the assessed area, location, category rate, frozen policy, reference-month days and CUSA. Under calendar billing, different months can have different totals. Refer a stale business or rental basis for authorized renewal. |
 | Incorrect posted bill/payment | Use adjustment, reversal and linked correction with reasons and proper roles. No ordinary direct edit/delete of posted originals. |
@@ -1326,8 +1319,6 @@ When the dates are eligible, generate a draft for 1 through 7 November and a sep
 **Where do I change the fixed-day interval?** Choose the interval on a new assignment or eligible renewal when fixed-day entry is enabled. The original assignment keeps its saved interval, amount basis and bills.
 
 **Can I assign a stall without an agreement reference or a goods description?** Yes. Supply a unique agreement reference if available or leave it blank for the application to generate. Goods or services can be blank for assignment. A later monthly lease draft still needs verified goods or services in its assessment.
-
-**Does this manual establish production readiness?** No. Actual deployment, unsupported-stack risks, MySQL locking/UAT and authorized legal/document visual review remain separate acceptance responsibilities.
 
 ## Chapter 14 — Data Privacy and Security
 

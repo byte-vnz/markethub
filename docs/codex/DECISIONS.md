@@ -1,5 +1,11 @@
 # Architecture decisions — 2026-11-17
 
+## User Manual end-user focus v1.15 — 2026-12-02
+
+Documentation-only revision: removed former Section 1.3 Requirements and access and all three associated paragraphs. Introduction terms and workflow guidance are now 1.3 and 1.4. Moved retained infrastructure, compatibility, converter and deployment guidance to `docs/SYSTEM_ADMINISTRATOR_MANUAL.md` and linked existing operational runbooks. Removed duplicated local-address/stack/setup details from operator-facing sources, preserving operational privacy, access, approvals, screenshots and workflows. No application, database, security control or business rule changed.
+
+The existing builder regenerates contents, PDF page numbers and heading destinations from current source, and now rejects reintroduced requirements/local-stack content and nonsequential introduction numbers. Publish the v1.15 sources, exports and source archive together. Verification details and remaining limits are in `docs/user-manual/VERIFICATION.md`.
+
 Approval labels distinguish user requirements from implementation choices. Technical defaults do not establish LGU financial policy.
 
 | ID | Context / alternatives | Decision and rationale | Consequences / approval |

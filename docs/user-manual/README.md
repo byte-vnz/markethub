@@ -18,3 +18,7 @@ While signed into the application, use Help & Support → User Manual, Quick Ref
 Follow BUILD.md using the bundled/approved authoring Python. The Laravel server only serves prebuilt exports; no new runtime dependency or Microsoft Word requirement was added. Update text, screenshots, permissions/source evidence and diagrams together, then run scripts/check-user-manual.py and scripts/build-user-manual.py. Review PDF pages and attempt separate DOCX rendering. Keep generated files separate from editable Markdown.
 
 Word visual and pagination review needs an approved Word or LibreOffice renderer. See VERIFICATION.md and build-manifest.json for exact results and limits. No live MySQL migration/data import was performed to create this documentation.
+
+## Documentation scope — v1.15
+
+The User Manual and Quick Reference focus on authorized staff workflows. Technical requirements and deployment guidance are maintained in [System Administrator Manual](../SYSTEM_ADMINISTRATOR_MANUAL.md). User Manual Section 1.3 is now Terms used in the manual; 1.4 is Read the workflow before entering records. Rebuild sources with the scope guard in BUILD.md.

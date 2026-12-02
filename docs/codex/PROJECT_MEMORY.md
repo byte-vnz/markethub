@@ -1,4 +1,11 @@
 # Project memory
+
+## User Manual end-user focus v1.15 — 2026-12-02
+
+Documentation-only revision: removed former Section 1.3 Requirements and access and all three associated paragraphs. Introduction terms and workflow guidance are now 1.3 and 1.4. Moved retained infrastructure, compatibility, converter and deployment guidance to `docs/SYSTEM_ADMINISTRATOR_MANUAL.md` and linked existing operational runbooks. Removed duplicated local-address/stack/setup details from operator-facing sources, preserving operational privacy, access, approvals, screenshots and workflows. No application, database, security control or business rule changed.
+
+The existing builder regenerates contents, PDF page numbers and heading destinations from current source, and now rejects reintroduced requirements/local-stack content and nonsequential introduction numbers. Publish the v1.15 sources, exports and source archive together. Verification details and remaining limits are in `docs/user-manual/VERIFICATION.md`.
+
 MarketHub implements the attached master specification in docs/MASTER_SPEC.md. Target is a local LGU Laravel 8.83/PHP 7.4-compatible MySQL application at C:/xampp/htdocs/market-stall, timezone Asia/Manila, PHP currency. No production deployment is approved.
 
 Original prototype: C:/Users/vnz/Desktop/proto/index.html, preserved byte-for-byte at prototype/index.html (SHA256 051ECD81F2D4084C096ED8603E6E23BDB6DBEF85E89C06E4C5A6CA25F5C9BE5D). Preserve navy sidebar, light panels, blue actions, grid map/details composition. Replace browser-only persistence and demo authentication. Occupancy and payment status are separate.

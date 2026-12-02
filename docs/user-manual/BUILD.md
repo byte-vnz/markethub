@@ -20,7 +20,7 @@ Run from the repository root:
 
 ```powershell
 & $manualPython scripts/build-user-manual.py --self-check
-& $manualPython scripts/build-user-manual.py --version 1.14 --date 2026-12-02
+& $manualPython scripts/build-user-manual.py --version 1.15 --date 2026-12-02
 ```
 
 The self-check uses disposable document fixtures only. It checks Markdown parsing, PDF print bounds, DOCX hyperlink/bookmark XML, and rejection of missing images. It does not connect to any application database.
@@ -71,3 +71,7 @@ Render the DOCX separately with the bundled documents skill renderer on a workst
 If a Word/LibreOffice renderer is unavailable, record the failed attempt and leave DOCX visual/pagination verification explicitly pending. The separately generated PDF is not evidence that Word renders identically. Do not claim approved government distribution, legal contract fidelity or human visual-review authorization from a document build.
 
 Before release, verify all three authenticated download routes and guest denial, compare the manual against actual application behavior, and run relevant application regression tests against disposable databases only. Preserve the original lease template, source inventory, private documents and issued financial/contract records.
+
+## End-user scope guard
+
+Section 1.3 Requirements and access was removed in v1.15. Keep environment, framework versions, converter setup and deployment restrictions in `../SYSTEM_ADMINISTRATOR_MANUAL.md` and its linked runbooks. The builder rejects the removed heading and local installation/stack details in operator sources. Introduction subsections must remain sequential; contents, bookmarks and PDF page numbers are derived from the current source on every build. Preserve operational privacy, permissions and approval instructions.

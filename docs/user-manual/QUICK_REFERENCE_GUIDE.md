@@ -2,11 +2,11 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.14 | Updated 2 December 2026 | Prepared for LGU review
+Version 1.15 | Updated 2 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
-1. Open the authorized application address, normally http://localhost/market-stall/ on the host computer.
+1. Open the authorized application address supplied by MIS.
 2. Sign in with your email address and private password. Use the email assigned to your account.
 3. Check the signed-in name and role. Missing menus usually indicate a permission restriction.
 4. Save or cancel unfinished work, then select **Sign out** in the sidebar footer. Confirm the login page appears.
