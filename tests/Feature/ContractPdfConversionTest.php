@@ -19,7 +19,8 @@ class ContractPdfConversionTest extends TestCase
     {
         config(['contracts.pdf_executable' => PHP_BINARY, 'contracts.pdf_timeout' => 5]);
         Log::shouldReceive('warning')->once()->withArgs(function ($message, $context) {
-            return $message === 'Contract PDF conversion failed; DOCX remains available.' && array_keys($context) === ['failure_type'];
+            return $message === 'Contract PDF conversion failed; DOCX remains available.' &&
+                array_keys($context) === ['stage', 'failure_type', 'exit_code'] && $context['stage'] === 'convert';
         });
         $before = glob(storage_path('app/private/contract-conversion/*')) ?: [];
         $directory = storage_path('app/private/pdf-test-'.bin2hex(random_bytes(8)));

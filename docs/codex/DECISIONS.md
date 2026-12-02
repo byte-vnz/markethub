@@ -110,3 +110,6 @@ Resolve one tagged row automatically or require an explicit choice when a catego
 ## One-save registration and protected account status — 2026-12-02
 
 Use the existing role grants for active profile editing. Restrict account state changes and inactive browsing to the two administrator roles with tenant permissions. Use Laravel SoftDeletes and a locked transaction for deactivation, restoration and status auditing. Include deleted tenants through historical relationships and collections. Fall back to known creation timestamps for converted drafts, while preserving opaque payloads and relationships. Use a forward migration to preserve lifecycle history.
+## Lease preview storage — 2026-12-02
+
+Retain unissued document versions with an encrypted private-file record, checksums and worker locking. Keep the existing 24-hour working-copy policy and audit event. For historical DOCX-only leases, cache a checksum-bound PDF next to the original and preserve the formal record and its existing document paths. Print using the browser PDF viewer. Retain the existing authorization grants and local LibreOffice dependency.

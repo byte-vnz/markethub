@@ -37,6 +37,7 @@ class LeaseContractWorkflowTest extends TestCase
     private $assignment;
     private $template;
     private $folder;
+    private $workingRoot;
     protected function setUp(): void
     {
         parent::setUp();
@@ -90,6 +91,7 @@ class LeaseContractWorkflowTest extends TestCase
             "agreement_reference" => "SYNTHETIC-LEASE-AGREEMENT",
         ]);
         $this->folder = "private/contract-testing/" . Str::uuid();
+        $this->workingRoot = $this->folder.'/working';
         Storage::makeDirectory($this->folder);
         $path = $this->folder . "/template.docx";
         $source = storage_path(
@@ -111,6 +113,7 @@ class LeaseContractWorkflowTest extends TestCase
             "lease.numbering_approval" => "SYNTHETIC-NUMBER-POLICY",
             "lease.rental_policy_approval" => "SYNTHETIC-RENTAL-POLICY",
             "contracts.pdf_executable" => null,
+            "contracts.working_copy_root" => $this->workingRoot,
         ]);
     }
     protected function tearDown(): void
@@ -139,6 +142,96 @@ class LeaseContractWorkflowTest extends TestCase
             "submission_key" => (string) Str::uuid(),
         ];
     }
+
+    public function test_pdf_preview_retries_the_exact_generated_docx_and_reuses_the_pair(): void
+    {
+        $converter = \Mockery::mock(\App\Services\ContractPdfConversionService::class)->makePartial();
+        $this->instance(\App\Services\ContractPdfConversionService::class, $converter);
+        $hash = null;
+        $converter->shouldReceive('convert')->once()->ordered()->andReturnUsing(function ($docx) use (&$hash) {
+            $hash = hash_file('sha256', $docx);
+            return null;
+        });
+        $converter->shouldReceive('convert')->once()->ordered()->andReturnUsing(function ($docx, $directory) use (&$hash) {
+            $this->assertSame($hash, hash_file('sha256', $docx));
+            $pdf = $directory.'/contract-'.str_repeat('a', 32).'.pdf';
+            file_put_contents($pdf, '%PDF-1.7 synthetic converter response');
+            return $pdf;
+        });
+        $input = ['assignment_id'=>$this->assignment->id, 'generation_key'=>(string) Str::uuid()];
+        $this->actingAs($this->admin);
+        $result = $this->postJson(route('contracts.store'), $input)->assertCreated()
+            ->assertJsonPath('previewUrl', null)->json();
+        $download = $this->get($result['downloadUrl'])->assertOk()
+            ->assertDownload('Lease_Contract_T-SYNTHETIC_A-001_'.$this->assignment->id.'.docx');
+        $this->assertSame($hash, hash_file('sha256', $download->baseResponse->getFile()->getPathname()));
+        $this->assignment->tenant->update(['address'=>'Changed after generation']);
+        $retry = $this->postJson($result['retryUrl'])->assertOk()->json();
+        $preview = $this->get($retry['previewUrl'])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('inline;', $preview->headers->get('Content-Disposition'));
+        $this->get($retry['previewUrl'])->assertOk();
+        $this->postJson(route('contracts.store'), $input)->assertCreated()
+            ->assertJsonPath('previewUrl', $retry['previewUrl']);
+        $this->postJson(route('contracts.store'), $input + ['start_date'=>'2026-12-03'])->assertStatus(409);
+        $this->assertDatabaseCount('lease_contracts', 0);
+        $this->assertSame(1, \App\Models\AuditLog::where('action', 'contract.working_copy.generated')->count());
+
+        $other = User::create(['name'=>'Other synthetic operator','email'=>'other-preview@example.test',
+            'password'=>'unused','active'=>true]);
+        $other->assignRole('Super Administrator');
+        $this->flushSession();
+        $this->actingAs($other)->get($retry['previewUrl'])->assertNotFound();
+        $this->get($result['downloadUrl'])->assertNotFound();
+        $this->postJson($result['retryUrl'])->assertNotFound();
+    }
+
+    public function test_historical_preview_uses_the_preserved_docx_without_updating_the_contract(): void
+    {
+        $service = app(LeaseContractService::class);
+        $contract = $service->create($this->admin, $this->input());
+        $contract = $service->generate($this->admin, $contract, ['lessor_name'=>'HON. ART JOSEPH FRANCIS MERCADO']);
+        $before = $contract->fresh()->getRawOriginal();
+        $this->assertNull($contract->pdf_path);
+        $this->actingAs($this->admin)->post(route('contracts.preview.prepare', $contract))
+            ->assertStatus(503)->assertSee('The original DOCX is still available.');
+
+        $converter = \Mockery::mock(\App\Services\ContractPdfConversionService::class)->makePartial();
+        $converter->shouldReceive('convert')->once()->andReturnUsing(function ($docx, $directory) use ($contract) {
+            $this->assertSame($contract->docx_checksum, hash_file('sha256', $docx));
+            $pdf = $directory.'/converted.pdf';
+            file_put_contents($pdf, '%PDF-1.7 fictional historical fixture');
+            return $pdf;
+        });
+        $this->instance(\App\Services\ContractPdfConversionService::class, $converter);
+        $this->assignment->tenant->update(['address'=>'Current address changed after the contract']);
+        $view = route('contracts.preview', $contract);
+        $this->post(route('contracts.preview.prepare', $contract))->assertRedirect($view);
+        $this->post(route('contracts.preview.prepare', $contract))->assertRedirect($view);
+        $this->get($view)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get(route('contracts.show', $contract))->assertOk()->assertSee('View PDF')->assertSee('Download DOCX');
+        $this->assertSame($before, $contract->fresh()->getRawOriginal());
+        $this->assertDatabaseCount('lease_contracts', 1);
+    }
+
+    public function test_parallel_request_for_the_same_lease_version_uses_one_document_lock(): void
+    {
+        $id = (string) Str::uuid();
+        $input = ['assignment_id'=>$this->assignment->id, 'generation_key'=>$id];
+        $this->actingAs($this->admin);
+        \App\Services\ContractPdfConversionService::synchronized($id, function () use ($input) {
+            $this->postJson(route('contracts.store'), $input)->assertStatus(409);
+        });
+        $this->postJson(route('contracts.store'), $input)->assertCreated();
+        $this->assertSame(1, \App\Models\AuditLog::where('action', 'contract.working_copy.generated')->count());
+    }
+
+    private function workingDocx(array $input): string
+    {
+        $document = $this->postJson(route('contracts.store'), $input)->assertCreated()->json();
+        $response = $this->get($document['downloadUrl'])->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        return file_get_contents($response->baseResponse->getFile()->getPathname());
+    }
     public function test_main_generator_uses_no_template_record_or_assessment_for_an_inactive_assignment(): void
     {
         ContractTemplate::query()->delete();
@@ -149,13 +242,12 @@ class LeaseContractWorkflowTest extends TestCase
             'password'=>'unused','active'=>true]);
         $manager->assignRole('Market Administrator');
         $this->assertFalse($manager->can('contract_templates.manage'));
-        $input = ['assignment_id'=>$this->assignment->id,'format'=>'docx'];
+        $input = ['assignment_id'=>$this->assignment->id];
 
         $this->actingAs($manager)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
             ->assertOk()->assertSee('Lease Contract Details')->assertSee('Generate Lease Contract')
             ->assertDontSee('Approved template version');
-        $response = $this->post(route('contracts.store'),$input)->assertOk();
-        $this->assertStringStartsWith('PK',$response->streamedContent());
+        $this->assertStringStartsWith('PK',$this->workingDocx($input));
         $this->assertDatabaseCount('lease_contracts',0);
         $this->assertDatabaseCount('contract_templates',0);
         $this->assertDatabaseHas('stall_assignments',['id'=>$this->assignment->id,'status'=>'ended']);
@@ -180,10 +272,8 @@ class LeaseContractWorkflowTest extends TestCase
             ->assertOk()->assertSee('PHP 6000.00');
         $this->getJson(route('contracts.create',['assignment_id'=>$this->assignment->id]))
             ->assertOk()->assertJsonPath('details.rent.value','PHP 6000.00')->assertDontSee('TEST-PRIVATE-ID');
-        $response = $this->post(route('contracts.store'),['assignment_id'=>$this->assignment->id,'intent'=>'print'])
-            ->assertOk()->assertHeader('Content-Type','application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-        $this->assertStringStartsWith('PK',$response->streamedContent());
-        $this->assertDatabaseHas('audit_logs',['action'=>'contract.working_copy.print']);
+        $this->assertStringStartsWith('PK',$this->workingDocx(['assignment_id'=>$this->assignment->id]));
+        $this->assertDatabaseHas('audit_logs',['action'=>'contract.working_copy.generated']);
         $this->assertDatabaseHas('rental_policies',['id'=>$assessment->rental_policy_id,'status'=>'draft']);
         $this->assertDatabaseCount('lease_contracts',0);
     }
@@ -437,8 +527,7 @@ class LeaseContractWorkflowTest extends TestCase
         ]);
         $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$assignment->id]))
             ->assertOk()->assertSee('PHP 2500.00');
-        $response = $this->post('/contracts',['assignment_id'=>$assignment->id])->assertOk();
-        $this->assertStringStartsWith('PK',$response->streamedContent());
+        $this->assertStringStartsWith('PK',$this->workingDocx(['assignment_id'=>$assignment->id]));
         $this->assertDatabaseCount("lease_contracts", 0);
     }
 
@@ -448,8 +537,7 @@ class LeaseContractWorkflowTest extends TestCase
         $input = ['assignment_id'=>$this->assignment->id, 'rental_rate_sqm'=>'1.00'];
         $this->actingAs($this->admin)->get(route('contracts.create',['assignment_id'=>$this->assignment->id]))
             ->assertOk()->assertSee('Business details differ from the saved rental assessment');
-        $output = $this->post('/contracts',$input)->assertOk();
-        $this->assertStringStartsWith('PK',$output->streamedContent());
+        $this->assertStringStartsWith('PK',$this->workingDocx($input));
         $this->assertSame('6000.00',$this->assignment->agreement->assessment->monthly_rental);
         $this->assertDatabaseCount("lease_contracts", 0);
     }
@@ -616,7 +704,6 @@ class LeaseContractWorkflowTest extends TestCase
 
     public function test_working_copy_rejects_changed_source_and_unavailable_pdf_without_creating_a_contract()
     {
-        $existingDirectories = Storage::disk('local')->directories('private/contract-working-copies');
         $service = app(\App\Services\ContractWorkingCopyService::class);
         $changedSource = storage_path('app/'.$this->folder.'/changed-source.docx');
         file_put_contents($changedSource, 'Changed fictional source');
@@ -628,17 +715,14 @@ class LeaseContractWorkflowTest extends TestCase
             $this->assertStringContainsString('DOCX',$exception->getMessage());
         }
         $this->actingAs($this->admin)->postJson(route('contracts.store'),['tenant_id'=>$this->assignment->tenant_id])
-            ->assertStatus(503)->assertJson(['message'=>'The lease document could not be prepared. Check the configured DOCX or use DOCX if PDF conversion is unavailable.']);
+            ->assertStatus(503)->assertJson(['message'=>'The lease document could not be prepared. Ask your administrator to check the configured lease template and private storage.']);
         config(['contracts.source_path'=>storage_path('app/private/references/v04_San_Pedro_Public_Market_Lease_Template.docx'),
             'contracts.pdf_executable'=>null]);
-        try {
-            $service->generate($this->admin,['tenant_id'=>$this->assignment->tenant_id,'format'=>'pdf']);
-            $this->fail('A PDF was reported as ready without a converter.');
-        } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString('DOCX',$exception->getMessage());
-        }
+        $result = $this->postJson(route('contracts.store'), ['tenant_id'=>$this->assignment->tenant_id])
+            ->assertCreated()->assertJsonPath('previewUrl', null)->json();
+        $this->get($result['downloadUrl'])->assertOk();
+        $this->postJson($result['retryUrl'])->assertOk()->assertJsonPath('previewUrl', null);
         $this->assertDatabaseCount('lease_contracts',0);
-        $this->assertSame($existingDirectories,Storage::disk('local')->directories('private/contract-working-copies'));
     }
 
     public function test_working_copy_never_chooses_one_of_multiple_stalls_implicitly()
@@ -722,7 +806,7 @@ class LeaseContractWorkflowTest extends TestCase
 
     public function test_abandoned_private_working_copies_are_pruned_after_one_day()
     {
-        $base = 'private/contract-working-copies/';
+        $base = $this->workingRoot.'/';
         $old = $base.Str::uuid();
         $recent = $base.Str::uuid();
         Storage::disk('local')->put($old.'/working-copy.docx','fictional old copy');
@@ -748,19 +832,24 @@ class LeaseContractWorkflowTest extends TestCase
         $this->assertContains('Rental override history is unavailable for this assignment',$review['warnings']);
     }
 
-    public function test_working_copy_page_warns_without_blocking_download_and_cleans_private_output()
+    public function test_working_copy_page_retains_private_output_until_expiry()
     {
-        $existingDirectories = Storage::disk('local')->directories('private/contract-working-copies');
         $tenantId = $this->assignment->tenant_id;
         $this->actingAs($this->admin)->get(route('contracts.working-copy',['tenant_id'=>$tenantId]))
             ->assertOk()->assertSee('Incomplete Contract Information')
             ->assertSee('Contract commencement date')
-            ->assertSee('Generate Lease Contract');
+            ->assertSee('Generate Contract')->assertDontSee('Print Contract');
         $response = $this->post(route('contracts.working-copy.download'),[
-            'tenant_id'=>$tenantId,'format'=>'docx',
-        ])->assertOk()->assertHeader('Cache-Control','no-store, private');
-        $this->assertStringStartsWith('PK', $response->streamedContent());
-        $this->assertSame($existingDirectories, Storage::disk('local')->directories('private/contract-working-copies'));
+            'tenant_id'=>$tenantId,
+        ])->assertStatus(303);
+        $this->get($response->headers->get('Location'))->assertOk()->assertSee('Retry PDF preview')->assertSee('Download DOCX');
+        $query = parse_url($response->headers->get('Location'), PHP_URL_QUERY);
+        parse_str($query, $parameters);
+        $record = $this->workingRoot.'/'.$parameters['copy'].'/record.enc';
+        $this->assertFileExists(storage_path('app/'.$record));
+        touch(storage_path('app/'.$record), time()-86401);
+        clearstatcache();
+        $this->get(route('contracts.working-copies.download', $parameters['copy']))->assertStatus(410);
         $this->assertDatabaseCount('lease_contracts',0);
     }
 
@@ -775,9 +864,7 @@ class LeaseContractWorkflowTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('contracts.working-copy',['tenant_id'=>$tenantId]))
             ->assertOk()->assertSee('Saved government ID number is unavailable')->assertDontSee($ciphertext);
-        $response = $this->post(route('contracts.working-copy.download'),['tenant_id'=>$tenantId,'format'=>'docx'])
-            ->assertOk();
-        $this->assertStringStartsWith('PK',$response->streamedContent());
+        $this->assertStringStartsWith('PK',$this->workingDocx(['tenant_id'=>$tenantId]));
         try {
             $service->generate($this->admin,$contract,['lessor_name'=>'HON. ART JOSEPH FRANCIS MERCADO']);
             $this->fail('Formal generation accepted an unreadable ID.');
@@ -1067,7 +1154,7 @@ class LeaseContractWorkflowTest extends TestCase
         \Illuminate\Support\Facades\DB::table('lease_contracts')->where('id',$c->id)
             ->update(['snapshot'=>$historical->encryptString('{"lessee_full_name":"Fictional previous tenant"}')]);
         $this->get("/contracts/" . $c->id)->assertOk()
-            ->assertSee('The saved contract details are unavailable')->assertSee('Download for printing')->assertDontSee('Changed later');
+            ->assertSee('The saved contract details are unavailable')->assertSee('Download DOCX')->assertDontSee('Changed later');
         $this->get("/contracts/" . $c->id . "/download/docx?print=1")->assertOk()->assertDownload();
         $this->assertSame($before, hash_file('sha256',storage_path('app/'.$c->docx_path)));
         $service->transition($this->admin, $c, "void", [

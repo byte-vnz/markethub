@@ -3,12 +3,16 @@ namespace App\Services;
 
 use App\Models\{RentalOverride, StallAssignment, Tenant, User};
 use Carbon\Carbon;
-use Illuminate\Support\Facades\{File, Log, Schema, Storage, Validator};
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\{Crypt, File, Log, Schema, Storage, Validator};
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 
 class ContractWorkingCopyService
 {
+    private const INPUTS = ['tenant_id', 'assignment_id', 'start_date', 'end_date', 'execution_date'];
+    private const LIFETIME = 86400;
+
     public function inspect(User $actor, array $input): array
     {
         $data = Validator::make($input, [
@@ -17,13 +21,8 @@ class ContractWorkingCopyService
             'start_date'=>'nullable|date_format:Y-m-d',
             'end_date'=>'nullable|date_format:Y-m-d',
             'execution_date'=>'nullable|date_format:Y-m-d',
-            'format'=>'nullable|in:docx,pdf',
-            'intent'=>'nullable|in:review,generate,print,preview',
         ])->validate();
-        $intent = $data['intent'] ?? 'generate';
-        $format = $data['format'] ?? ($intent === 'preview' ||
-            ($intent === 'print' && is_file((string) config('contracts.pdf_executable'))) ? 'pdf' : 'docx');
-        $this->authorize($actor, $format === 'pdf' || in_array($intent, ['print','preview'], true));
+        $this->authorize($actor);
         if (!empty($data['start_date']) && !empty($data['end_date']) &&
             $data['end_date'] <= $data['start_date']) {
             throw ValidationException::withMessages(['end_date'=>'The expiration date must follow the commencement date when both are supplied.']);
@@ -171,7 +170,7 @@ class ContractWorkingCopyService
         }
         return [
             'tenant'=>$tenant, 'assignment'=>$assignment, 'snapshot'=>$snapshot, 'warnings'=>$warnings,
-            'format'=>$format, 'intent'=>$intent, 'businessName'=>$business->name ?? $savedBusiness['name'] ?? null,
+            'businessName'=>$business->name ?? $savedBusiness['name'] ?? null,
             'section'=>$section, 'rentalAmount'=>$rentalAmount,
             'fixedBillingDays'=>$fixedDays && $assessment->billing_days > 0 ? $assessment->billing_days : null,
         ];
@@ -179,45 +178,108 @@ class ContractWorkingCopyService
 
     public function generate(User $actor, array $input): array
     {
-        $review = $this->inspect($actor, $input);
-        $this->pruneStale();
-        $source = (string) config('contracts.source_path');
-        $directory = 'private/contract-working-copies/'.Str::uuid();
-        Storage::disk('local')->makeDirectory($directory);
+        $this->authorize($actor);
+        $id = strtolower($input['generation_key'] ?? (string) Str::uuid());
+        $directory = $this->directory($id);
         $absolute = storage_path('app/'.$directory);
-        try {
-            $prepared = $absolute.'/prepared.docx';
-            $docx = $absolute.'/working-copy.docx';
-            app(ContractTemplateService::class)->prepareDefault($source,$prepared,$review['fixedBillingDays']);
-            app(ContractGenerationService::class)->renderWorkingCopy($prepared,$review['snapshot'],$docx);
-            $path = $docx;
-            $format = $review['format'];
-            if ($format === 'pdf') {
-                $pdf = app(ContractPdfConversionService::class)->convert($docx,$absolute);
-                if ($pdf) {
-                    $path = $pdf;
-                } elseif ($review['intent'] === 'print') {
-                    $format = 'docx';
-                } else {
-                    throw new \RuntimeException('PDF preview is unavailable. Download the DOCX and use Word to preview or print it.');
-                }
+        $selection = [];
+        foreach (self::INPUTS as $field) {
+            if (isset($input[$field]) && $input[$field] !== '') {
+                $selection[$field] = (string) $input[$field];
             }
-            Audit::record($actor,$review['intent'] === 'print' ? 'contract.working_copy.print' : 'contract.working_copy.generated',
-                $review['assignment'] ?: $review['tenant'],[],
-                ['template_version'=>'v04','format'=>$format,'result'=>'generated'],
-                $review['warnings'] ? 'Missing or incomplete: '.implode('; ',$review['warnings']) : 'Information complete');
-            return ['path'=>$path,'directory'=>$directory,'warnings'=>$review['warnings'],
-                'format'=>$format];
-        } catch (\Throwable $exception) {
-            $this->cleanup($directory);
-            Log::warning('Contract working copy generation failed.', ['failure_type'=>get_class($exception)]);
-            throw $exception;
         }
+        $fingerprint = hash('sha256', json_encode($selection, JSON_THROW_ON_ERROR));
+
+        return ContractPdfConversionService::synchronized($id, function () use ($actor, $id, $directory, $absolute, $selection, $fingerprint) {
+            if (is_file($absolute.'/record.enc')) {
+                $record = $this->record($actor, $id);
+                abort_unless(hash_equals($record['fingerprint'], $fingerprint), 409,
+                    'The lease selection changed. Reload the form to generate a new copy.');
+                return $record;
+            }
+            $review = $this->inspect($actor, $selection);
+            File::ensureDirectoryExists($absolute, 0700, true);
+            try {
+                $prepared = $absolute.'/prepared.docx';
+                $docx = $absolute.'/working-copy.docx';
+                app(ContractTemplateService::class)->prepareDefault(
+                    (string) config('contracts.source_path'), $prepared, $review['fixedBillingDays']
+                );
+                app(ContractGenerationService::class)->renderWorkingCopy($prepared, $review['snapshot'], $docx);
+                File::delete($prepared);
+                $filename = 'Lease_Contract_'.$review['tenant']->reference;
+                if ($review['assignment']) {
+                    $stallCode = $review['snapshot']['stall_code'];
+                    $filename .= '_'.($stallCode === null || $stallCode === '' ? 'Assignment' : $stallCode).'_'.$review['assignment']->id;
+                }
+                $metadata = [
+                    'actor_id'=>(int) $actor->id,
+                    'selection'=>$selection + ['tenant_id'=>(string) $review['tenant']->id],
+                    'fingerprint'=>$fingerprint,
+                    'checksum'=>hash_file('sha256', $docx),
+                    'filename'=>substr(preg_replace('/[^A-Za-z0-9_-]+/', '_', $filename), 0, 150),
+                    'warnings'=>$review['warnings'],
+                ];
+                $encrypted = Crypt::encryptString(json_encode($metadata, JSON_THROW_ON_ERROR));
+                if (!$metadata['checksum'] || file_put_contents($absolute.'/record.tmp', $encrypted) !== strlen($encrypted)) {
+                    throw new \RuntimeException('Private document record could not be written.');
+                }
+                Audit::record($actor, 'contract.working_copy.generated', $review['assignment'] ?: $review['tenant'], [],
+                    ['template_version'=>'v04', 'format'=>'docx', 'result'=>'generated'],
+                    $review['warnings'] ? 'Missing or incomplete: '.implode('; ', $review['warnings']) : 'Information complete');
+                if (!rename($absolute.'/record.tmp', $absolute.'/record.enc')) {
+                    throw new \RuntimeException('Private document record could not be retained.');
+                }
+            } catch (\Throwable $exception) {
+                $this->cleanup($directory);
+                throw $exception;
+            }
+            if ($actor->can('contracts.print')) {
+                app(ContractPdfConversionService::class)->cached($docx, $absolute);
+            }
+            return $this->record($actor, $id);
+        });
+    }
+
+    public function record(User $actor, string $id): array
+    {
+        $this->authorize($actor);
+        $directory = $this->directory($id);
+        $manifest = storage_path('app/'.$directory.'/record.enc');
+        abort_unless(is_file($manifest), 404);
+        try {
+            $metadata = json_decode(Crypt::decryptString(File::get($manifest)), true, 512, JSON_THROW_ON_ERROR);
+        } catch (DecryptException | \JsonException $exception) {
+            abort(409, 'The saved document information could not be verified.');
+        }
+        abort_unless($metadata['actor_id'] === (int) $actor->id, 404);
+        abort_if(filemtime($manifest) < time() - self::LIFETIME, 410, 'This working copy expired. Generate a new copy.');
+        $path = app(LeaseContractService::class)->privatePath($directory.'/working-copy.docx', $metadata['checksum']);
+        return $metadata + [
+            'id'=>$id, 'directory'=>$directory, 'path'=>$path,
+            'pdf'=>$actor->can('contracts.print') && is_file(dirname($path).'/preview.sha256'),
+        ];
+    }
+
+    public function retryPdf(User $actor, string $id): array
+    {
+        abort_unless($actor->can('contracts.print'), 403);
+        return ContractPdfConversionService::synchronized($id, function () use ($actor, $id) {
+            $record = $this->record($actor, $id);
+            $record['pdf'] = app(ContractPdfConversionService::class)->cached($record['path'], dirname($record['path'])) !== null;
+            return $record;
+        });
+    }
+
+    private function directory(string $id): string
+    {
+        abort_unless(Str::isUuid($id) && $id === strtolower($id), 404);
+        return config('contracts.working_copy_root').'/'.$id;
     }
 
     public function cleanup(string $directory): void
     {
-        if (!preg_match('#\Aprivate/contract-working-copies/[0-9a-f-]{36}\z#D', $directory)) {
+        if ($directory !== $this->directory(basename($directory))) {
             throw new \InvalidArgumentException('Invalid private working-copy directory.');
         }
         $absolute = storage_path('app/'.$directory);
@@ -237,32 +299,47 @@ class ContractWorkingCopyService
 
     public function pruneStale(): int
     {
-        $root = storage_path('app/private/contract-working-copies');
+        $root = storage_path('app/'.config('contracts.working_copy_root'));
         if (!is_dir($root)) {
             return 0;
         }
         $removed = 0;
-        $cutoff = time() - 86400;
+        $cutoff = time() - self::LIFETIME;
         foreach (File::directories($root) as $absolute) {
             $name = basename($absolute);
-            if (!preg_match('/\A[0-9a-f-]{36}\z/D', $name)) {
+            if (!Str::isUuid($name) || is_link($absolute)) {
                 continue;
             }
-            $modified = filemtime($absolute);
-            if ($modified === false || $modified > $cutoff) {
+            if (!$this->stale($absolute, $cutoff)) {
                 continue;
             }
-            $this->cleanup('private/contract-working-copies/'.$name);
-            if (!is_dir($absolute)) {
+            if (ContractPdfConversionService::synchronized($name, function () use ($name, $absolute, $cutoff) {
+                if (!$this->stale($absolute, $cutoff)) {
+                    return false;
+                }
+                $this->cleanup($this->directory($name));
+                return !is_dir($absolute);
+            }, true)) {
                 $removed++;
             }
         }
         return $removed;
     }
 
-    private function authorize(User $actor, bool $printing): void
+    private function stale(string $absolute, int $cutoff): bool
+    {
+        clearstatcache();
+        if (!is_dir($absolute) || is_link($absolute)) {
+            return false;
+        }
+        $manifest = $absolute.'/record.enc';
+        $modified = filemtime(is_file($manifest) ? $manifest : $absolute);
+        return $modified !== false && $modified <= $cutoff;
+    }
+
+    private function authorize(User $actor): void
     {
         abort_unless($actor->active && $actor->can('contracts.generate') &&
-            $actor->can($printing ? 'contracts.print' : 'contracts.download'),403);
+            $actor->can('contracts.download'),403);
     }
 }

@@ -1,6 +1,6 @@
 # Documentation coverage and verification matrix
 
-Version 1.13, 2 December 2026. Captures use isolated fictional data. The Screenshot Index identifies individual captures and the source cross-check records permission, report and figure checks. See VERIFICATION.md for results.
+Version 1.14, 2 December 2026. Captures use isolated fictional data. The Screenshot Index identifies individual captures and the source cross-check records permission, report and figure checks. See VERIFICATION.md for results.
 
 | Implemented module or workflow | Manual chapter | Screenshot reference | Evidence and limits |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Version 1.13, 2 December 2026. Captures use isolated fictional data. The Screens
 | Tenant profile, search and nested businesses | 6 | 06-list, 51-profile-tabs, 52-business-tab, 74-generated-reference | New references use the Manila-date daily sequence and appear read-only on the registration form, in lists and profiles. Figure 74 is a fictional browser capture. Search, ownership and access rules were checked against source and disposable tests; native MySQL concurrency remains pending. |
 | Helpers and ID privacy | 6, 7, 14 | 49-unified-registration, 51-profile-tabs | Training helper retained through registration. Source and tests cover the two-helper limit, assignment ownership and ID masking/encryption. |
 | Assignment, renewal or ending | 7, 12 | 27–28, 39, 41 | Chrome saved two distinct stalls for the same business, verified tagged Inner and Outer rents and previewed a renewal. Tests cover missing and ambiguous rates, old assessment preservation and billed-term boundaries. |
-| Static v04 lease generator and historical originals | 7, 12 | 13-ready, 76–77 | New generation uses the private source without template registration, approval or assessment eligibility. Tests cover explicit stall selection, missing fields, saved legacy and fixed-day amounts, source mapping, private output and protected historical reprint. Word layout and physical printing remain unverified. |
+| v04 lease generation and historical originals | 7, 12 | 13-ready, 76–77 | Generate an unissued DOCX, open its PDF, reuse the same version, and retry PDF conversion without another DOCX. Verify explicit stall selection, private access, recorded rent and preservation of historical originals. |
 | Contract visual review, issuance and closure | 7, 12 | 13-ready, 40-void-history | Earlier training void preserved the original and occupancy. The confirmation names the chosen void or termination action. Source and tests cover review, issue, signed upload, activation and expiration controls. Official review and issuance remain pending. |
 | Monthly billing drafts and posting | 8, 12 | 15-billing, 16-bill, 30-billing-run, 31-bill-posted | Earlier isolated browser exercise generated a draft and explicitly posted PHP 8,364.00 for the assessed November period, with PHP 8,064.00 base rent and PHP 300.00 CUSA. |
 | Payment draft, posting and balance | 8, 9, 12 | 17-payment-form, 18-payment-draft, 19-payment-posted, 20-receivables, 32-post-confirmation, 33-balance-after-payment | Browser recorded, reviewed and posted a PHP 2,000.00 allocation. Assessed bill showed Partially paid and PHP 6,364.00 remaining. Payment was pending Treasury reconciliation. |

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    "version" => "1.13",
+    "version" => "1.14",
     "updated" => "2026-12-01",
     "manual" => base_path("docs/user-manual/USER_MANUAL.md"),
     "quick" => base_path("docs/user-manual/QUICK_REFERENCE_GUIDE.md"),
@@ -65,7 +65,7 @@ return [
             "path" => base_path("docs/user-manual/workflows/05-contract.png"),
             "label" => "Lease generation and saved contract processing",
             "alt" =>
-                "Generate an unissued lease from recorded information and reprint preserved originals from existing formal records.",
+                "Generate an unissued lease, open it in the browser PDF viewer, and download the editable DOCX. Review and print preserved originals from existing formal records.",
         ],
         "06-payment" => [
             "path" => base_path("docs/user-manual/workflows/06-payment.png"),

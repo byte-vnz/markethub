@@ -138,3 +138,6 @@ New assignments use the sole row tagged to the business category or the row expl
 ## Tenant account lifecycle — 2026-12-02
 
 Registration creates an Active tenant with a stable reference in one save. Keep duplicate-submit protection and atomic registration with optional authorized stall selections. Only the status action may deactivate or restore. Existing tenancy, billing, payment and legal records continue to reference the original soft-deleted row. Keep historic encrypted draft bytes for MIS. Do not require them for editing or replay their selections.
+## Lease PDF preview and DOCX download — 2026-12-02
+
+Keep the configured v04 DOCX as the single source. Generate one unissued document per generation key, retain the paired output in private storage for 24 hours, and scope links to the generating account. PDF conversion uses a separate temporary LibreOffice profile per request and keeps the original DOCX after failure. See `docs/STATIC_LEASE_GENERATION.md`.

@@ -140,7 +140,7 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
     ])->name("contracts.create");
     Route::post("/contracts", [
         \App\Http\Controllers\ContractWorkingCopyController::class,
-        "download",
+        "store",
     ])->name("contracts.store");
     Route::get("/contracts/working-copy", [
         \App\Http\Controllers\ContractWorkingCopyController::class,
@@ -148,8 +148,14 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
     ])->name("contracts.working-copy");
     Route::post("/contracts/working-copy", [
         \App\Http\Controllers\ContractWorkingCopyController::class,
-        "download",
+        "store",
     ])->name("contracts.working-copy.download");
+    Route::get('/contracts/working-copies/{copy}/pdf', [\App\Http\Controllers\ContractWorkingCopyController::class, 'preview'])
+        ->name('contracts.working-copies.preview');
+    Route::post('/contracts/working-copies/{copy}/pdf', [\App\Http\Controllers\ContractWorkingCopyController::class, 'retryPdf'])
+        ->name('contracts.working-copies.retry');
+    Route::get('/contracts/working-copies/{copy}/docx', [\App\Http\Controllers\ContractWorkingCopyController::class, 'download'])
+        ->name('contracts.working-copies.download');
     Route::get("/contract-templates/{template}/download", [
         \App\Http\Controllers\LeaseContractController::class,
         "downloadTemplate",
@@ -174,6 +180,10 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         \App\Http\Controllers\LeaseContractController::class,
         "download",
     ])->name("contracts.download");
+    Route::get('/contracts/{contract}/pdf', [\App\Http\Controllers\LeaseContractController::class, 'preview'])
+        ->name('contracts.preview');
+    Route::post('/contracts/{contract}/pdf', [\App\Http\Controllers\LeaseContractController::class, 'preparePreview'])
+        ->name('contracts.preview.prepare');
 });
 
 Route::get("/help/screenshots/{image}", [\App\Http\Controllers\HelpController::class, "screenshot"])

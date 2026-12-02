@@ -12,7 +12,29 @@
 <p class="mb-3 text-sm">Legacy recorded rental basis</p>
 @endif
 <dl>@foreach(['floor_area'=>'Floor area (sq. m.)','rental_rate_sqm'=>'Daily rate / sq. m.','daily_rental'=>'Daily rental','daily_cusa'=>'Daily CUSA','billing_days'=>'Billing days','monthly_rental'=>'Monthly base rental','monthly_cusa'=>'Monthly CUSA','total_monthly_rental_cusa'=>'Monthly total','advance_rental'=>'Two months advance','security_deposit'=>'Security deposit','total_initial_payment'=>'Initial advance and deposit'] as $key=>$label)<div class="detailrow"><dt>{{ $label }}</dt><dd>{{ $contract->$key }}</dd></div>@endforeach</dl></section></div>
-<section class="panel mt-5"><h2>Original document preview and reprint</h2><p class="text-sm text-slate-600 mt-2">Download the generated DOCX and preview it in Microsoft Word. When a compatible local converter is configured, the PDF is available for preview and printing. Review all nine pages before approval.</p><div class="flex flex-wrap gap-3 mt-4">@foreach(['docx'=>'Original DOCX','pdf'=>'Printable PDF','signed'=>'Signed copy'] as $format=>$label)@if($contract->{$format.'_path'})@can('contracts.download')<a class="btn secondary" href="{{ route('contracts.download',[$contract,$format]) }}">{{ $label }}</a>@endcan @endif @endforeach @if($contract->docx_path)@can('contracts.print')<a class="btn secondary" href="{{ route('contracts.download',[$contract,$contract->pdf_path?'pdf':'docx','print'=>1]) }}">Download for printing</a>@endcan @endif</div>@if($contract->docx_path && !$contract->pdf_path)<p class="text-sm text-slate-600 mt-3">PDF conversion is unavailable. Use Microsoft Word to inspect and print the original DOCX.</p>@endif</section>
+<section class="panel mt-5">
+    <h2>Original documents</h2>
+    <div class="flex flex-wrap gap-3 mt-4">
+        @can('contracts.download')
+            @if($contract->pdf_path || $cachedPreview)
+                <a class="btn secondary" href="{{ route('contracts.preview', $contract) }}" target="_blank" rel="noopener">View PDF <span class="sr-only">(opens in a new tab)</span></a>
+            @elseif($contract->docx_path)
+                @can('contracts.print')
+                    <form method="post" action="{{ route('contracts.preview.prepare', $contract) }}" target="_blank" rel="noopener">
+                        @csrf
+                        <button type="submit" class="btn secondary">View PDF <span class="sr-only">(opens in a new tab)</span></button>
+                    </form>
+                @endcan
+            @endif
+            @if($contract->docx_path)
+                <a class="btn secondary" href="{{ route('contracts.download', [$contract, 'docx']) }}">Download DOCX</a>
+            @endif
+            @if($contract->signed_path)
+                <a class="btn secondary" href="{{ route('contracts.download', [$contract, 'signed']) }}">Signed copy</a>
+            @endif
+        @endcan
+    </div>
+</section>
 @if($contract->status==='draft')@can('contracts.generate')@can('contracts.download')
 <p class="notice mt-5"><a class="text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$contract->stall_assignment_id,'start_date'=>$contract->start_date,'end_date'=>$contract->end_date,'execution_date'=>$contract->execution_date]) }}">Generate Lease Contract</a> using the saved draft dates. The generated file is unissued.</p>
 @endcan @endcan @endif

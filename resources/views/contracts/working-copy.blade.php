@@ -37,10 +37,13 @@
         </details>
 
     <form method="post" action="{{ route('contracts.store') }}" class="panel mt-5 space-y-4"
-        aria-labelledby="lease-document-actions" data-working-copy-download data-lease-preview="{{ route('contracts.create') }}">
+        aria-labelledby="lease-document-actions" data-working-copy-generate data-lease-preview="{{ route('contracts.create') }}"
+        data-may-preview="{{ auth()->user()->can('contracts.print') ? 'yes' : 'no' }}">
         @csrf
         <h2 id="lease-document-actions">Lease document</h2>
+        <x-form-errors />
         <input type="hidden" name="tenant_id" value="{{ $selectedTenant->id }}">
+        <input type="hidden" name="generation_key" value="{{ old('generation_key', $generationKey) }}">
         <div>
             <label for="assignment_id">Stall assignment (optional)</label>
             <p id="assignment-help" class="text-sm text-slate-600 mb-2">Choose the intended stall. Leaving it blank produces blank stall and rent fields.</p>
@@ -58,16 +61,33 @@
             @endforeach
         </fieldset>
         <button type="submit" name="intent" value="review" class="btn secondary">Refresh details</button>
-        <p class="text-sm text-slate-600" id="lease-output-help">The generated file is marked unissued. @if(!$pdfAvailable)Open the DOCX in Word to preview or print it.@endif</p>
-        <div class="flex flex-wrap gap-3">
-            <button type="submit" name="intent" value="generate" class="btn" aria-describedby="lease-output-help">Generate Lease Contract</button>
-            @can('contracts.print')
-                @if($pdfAvailable)<button type="submit" name="intent" value="preview" class="btn secondary">Preview Contract (PDF)</button>@endif
-                <button type="submit" name="intent" value="print" class="btn secondary" aria-describedby="lease-output-help">Print Contract</button>
-            @endcan
-            <a class="btn secondary !hidden" data-working-copy-file hidden>Download Contract</a>
+        <p class="text-sm text-slate-600" id="lease-output-help">The generated file is marked unissued and available for 24 hours. @can('contracts.print')Review and print it in the PDF viewer.@endcan</p>
+        <div data-generate-action @if($document)hidden @endif>
+            <button type="submit" name="intent" value="generate" class="btn" aria-describedby="lease-output-help">Generate Contract</button>
         </div>
-        <p class="text-sm" role="status" data-working-copy-status hidden></p>
     </form>
+    <section class="mt-3" aria-label="Generated lease document">
+        <div data-document-actions @unless($document)hidden @endunless>
+            <div class="flex flex-wrap gap-3">
+                <div data-view-pdf @unless($document['previewUrl'] ?? null)hidden @endunless>
+                    <a class="btn secondary" @if($document['previewUrl'] ?? null)href="{{ $document['previewUrl'] }}"@endif target="_blank" rel="noopener">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2h8l4 4v16H6zM14 2v5h4M8 12h8m-8 4h6"/></svg>
+                        View PDF <span class="sr-only">(opens in a new tab)</span>
+                    </a>
+                </div>
+                <a class="btn secondary" data-download-docx @if($document)href="{{ $document['downloadUrl'] }}"@endif>
+                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2h8l4 4v16H6zM14 2v5h4M8 12l2 5 2-4 2 4 2-5"/></svg>
+                    Download DOCX
+                </a>
+                @can('contracts.print')
+                    <form method="post" data-retry-pdf @if($document && !$document['previewUrl'])action="{{ $document['retryUrl'] }}" @else hidden @endif>
+                        @csrf
+                        <button type="submit" class="btn secondary">Retry PDF preview</button>
+                    </form>
+                @endcan
+            </div>
+        </div>
+        <p class="text-sm @if($document['message'] ?? null) notice error mt-3 @endif" role="status" aria-atomic="true" data-working-copy-status>{{ $document['message'] ?? '' }}</p>
+    </section>
 @endif
 @endsection

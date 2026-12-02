@@ -1,15 +1,27 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const form = document.querySelector("[data-working-copy-download]");
-    if (!form || !window.fetch || !window.URL?.createObjectURL) return;
-    const status = form.querySelector("[data-working-copy-status]");
-    const download = form.querySelector("[data-working-copy-file]");
+    const form = document.querySelector("[data-working-copy-generate]");
+    if (!form || !window.fetch) return;
+    const status = document.querySelector("[data-working-copy-status]");
+    const actions = document.querySelector("[data-document-actions]");
+    const generate = form.querySelector("[data-generate-action]");
+    const preview = document.querySelector("[data-view-pdf]");
+    const download = document.querySelector("[data-download-docx]");
+    const retry = document.querySelector("[data-retry-pdf]");
     const details = document.querySelector("[data-lease-warnings]");
     const warningTitle = details.querySelector("[data-lease-warning-title]");
     const warningList = details.querySelector("[data-lease-warning-list]");
     const correction = details.querySelector("[data-lease-correction]");
-    let lastDownload;
+    let busy = false;
     let reviewRequest;
     let refreshTimer;
+
+    function notify(message, tone) {
+        status.classList.toggle("notice", Boolean(message));
+        status.classList.toggle("mt-3", Boolean(message));
+        status.classList.toggle("success", tone === "success");
+        status.classList.toggle("error", tone === "error");
+        status.textContent = message;
+    }
 
     function updateWarnings(warnings) {
         if (details.hidden && warnings.length) details.open = true;
@@ -23,6 +35,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     form.addEventListener("change", () => {
+        generate.hidden = false;
+        actions.hidden = true;
+        notify("");
         clearTimeout(refreshTimer);
         reviewRequest?.abort();
         refreshTimer = window.setTimeout(async () => {
@@ -60,80 +75,74 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 180);
     });
 
-    form.addEventListener("submit", async (event) => {
-        const intent = event.submitter?.value || "generate";
-        if (intent === "review") return;
+    async function submit(event) {
+        if (event.submitter?.value === "review") return;
         event.preventDefault();
         event.stopPropagation();
-        if (form.dataset.busy === "true") return;
+        if (busy) return;
+        const submitted = event.currentTarget;
+        const data = new FormData(submitted);
         clearTimeout(refreshTimer);
         reviewRequest?.abort();
-        const preview = intent === "preview" || intent === "print" ? window.open("", "_blank") : null;
-        if (preview) preview.opener = null;
-        const buttons = Array.from(form.querySelectorAll('button[type="submit"]'));
-        const data = new FormData(form);
-        data.set("intent", intent);
-        download.hidden = true;
-        download.classList.add("!hidden");
-        if (lastDownload) URL.revokeObjectURL(lastDownload);
-        form.dataset.busy = "true";
-        form.setAttribute("aria-busy", "true");
-        buttons.forEach((button) => { button.disabled = true; });
-        status.hidden = false;
-        status.textContent = "Preparing the unissued working copy…";
-
+        const tab = form.dataset.mayPreview === "yes" ? window.open("", "_blank") : null;
+        if (tab) {
+            tab.opener = null;
+            tab.document.title = "Preparing lease PDF";
+            tab.document.body.textContent = "Preparing lease PDF…";
+        }
+        const controls = [...form.querySelectorAll("button, select, input[type=date]")];
+        if (retry) controls.push(retry.querySelector("button"));
+        busy = true;
+        submitted.setAttribute("aria-busy", "true");
+        controls.forEach((control) => { control.disabled = true; });
+        const button = event.submitter;
+        const originalLabel = button?.textContent;
+        if (button) button.textContent = submitted === retry ? "Converting…" : "Generating…";
+        notify(submitted === retry ? "Converting the saved DOCX to PDF…" : "Generating the lease document…");
         try {
-            const response = await fetch(form.action, {
+            const response = await fetch(submitted.action, {
                 method: "POST",
                 body: data,
                 credentials: "same-origin",
                 headers: { Accept: "application/json" },
             });
-            if (!response.ok) {
-                if (preview) preview.close();
-                let message = response.status === 403
-                    ? "You are not authorized to generate this working copy."
-                    : "Document generation failed. Check the selection and try again.";
-                if (response.status === 422 || response.status === 503) {
-                    try {
-                        const body = await response.json();
-                        message = Object.values(body.errors || {})[0]?.[0] || body.message || message;
-                    } catch (_) {
-                        // Keep the readable fallback when the server cannot return JSON.
-                    }
-                }
-                throw new Error(message);
+            const type = response.headers.get("Content-Type") || "";
+            const result = type.includes("application/json") ? await response.json() : {};
+            if (!response.ok || !result.downloadUrl) {
+                const message = Object.values(result.errors || {})[0]?.[0] || result.message;
+                throw new Error(message || "The lease document is unavailable. Check your session and try again.");
             }
-            const blob = await response.blob();
-            if (!["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(blob.type)) {
-                throw new Error("No lease document was returned. Refresh the page and check your session.");
+            download.href = result.downloadUrl;
+            preview.hidden = !result.previewUrl;
+            if (result.previewUrl) preview.firstElementChild.href = result.previewUrl;
+            if (retry) {
+                retry.hidden = Boolean(result.previewUrl);
+                retry.action = result.retryUrl;
             }
-            const warningHeader = response.headers.get("X-Lease-Warnings");
-            if (warningHeader) updateWarnings(JSON.parse(atob(warningHeader)));
-            const format = blob.type === "application/pdf" ? "pdf" : "docx";
-            const url = URL.createObjectURL(blob);
-            if (format === "pdf" && preview) {
-                preview.location.href = url;
+            actions.hidden = false;
+            generate.hidden = true;
+            form.elements.generation_key.value = result.nextGenerationKey;
+            history.replaceState(null, "", result.resultUrl);
+            updateWarnings(result.warnings);
+            if (result.previewUrl && tab && !tab.closed) {
+                tab.location.replace(result.previewUrl);
+                notify("Lease PDF opened in a new tab.", "success");
             } else {
-                lastDownload = url;
-                download.href = url;
-                download.download = `UNISSUED-WORKING-COPY.${format}`;
-                download.hidden = false;
-                download.classList.remove("!hidden");
-                download.click();
-                if (preview) preview.close();
+                if (tab && !tab.closed) tab.close();
+                const message = result.previewUrl ? "Lease ready. Choose View PDF to open it." : result.message || "Lease DOCX ready.";
+                notify(message, result.message ? "error" : "success");
             }
-            if (format === "pdf" && preview) window.setTimeout(() => URL.revokeObjectURL(url), 300000);
-            status.textContent = format === "pdf" && preview
-                ? "The printable PDF opened in a new tab. It remains unissued."
-                : "Working copy downloaded. Open it to preview or print; it remains unissued.";
         } catch (error) {
-            if (preview && !preview.closed) preview.close();
-            status.textContent = error.message || "Document generation failed. Try again.";
+            if (tab && !tab.closed) tab.close();
+            notify(error.message || "The lease document could not be prepared. Try again.", "error");
         } finally {
-            buttons.forEach((button) => { button.disabled = false; });
-            form.dataset.busy = "false";
-            form.removeAttribute("aria-busy");
+            if (button) button.textContent = originalLabel;
+            controls.forEach((control) => { control.disabled = false; });
+            busy = false;
+            submitted.removeAttribute("aria-busy");
         }
-    });
+    }
+
+    form.addEventListener("submit", submit);
+    retry?.addEventListener("submit", submit);
 });

@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.13 | Updated 2 December 2026 | Prepared for LGU review
+Version 1.14 | Updated 2 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -67,8 +67,8 @@ Before the first monthly lease draft, changed business name, trade, goods or cat
 
 1. Choose **Generate Lease Contract** from **Management → Lease Contracts**, the tenant profile or the stall assignment register.
 2. Load the tenant and select the intended stall assignment if known. Complete lease dates if known. Use **Refresh details** to review the current selection.
-3. Read any advisory warnings and select **Generate Lease Contract**. The private v04 source loads automatically. Recorded rent is shown on its saved basis and missing fields remain blank.
-4. Use **Print Contract** and preview the DOCX in Word, or choose **Preview Contract (PDF)** when conversion is available. The generated document is unissued. Use **Download for printing** in the registry to retrieve a previously saved legal original.
+3. Read any advisory warnings and select **Generate Contract**. With print access, the resulting unissued PDF opens in a new tab. Use the viewer’s **Print** button after review.
+4. Choose **View PDF** or **Download DOCX** in MarketHub to reopen the saved version. If PDF conversion fails, choose **Retry PDF preview**. For an existing formal lease, open its registry record and choose **View PDF** or **Download DOCX**.
 
 ## Bill, record, post and monitor
 

@@ -1,5 +1,11 @@
 # Current state — 2026-11-17
 
+## Native lease preview — 2026-12-02
+
+Generate Contract preserves one unissued v04 DOCX and opens its PDF in a new tab when the converter and print permission are available. View PDF and Download DOCX reuse that version. Retrying conversion never rerenders the DOCX. Existing formal records use their preserved files. This release requires no schema migration. See `docs/STATIC_LEASE_GENERATION.md` for the Windows deployment and staging checks.
+
+Fictional Chrome and native Windows LibreOffice verified a nine-page contract and saved-file reuse. Parallel PHP workers verified distinct copies and duplicate-key exclusion. Full SQLite regression passed 339 tests and 2,764 assertions, the final lease suite passed 71 tests and 543 assertions, and authenticated Help v1.14 verification passed 43 assertions.
+
 ## Tenant registration and account status — 2026-12-02
 
 A single Save Registration action activates the tenant. Only authorized Super Administrators and Market Administrators can deactivate and restore a tenant. Historical assignments, leases and financial obligations retain access to the original tenant and are managed independently. On local MySQL 8.4.7, batch 5 converted 196 legacy drafts, retained one archived account as Inactive, and preserved all 200 tenants and existing references. See `docs/operations/TENANT_ACCOUNT_STATUS.md`.

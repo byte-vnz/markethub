@@ -40,11 +40,12 @@ def font_path(bold=False):
     return next((p for p in candidates if p.exists()), None)
 
 
-def plain(text):
+def plain(text, strip=True):
     text = text.replace("✓", "Yes")
     text = re.sub(r"!\[([^]]*)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", text)
-    return re.sub(r"(\*\*|__|`)", "", text).strip()
+    text = re.sub(r"(\*\*|__|`)", "", text)
+    return text.strip() if strip else text
 
 
 def inline(text):
@@ -273,7 +274,7 @@ def make_pdf(source, output, title, version, date, revision):
 def docx_inline(paragraph, text):
     for piece in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text):
         if not piece: continue
-        run = paragraph.add_run(plain(piece))
+        run = paragraph.add_run(plain(piece, strip=False))
         if piece.startswith("**"): run.bold = True
 
 
@@ -535,6 +536,11 @@ def self_check():
         with ZipFile(folder/"fixture.docx") as archive:
             xml=archive.read("word/document.xml")
             assert b"bookmarkStart" in xml and b"hyperlink" in xml and b"Field" in xml
+            from xml.etree import ElementTree
+            word = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+            paragraphs = ElementTree.fromstring(xml).findall(".//w:p", word)
+            text = ["".join(node.text or "" for node in p.findall(".//w:t", word)) for p in paragraphs]
+            assert "Text bold and code." in text, "Spaces around inline styles were lost"
         source.write_text("![Missing](missing.png)",encoding="utf-8")
         try: blocks(source)
         except ValueError: pass

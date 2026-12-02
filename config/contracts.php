@@ -5,4 +5,5 @@ return [
     'source_path' => storage_path('app/private/references/'.$activeFilename),
     'pdf_executable' => env('CONTRACT_PDF_EXECUTABLE'),
     'pdf_timeout' => (int) env('CONTRACT_PDF_TIMEOUT', 60),
+    'working_copy_root' => 'private/contract-working-copies',
 ];

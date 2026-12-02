@@ -1,5 +1,9 @@
 # Documentation revisions
 
+## Version 1.14 — 2026-12-02
+
+Updated lease generation, the native PDF viewer and printing, editable DOCX download, conversion retry and access to historical originals.
+
 ## Version 1.13 — 2026-12-02
 
 Replaced the draft-based tenant registration instructions with a single Save Registration action. Added Active and Inactive account filters, administrator deactivation and reactivation, and the continuity of existing stall and financial obligations.

@@ -1,6 +1,6 @@
 # User documentation package
 
-Version 1.13, prepared 2 December 2026 for LGU review. This revision covers single-step registration, administrator account status and historical obligations. The package also covers stall assignment, v04 lease generation, tenant recovery, billing and rental overrides. Captures use fictional demonstration records. LGU review is pending.
+Version 1.14, prepared 2 December 2026 for LGU review. This revision covers native PDF preview, browser printing and editable DOCX downloads for v04 leases. The package also covers tenant registration and account status, stall assignments, tenant recovery, billing and rental overrides. Captures use fictional demonstration records. LGU review is pending.
 
 When reassociating an orphan business, supply the target tenant identifier to select its verified owner. Supply the required receipt, payment, financial approval and legal references in their respective workflows.
 

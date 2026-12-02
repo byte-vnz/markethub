@@ -4,7 +4,7 @@
 
 # Complete User Manual
 
-**Operational reference v1.13 — prepared for LGU review**
+**Operational reference v1.14 — prepared for LGU review**
 
 **Preparation date:** 2 December 2026
 
@@ -21,6 +21,7 @@ Screenshots show the actual application using synthetic records in an isolated d
 | 1.11 | 2026-12-01 | Static v04 lease generation with advisory warnings and recorded rent | LGU review pending |
 | 1.12 | 2026-12-01 | Simplified stall assignment, tagged category rates and daily rent preview | LGU review pending |
 | 1.13 | 2026-12-02 | Single-step tenant registration and administrator account controls | LGU review pending |
+| 1.14 | 2026-12-02 | Native lease PDF preview and editable DOCX download | LGU review pending |
 | 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
 | 1.9 | 2026-11-27 | Unissued v04 lease working copies with advisory missing-information review | LGU review pending |
 | 1.5 | 2026-11-26 | Optional assignment information and automatic agreement references | LGU review pending |
@@ -617,19 +618,20 @@ Figure W04. Stall assignment, authority checks and the frozen rental assessment.
 2. Choose the intended assignment when relevant. The generator accepts ongoing and ended assignments, including fixed-day terms. With no assignment selected, stall and rental fields are blank.
 3. Enter commencement, expiration and execution dates if known. If both term dates are supplied, expiration must follow commencement.
 4. Review **Lease Contract Details** and the **Incomplete Contract Information** notice. Changes to the selection update the details when scripting is available. **Refresh details** also works without scripting. Expand or collapse the notice as needed.
-5. Choose **Generate Lease Contract** to download the unissued DOCX. Use **Download Contract** if you need to save the generated file again from the page. **Preview Contract (PDF)** uses a configured converter. **Print Contract** provides a printable PDF when conversion works or the DOCX for Word.
+5. Select **Generate Contract**. MarketHub prepares the DOCX and opens its PDF in a new tab when you have print access. In the browser PDF viewer, inspect every page and choose the viewer’s **Print** control when ready.
+6. Return to MarketHub for **View PDF** or **Download DOCX**. If the browser blocks the new tab, choose **View PDF** yourself. If conversion fails, choose **Retry PDF preview** or save the completed DOCX. With scripting disabled, the server shows the same links after generation.
 
 The application opens the configured private v04 source directly. It uses available verified records and leaves missing fields blank. It can use recorded initial base rent or a saved legacy monthly agreement amount. Fixed-day rent is labeled with the recorded interval. An applicable recorded manual rate can fill the daily amount when it covers the whole selected term. The generator leaves unverified amounts blank when the period or terms are ambiguous. It does not recalculate rent, collect advance payments or change the assignment. Missing information and unavailable tenant identity details are advisory.
 
-A valid target, ownership and suitable dates when supplied are required. A missing, unreadable or incompatible DOCX needs MIS attention. The document is unissued and temporary. A generation or print request is audited. Saved legal records continue to appear in the Lease Contracts registry.
+A valid target, ownership and suitable dates when supplied are required. A missing, unreadable or incompatible template needs MIS attention. MarketHub audits generation. The signed-in operator can reopen the unissued working copy for 24 hours. To reflect changed source details after generation, open the generator again and generate a new copy. Saved legal records remain in the Lease Contracts registry.
 
 ![Fictional lease contract details](screenshots/contracts/76-unissued-working-copy.png)
 
 Figure 76. An assignment entry point loads its tenant, business, stall and recorded rent.
 
-![Fictional incomplete-information notice and enabled lease actions](screenshots/contracts/77-unissued-working-copy-warning.png)
+![Fictional generated lease with View PDF and Download DOCX](screenshots/contracts/77-unissued-working-copy-warning.png)
 
-Figure 77. Expandable advice and the actions for generating or printing a lease document.
+Figure 77. After generation, reopen the PDF or download the editable DOCX from the same saved version.
 
 ### 7.3 Review a discrepancy in saved assignment details
 
@@ -641,11 +643,11 @@ Figure 75. Review comparison for an eligible assignment.
 
 ### 7.4 Reprint an existing original
 
-Use the Lease Contracts registry for previously saved formal contract records. Open a record and select **Original DOCX**, **Printable PDF** if one exists, or **Download for printing**. The original-file checksum is verified. If saved snapshot details are unavailable, use the preserved original and refer the contract reference to MIS.
+Open a saved formal record in **Lease Contracts**. Choose **View PDF** to review and print in a new tab or **Download DOCX** to retrieve the preserved original. If only the DOCX is on file, authorized staff can prepare a PDF from that original. If saved snapshot details are unavailable, use the preserved original and refer the contract reference to MIS.
 
 ![Existing contract ready screen](screenshots/contracts/13-ready.png)
 
-Figure 13. Existing formal record with preserved download and review controls.
+Figure 13. Existing formal record with PDF and DOCX controls for the preserved original.
 
 ### 7.5 Controlled issuance and closure
 
@@ -1128,7 +1130,7 @@ Figure L09. The separate seven-day training preview shows how the current form p
 
 ### Step 11 — Staff generates and prints the lease document
 
-Choose **Generate Lease Contract** to download the unissued DOCX. With print permission, select **Print Contract** to obtain a printable PDF if conversion is available, or use Word to print the DOCX. Inspect the actual file before printing. This exercise produces an unissued file and leaves the lease registry and ledger as they were.
+Choose **Generate Contract** to prepare the unissued document and open the PDF. Inspect the pages and use the browser viewer to print. Return to the application and choose **Download DOCX** for the editable copy. The exercise leaves the lease registry and ledger as they were.
 
 ![Lifecycle lease generation](screenshots/contracts/77-unissued-working-copy-warning.png)
 

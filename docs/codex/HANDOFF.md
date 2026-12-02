@@ -1,5 +1,9 @@
 # Handoff — 2026-11-17
 
+## Lease document preview — 2026-12-02
+
+Deploy the new lease routes, controllers, services, Blade and compiled assets together. Follow `docs/STATIC_LEASE_GENERATION.md` to configure a verified LibreOffice location, service account access and cleanup. Rehearse with fictional records and inspect the actual PDF before enabling the feature on the target server. No migration or tenant, rental, payment or formal lease backfill is required.
+
 Latest Apache follow-up: resolved the live 403 at http://localhost/market-stall/ by including the scoped public Alias in backed-up XAMPP httpd.conf and adding RewriteBase /market-stall/ to public/.htaccess. Syntax, login/asset/security/other-app requests checked; no data writes. MySQL 8.4.7 migrations already exist, default admin absent; authenticated live acceptance remains. See operations/APACHE_403_FIX.md for detailed results and rollback.
 
 
