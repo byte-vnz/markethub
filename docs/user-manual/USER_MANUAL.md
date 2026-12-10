@@ -4,9 +4,9 @@
 
 # Complete User Manual
 
-**Operational reference v1.15 — prepared for LGU review**
+**Operational reference v1.16 — prepared for LGU review**
 
-**Preparation date:** 2 December 2026
+**Preparation date:** 10 December 2026
 
 **Application:** MarketHub
 
@@ -21,6 +21,7 @@ Screenshots show the actual application using synthetic records in an isolated d
 | 1.11 | 2026-12-01 | Static v04 lease generation with advisory warnings and recorded rent | LGU review pending |
 | 1.12 | 2026-12-01 | Simplified stall assignment, tagged category rates and daily rent preview | LGU review pending |
 | 1.13 | 2026-12-02 | Single-step tenant registration and administrator account controls | LGU review pending |
+| 1.16 | 2026-12-10 | Multi-stall assignment and assignment-specific financial history | LGU review pending |
 | 1.15 | 2026-12-02 | End-user focus; technical requirements moved to the System Administrator Manual | LGU review pending |
 | 1.14 | 2026-12-02 | Native lease PDF preview and editable DOCX download | LGU review pending |
 | 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
@@ -59,7 +60,7 @@ Administrators configure locations, rates, accounts and approved access. Market 
 
 ### 1.2 Capabilities and boundaries
 
-Implemented workflows cover authentication, the dashboard, markets and inventory, the stall map, tenant and business registration, assignments and renewals, rent approvals and frozen assessments, supported monthly lease contracts, billing and payment drafts and posting, financial corrections, Treasury reconciliation, receivables, twenty reports, accounts, settings and the audit log. MIS can enable fixed-day terms for new assignments following the rollout procedure.
+Implemented workflows cover authentication, the dashboard, markets and inventory, the stall map, tenant and business registration, assignments and renewals, rent approvals and frozen assessments, supported monthly lease contracts, billing and payment drafts and posting, financial corrections, Treasury reconciliation, receivables, 22 reports, accounts, settings and the audit log. MIS can enable fixed-day terms for new assignments following the rollout procedure.
 
 The current application has no self-service account profile, change-password screen, password-recovery screen, official receipt issuance, workbook import interface, separate building/zone registry, drag-and-drop map editor, arbitrary permission editor, automatic lease renewal, or dashboard widget for expiring contracts. Floor/building is a stall text field. Sections represent the configured subdivisions. Existing tenant records can be archived or deactivated; the application does not expose ordinary record deletion routes.
 
@@ -561,12 +562,22 @@ Attendance-sheet time/signature fields remain attendance-only; there is no atten
 
 ## Chapter 7 — Lease and Contract Management
 
-### 7.1 Assign a stall and review the rental assessment
+### 7.1 Assign stalls and review the rental assessments
 
 1. With MA or SA, open **Management → Stall Assignments → Assign Stall**. You can also start from the tenant profile or confirm pending selections in unified registration.
-2. Choose the available stall and the tenant’s active business. The business supplies its category. MarketHub uses its sole tagged rate automatically. If several exist, select the intended tagged rate and check the daily rent preview.
+2. Find the tenant’s active business using the tenant or business search. Filter the available stalls and select the checkbox for each stall to assign. MarketHub uses the sole tagged category rate automatically. If several exist, select the intended rate. Review each stall’s area, location, daily rent and billing interval in the summary.
 3. Open **Optional assignment details** if you have dates, a reference or remarks to record. Blank occupancy start uses today, and a blank agreement reference generates an internal `RA-` reference. If interval entry is available, choose 1 to 366 days and record daily CUSA if applicable.
-4. Click **Assign Stall**. Review the success message and any optional-details advisory. Check **Rental Information** for the saved basis or to request an authorized monthly manual override. Additional stalls can be assigned to the same tenant or business.
+4. Select **Save assignments**. Leave the agreement reference blank when selecting several stalls so each gets its own. If any stall conflicts, the whole save is cancelled. Open **Assigned Stalls** on the tenant profile to review each assignment, open its bill or payment history, request an authorized monthly rental override, or generate its lease.
+
+![Two stall selections with independent rents](screenshots/stalls/82-multi-stall-selection.png)
+
+Figure 82. Batch selection and separate rental previews for fictional stalls.
+
+![Assigned Stalls profile](screenshots/tenants/83-assigned-stalls.png)
+
+Figure 83. One tenant profile with independently managed stalls and consolidated posted balances.
+
+On **Assigned Stalls**, compare rental totals by billing frequency and use the selected stall’s actions. End only the intended assignment. Other occupancy and financial history remain available. From an occupied stall record, use **Other Stalls Occupied by This Tenant** to open a related stall for the same business.
 
 The application saves occupancy, the agreement and the frozen rental assessment together. It checks that the tenant and business are active and linked, that the stall has no conflicting occupancy, and that its active market, section, verified Inner or Outer location and positive area support the calculation. A category rate can be used for assignment at any approval status or effective date. Contracts and payments are handled separately. With no single effective monthly policy, a new assignment uses the configured fixed-day interval.
 
@@ -599,7 +610,7 @@ Figure 67. The optional fields show a seven-day interval and PHP 10.00 daily CUS
 
 ![Assignment form showing optional occupancy details and agreement reference](screenshots/stalls/71-optional-agreement-reference.png)
 
-Figure 71. Optional occupancy details. A blank agreement reference generates an internal reference on save.
+Figure 71. Earlier single-stall form with optional occupancy details. A blank agreement reference generates an internal reference on save.
 
 ![Assignment workflow](workflows/04-stall-assignment.png)
 
@@ -799,7 +810,7 @@ Figure 19. Posted internal payment record; Treasury confirmation remains separat
 1. Open **Outstanding Balances**; review bills with positive remaining balances, ordered by due date.
 2. Use the overdue option where displayed to show due dates strictly before today.
 3. Open a bill to inspect original amount, approved appended adjustments, applied payments and resulting balance.
-4. Open **Payment History**, apply the displayed filters, and open a transaction for full allocations/reversal/confirmation details.
+4. Open **Payment History**, apply the displayed filters, and open a transaction for full allocations/reversal/confirmation details. From **Assigned Stalls**, the history link shows only allocations to that assignment. When recording a payment, select the stall assignment to limit the bills available for allocation.
 5. Use the Tenant Statement of Account report with a required tenant ID for a posted-bill statement.
 
 **Expected response:** balance = posted original bill + appended adjustments − unreversed posted allocations. A fully paid bill is Paid; a positive past-due balance is Overdue; otherwise it is Partially paid when payment exists or Unpaid. Draft/posted is the document state; it is separate from these calculated payment labels. **Validation:** an empty receivables list may mean no posted positive balances, not no tenants. **Common mistake:** adding draft payments to collected totals or assuming “pending Treasury” means unposted. Posted pending-confirmation payments already affect balances and collection totals.
@@ -888,7 +899,7 @@ Figure 21. Actual report catalog; report access depends on its permission.
 
 Figure 22. Tenant Statement of Account for the assessed November bill and partial payment.
 
-### 10.2 All twenty reports and supported filters
+### 10.2 Reports and supported filters
 
 **Filter key:** M = Market ID; S = Section ID; St = Stall ID; T = Tenant ID; O = Officer ID; D = From/To date range; BC = Business category ID; L = Assessed location. Date basis is stated per report. All named permissions below are in addition to normal authentication/active-account requirements. Catalog access itself requires `reports.view`.
 
@@ -906,6 +917,8 @@ Figure 22. Tenant Statement of Account for the assessed November bill and partia
 | Collections by Market / Section | Effective allocations grouped by market and section. | reports.view | M, S, St, T, O, D by payment date. |
 | Outstanding Receivables | Posted bills with a positive current balance. Fixed-day rows include coverage and record-only CUSA. | reports.financial + reports.personal | M, S, St, T, D by due date. |
 | Overdue Rental Accounts | Positive posted balances with due dates before today. Fixed-day rows include coverage and record-only CUSA. | reports.financial + reports.personal | M, S, St, T, D by due date. |
+| Collections by Stall | Effective posted payment allocations grouped by physical stall. | reports.financial | M, S, St, T, O, D by payment date. |
+| Collections by Tenant | Effective posted allocations grouped by tenant without counting a receipt twice. | reports.financial + reports.personal | M, S, St, T, O, D by payment date. |
 | Tenant Statement of Account | Current totals for the selected tenant's posted bills. Fixed-day rows include coverage and record-only CUSA. | reports.personal | T required; M, S, St, D by due date. |
 | Payment Transaction History | Payment reference/date/tenant/amount/method/receipt/officer and derived reversal/reconciliation status; includes drafts/voids unless filtered. | reports.financial + reports.personal | T, O, D by payment date; M/S/St through allocated bills; status supported as request parameter. |
 | Rental Rate History | Market, classification, amount, effective dates, approval reference/status. | rates.view | M, D by effective-from; no tenant/stall filter. |
@@ -1109,7 +1122,7 @@ Figure L08. Actual map/detail screen; occupancy colors are separate from payment
 
 1. Select **TRAIN-A-001** for Elena’s Vegetables business. Enter **2026-11-01** start and **2027-01-31** end. The earlier exercise uses a unique training agreement reference. The current form generates an internal reference if the field is blank.
 2. Review the preview showing the Outer rate and November rent plus CUSA of **8,364.00**. Record up to two assignment helpers where applicable.
-3. Select **Assign Stall** and review the resulting profile, assessment and occupied status.
+3. Select **Save assignments** and review the resulting profile, assessment and occupied status.
 
 **Input:** linked stall/business, a rate choice when several are tagged, and any known dates or reference. **Expected:** active assignment, frozen rental assessment and occupied stall. **Validation:** confirmation rechecks location, ownership, tagged rate and per-stall availability. Treat the preview as an estimate until the assignment saves. Prepare any lease separately.
 

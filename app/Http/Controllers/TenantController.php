@@ -304,6 +304,12 @@ class TenantController extends Controller
         abort_unless(is_string($tab), 404);
         abort_unless(isset($tabs[$tab]), 404);
         $data = compact('record','tabs','tab','canManageAccounts');
+        $rentalAssignmentId = $tab === 'rental'
+            ? (request()->validate(['assignment_id'=>'nullable|integer'])['assignment_id'] ?? null) : null;
+        if ($rentalAssignmentId !== null) {
+            abort_unless($record->assignments()->whereKey($rentalAssignmentId)->exists(), 404);
+        }
+        $data['rentalAssignmentId'] = $rentalAssignmentId;
         $data['hasAccountObligations'] = $canManageAccounts && $record->isActiveAccount() && (
             $record->assignments()->where('status','active')->exists() || $record->contracts()->exists() ||
             Ledger::bills()->where('tenant_id', $record->id)->whereRaw(Ledger::balanceSql().'>0')->exists()
@@ -313,6 +319,9 @@ class TenantController extends Controller
         }
         if (in_array($tab, ['assignments','rental','helpers'], true)) {
             $data['profileAssignments'] = $record->assignments()->with('stall.market','stall.section','stall.category','business.businessCategory')
+                ->when($rentalAssignmentId !== null, function ($query) use ($rentalAssignmentId) {
+                    $query->whereKey($rentalAssignmentId);
+                })
                 ->when($actor->can('billing.view') || ($tab === 'assignments' && $actor->can('contracts.create')), function ($query) {
                     $query->with('agreement.assessment');
                 })
@@ -320,6 +329,45 @@ class TenantController extends Controller
                     $query->withCount(['rentalOverrides as pending_override_count'=>fn ($overrides) => $overrides->where('status', 'pending')]);
                 })
                 ->orderByDesc('start_date')->orderByDesc('id')->paginate(15)->withQueryString();
+        }
+        if ($tab === 'assignments') {
+            $active = $record->assignments()->whereNotNull('active_stall_id');
+            $data['assignmentCount'] = (clone $active)->count();
+            if ($actor->can('billing.view')) {
+                $totals = Ledger::bills()->where('tenant_id', $record->id)->toBase()
+                    ->selectRaw('COALESCE(SUM('.Ledger::totalSql().'), 0) AS billed, COALESCE(SUM('.Ledger::paidSql().'), 0) AS paid')
+                    ->first();
+                $data['assignmentLedger'] = [
+                    'Posted bills' => bcadd((string) $totals->billed, '0', 2),
+                    'Applied payments' => bcadd((string) $totals->paid, '0', 2),
+                    'Outstanding balance' => bcsub((string) $totals->billed, (string) $totals->paid, 2),
+                ];
+                $data['rentTotals'] = [];
+                $data['unquotedAssignments'] = 0;
+                $month = today()->format('Y-m');
+                foreach ($active->with('agreement.assessment')->get() as $row) {
+                    $initial = AssignmentRental::initial($row);
+                    if ($initial && $initial->isFixedDays()) {
+                        $key = 'Rent per '.$initial->billing_days.' days';
+                        $amount = $initial->total_monthly_rental_cusa;
+                    } elseif ($initial && $actor->can('rentals.override.view')) {
+                        [$quote] = AssignmentRental::quote($row, $month);
+                        $key = 'Monthly rent and CUSA for '.$month;
+                        $amount = $quote['total_monthly_rental_cusa'] ?? null;
+                    } elseif ($initial) {
+                        $key = 'Initial assessed monthly rent and CUSA';
+                        $amount = $initial->total_monthly_rental_cusa;
+                    } else {
+                        $key = 'Legacy monthly rent';
+                        $amount = optional($row->agreement)->monthly_amount;
+                    }
+                    if ($amount === null) {
+                        $data['unquotedAssignments']++;
+                        continue;
+                    }
+                    $data['rentTotals'][$key] = bcadd($data['rentTotals'][$key] ?? '0.00', $amount, 2);
+                }
+            }
         }
         if ($tab === 'rental') {
             $data['period'] = request()->validate(['period'=>'nullable|date_format:Y-m'])['period'] ?? today()->format('Y-m');
@@ -350,7 +398,11 @@ class TenantController extends Controller
             $data['lastPayment'] = $actor->can('payments.view') ? $record->payments()->effective()->latest('payment_date')->latest('id')->first() : null;
         }
         if (in_array($tab, ['overview','rental'], true) && $actor->can('billing.view')) {
-            $data['balance'] = Ledger::sum(Ledger::bills()->where('tenant_id', $record->id), Ledger::balanceSql());
+            $bills = Ledger::bills()->where('tenant_id', $record->id);
+            if ($rentalAssignmentId !== null) {
+                $bills->where('stall_assignment_id', $rentalAssignmentId);
+            }
+            $data['balance'] = Ledger::sum($bills, Ledger::balanceSql());
         }
         if ($tab === 'payments') {
             $data['profilePayments'] = $record->payments()->with('reversal')->latest('payment_date')->latest('id')->paginate(15)->withQueryString();

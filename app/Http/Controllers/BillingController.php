@@ -13,11 +13,15 @@ class BillingController extends Controller
         $this->authorize("billing.view");
         $q = RentalBill::with("tenant", "stall");
         $filters = $r->validate([
-            'tenant_id'=>'nullable|integer', 'period'=>'nullable|date_format:Y-m', 'period_start'=>'nullable|date_format:Y-m-d',
+            'tenant_id'=>'nullable|integer', 'assignment_id'=>'nullable|integer',
+            'period'=>'nullable|date_format:Y-m', 'period_start'=>'nullable|date_format:Y-m-d',
         ]);
         $tenantId = $filters['tenant_id'] ?? null;
         if ($tenantId !== null) {
             $q->where('tenant_id', $tenantId);
+        }
+        if (isset($filters['assignment_id'])) {
+            $q->where('stall_assignment_id', $filters['assignment_id']);
         }
         if (!empty($filters['period_start'])) {
             $q->where('period', $filters['period_start']);
@@ -102,6 +106,10 @@ class BillingController extends Controller
         $q = Ledger::bills()
             ->with("tenant", "stall")
             ->whereRaw(Ledger::balanceSql() . ">0");
+        $assignmentId = $r->validate(['assignment_id'=>'nullable|integer'])['assignment_id'] ?? null;
+        if ($assignmentId !== null) {
+            $q->where('stall_assignment_id', $assignmentId);
+        }
         if ($r->filled("tenant_id")) {
             $q->where("tenant_id", $r->tenant_id);
         }

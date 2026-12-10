@@ -85,7 +85,16 @@ class UnifiedIntegrationTest extends TestCase
         $this->assertSame('reports.financial',$types['rental-assessments'][1]);
         $this->assertSame('contracts.view',$types['lease-contract-registry'][1]);
         $this->assertSame('rentals.override.report',$types['rental-overrides'][1]);
-        $this->assertCount(20,$types);
+        $this->assertSame('reports.financial', $types['collections-by-stall'][1]);
+        $this->assertSame('reports.financial', $types['collections-by-tenant'][1]);
+        $this->assertCount(22,$types);
+        [$user] = $this->fixtures();
+        $user->syncRoles([]);
+        $user->givePermissionTo('reports.view', 'reports.financial');
+        $user->unsetRelation('roles')->unsetRelation('permissions');
+        $this->get('/reports/collections-by-stall')->assertOk();
+        $this->get('/reports/collections-by-tenant')->assertForbidden();
+        $this->get('/reports')->assertOk()->assertDontSee('Collections by Tenant');
     }
 
     public function test_map_location_filters_and_authorized_business_details_preserve_viewer_privacy()

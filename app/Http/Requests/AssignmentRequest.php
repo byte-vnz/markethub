@@ -10,6 +10,7 @@ class AssignmentRequest extends FormRequest
     public function rules()
     {
         $transfer = $this->routeIs("assignments.transfer");
+        $batch = $this->routeIs('assignments.store');
         $rules = [
             "stall_id" => "required|integer|exists:stalls,id",
             "business_id" => ($transfer ? 'required' : 'nullable')."|integer|exists:businesses,id",
@@ -22,6 +23,13 @@ class AssignmentRequest extends FormRequest
             "concurrent_authorization_reference" => "nullable|string|max:120",
             "concurrent_authorization_reason" => "nullable|string|max:1000",
         ];
+        if ($batch) {
+            $rules['stall_id'] = $this->filled('stall_ids')
+                ? 'prohibited'
+                : 'required|integer|exists:stalls,id';
+            $rules['stall_ids'] = 'nullable|required_without:stall_id|array|min:1|max:50';
+            $rules['stall_ids.*'] = 'required|integer|distinct|exists:stalls,id';
+        }
         return $rules + self::billingTermsRules() + ($transfer
             ? ["reason" => "required|string|min:5|max:1000"]
             : ["tenant_id" => "nullable|required_without:business_id|integer|exists:tenants,id"]);

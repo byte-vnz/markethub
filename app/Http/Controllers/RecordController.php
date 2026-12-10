@@ -12,7 +12,9 @@ use App\Models\{
     RentalAgreement,
     StallAssignment,
 };
-use App\Services\{Audit, SectionService};
+use App\Services\{Audit, Ledger, SectionService};
+use App\Models\PaymentAllocation;
+use App\Support\AssignmentRental;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -334,10 +336,37 @@ class RecordController extends Controller
         }
         $record = $spec["model"]::findOrFail($id);
         $this->authorize("view", $record);
+        $details = [];
         if ($type === 'stalls') {
             $record->load('currentAssignment.tenant','currentAssignment.business.businessCategory','currentAssignment.agreement.assessment');
+            $assignment = $record->currentAssignment;
+            $actor = request()->user();
+            if ($assignment && $actor->can('tenants.view') && $actor->can('assignments.view')) {
+                $details['otherStalls'] = StallAssignment::with('stall.market')
+                    ->where('tenant_id', $assignment->tenant_id)->where('business_id', $assignment->business_id)
+                    ->whereNotNull('active_stall_id')->where('id', '<>', $assignment->id)->orderBy('stall_id')->get();
+            }
+            if ($assignment && $actor->can('billing.view')) {
+                $bills = Ledger::bills()->where('stall_assignment_id', $assignment->id);
+                $details['stallBalance'] = Ledger::sum($bills, Ledger::balanceSql());
+                $details['latestBill'] = (clone $bills)->orderByDesc('period')->orderByDesc('id')->first();
+                $details['currentRent'] = $actor->can('rentals.override.view')
+                    && !optional(AssignmentRental::initial($assignment))->isFixedDays()
+                    ? AssignmentRental::quote($assignment, today()->format('Y-m'))[0] : null;
+            }
+            if ($assignment && $actor->can('payments.view')) {
+                $details['lastStallPayment'] = PaymentAllocation::with('payment')
+                    ->join('payments', 'payments.id', '=', 'payment_allocations.payment_id')
+                    ->whereHas('bill', function ($query) use ($assignment) {
+                        $query->where('stall_assignment_id', $assignment->id);
+                    })
+                    ->whereHas('payment', function ($query) { $query->effective(); })
+                    ->selectRaw('payment_allocations.payment_id, SUM(payment_allocations.amount) AS amount')
+                    ->groupBy('payment_allocations.payment_id', 'payments.payment_date')
+                    ->orderByDesc('payments.payment_date')->orderByDesc('payment_allocations.payment_id')->first();
+            }
         }
-        return view("records.show", compact("type", "spec", "record"));
+        return view("records.show", compact("type", "spec", "record") + $details);
     }
     private function check($ok, $message)
     {

@@ -5,7 +5,7 @@ Version 1.14, prepared 2 December 2026 for LGU review. This revision covers nati
 When reassociating an orphan business, supply the target tenant identifier to select its verified owner. Supply the required receipt, payment, financial approval and legal references in their respective workflows.
 
 ## Read and download
-- User Manual source: USER_MANUAL.md (14 chapters, 19-step lifecycle, 50 permission rows, 20 reports).
+- User Manual source: USER_MANUAL.md (14 chapters, 19-step lifecycle, 50 permission rows, 22 reports).
 - Quick guide source: QUICK_REFERENCE_GUIDE.md.
 - Exports: exports/Market_Stall_User_Manual.pdf, Market_Stall_User_Manual.docx and Quick_Reference_Guide.pdf.
 - Actual screenshots: screenshots/; index and evidence: SCREENSHOT_INDEX.md and COVERAGE_MATRIX.md.

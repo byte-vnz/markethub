@@ -19,6 +19,15 @@ class Stall extends Model
             $section->where('market_sections.status', 'active')->whereColumn('market_sections.market_id', 'stalls.market_id');
         });
     }
+
+    public function scopeAvailableForAssignment($query)
+    {
+        return $query->whereIn('status', ['vacant', 'reserved'])
+            ->inActiveSection()
+            ->whereIn('location_type', ['inner', 'outer'])->where('area', '>', 0)
+            ->whereHas('market', function ($market) { $market->where('status', 'active'); })
+            ->whereDoesntHave('currentAssignment');
+    }
     public function category()
     {
         return $this->belongsTo(StallCategory::class, "stall_category_id");

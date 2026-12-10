@@ -1,14 +1,14 @@
 flowchart TD
     N0["Stall manager: Verify area and Inner or Outer location in Stall Management."]
-    N1["Assignment manager: Choose an available stall and the active business of the tenant."]
+    N1["Assignment manager: Choose the active business and select one or more available stalls."]
     N0 --> N1
     N2["Assignment manager: Choose the rate when several are tagged to the category."]
     N1 --> N2
-    N3["Application: Preview daily rent using the Inner minimum or Outer maximum and verified area."]
+    N3["Application: Preview each stall’s daily rent from the Inner minimum or Outer maximum and verified area."]
     N2 --> N3
-    N4["Assignment manager: Click Assign Stall. Occupancy start defaults to today."]
+    N4["Assignment manager: Select Save assignments. Occupancy start defaults to today."]
     N3 --> N4
-    N5["Application: Prevent overlapping occupancy and save the assignment, agreement and assessment together."]
+    N5["Application: Prevent overlapping occupancy. Save all selected stalls and their separate agreements and assessments together."]
     N4 --> N5
     N6["Authorized viewer: Check the occupied stall and saved rent. Request a monthly override if needed."]
     N5 --> N6

@@ -215,3 +215,7 @@ Read `docs/operations/TENANT_ACCOUNT_STATUS.md`. Batch 5 ran on the verified loc
 Verification passed 336 SQLite tests with 2,704 assertions and 5 disposable MySQL tests with 98 assertions. The local read-only smoke checks returned HTTP 200, and Chrome verified the one-save form and administrator account controls. See `docs/user-manual/VERIFICATION.md` for Help, keyboard and document checks.
 
 For a separate DBA activation, use `database/scripts/activate_draft_tenants.sql` and the runbook in `docs/operations/TENANT_ACCOUNT_STATUS.md`. The standalone journal covers only non-deleted drafts and allows a scoped rollback before application writes resume. The Laravel migration still handles the full account rollout. The standalone path was tested on disposable MySQL 8.4.7.
+
+## Independent stall assignments — 2026-12-10
+
+The existing assignment, agreement, assessment, bill and payment allocation keys support multiple stalls for one tenant and business. The assignment page offers atomic batch saves with stall-specific frozen rent and a separate agreement per stall. Keep the unique active stall key and overlap validation. Existing monthly override approval, payment allocations, historical records and individual v04 lease generation remain authoritative. For staging checks and rollback, see docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md. Deploy the source, built assets and v1.16 Help exports together. This change adds no migration, seed or production data action.

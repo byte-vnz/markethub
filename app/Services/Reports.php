@@ -15,6 +15,8 @@ class Reports
         "daily-collections" => ["Daily Collections", "reports.view"],
         "collections-by-cashier" => ["Collections by Cashier", "reports.financial"],
         "collections-by-location" => ["Collections by Market / Section", "reports.view"],
+        "collections-by-stall" => ["Collections by Stall", "reports.financial"],
+        "collections-by-tenant" => ["Collections by Tenant", "reports.financial"],
         "receivables" => ["Outstanding Receivables", "reports.financial"],
         "overdue" => ["Overdue Rental Accounts", "reports.financial"],
         "tenant-statement" => ["Tenant Statement of Account", "reports.personal"],
@@ -42,7 +44,7 @@ class Reports
             unset($filters['tenant_id']);
         }
         if (!in_array($type, ['legacy', 'collection-summary', 'daily-collections', 'collections-by-cashier',
-            'collections-by-location', 'payment-history'], true)) {
+            'collections-by-location', 'collections-by-stall', 'collections-by-tenant', 'payment-history'], true)) {
             unset($filters['recorded_by']);
         }
         return $filters;
@@ -142,6 +144,8 @@ class Reports
                 "daily-collections",
                 "collections-by-cashier",
                 "collections-by-location",
+                "collections-by-stall",
+                "collections-by-tenant",
             ])
         ) {
             $q = DB::table("payment_allocations AS pa")
@@ -162,6 +166,8 @@ class Reports
                 "daily-collections" => ["p.payment_date", "payment_date"],
                 "collections-by-cashier" => ["u.name", "officer"],
                 "collections-by-location" => ["m.name", "market"],
+                "collections-by-stall" => ["s.code", "stall"],
+                "collections-by-tenant" => ["t.reference", "tenant_reference"],
             ][$type];
             $q->selectRaw(
                 $group[0] .
@@ -176,6 +182,13 @@ class Reports
             }
             if ($type === "collections-by-cashier") {
                 $q->groupBy("u.id");
+            }
+            if ($type === 'collections-by-stall') {
+                $q->addSelect('m.name AS market', 's.id AS stall_id')->groupBy('m.id', 'm.name', 's.id');
+            }
+            if ($type === 'collections-by-tenant') {
+                $q->join('tenants AS t', 't.id', '=', 'p.tenant_id')
+                    ->addSelect('t.name AS tenant')->groupBy('t.id', 't.name');
             }
             $date = "p.payment_date";
             $marketColumn = "s.market_id";

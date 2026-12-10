@@ -127,3 +127,8 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 | 79 | [Save Registration](screenshots/tenants/79-save-registration.png) | 1440 × 1060 |
 | 80 | [Account deactivation dialog](screenshots/tenants/80-tenant-deactivation.png) | 1440 × 1060 |
 | 81 | [Inactive account with reactivation action](screenshots/tenants/81-inactive-account.png) | 1440 × 1060 |
+
+## Independent stall assignments (v1.16)
+
+- Figure 82 shows the fictional multi-stall selection and server-calculated previews.
+- Figure 83 shows the same tenant’s Assigned Stalls section and per-assignment actions.

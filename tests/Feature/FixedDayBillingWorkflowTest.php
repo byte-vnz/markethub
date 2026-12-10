@@ -131,6 +131,99 @@ class FixedDayBillingWorkflowTest extends TestCase
             ->assertSee('Records only')->assertSee('2026-11-15');
     }
 
+    public function test_multiple_stalls_save_atomically_for_an_existing_business()
+    {
+        config(['billing.fixed_day_enabled'=>true]);
+        $inner = $this->stall('INNER');
+        $original = $this->assignment('EXISTING', '2026-11-02');
+        $outer = $this->stall('OUTER');
+        $outer->update(['location_type'=>'outer','area'=>'15.00']);
+        $payload = ['business_id'=>$original->business_id, 'start_date'=>'2026-11-02'];
+
+        $this->post(route('assignments.store'), $payload + ['stall_ids'=>[$inner->id, $original->stall_id]])
+            ->assertSessionHasErrors('assignment');
+        $this->assertSame('vacant', $inner->fresh()->status);
+        $this->post(route('assignments.store'), $payload + ['stall_ids'=>[$inner->id, $inner->id]])
+            ->assertSessionHasErrors('stall_ids.0');
+        $this->post(route('assignments.store'), $payload + ['stall_ids'=>[$outer->id, $inner->id]])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $assignments = $original->tenant->assignments()->with('agreement.assessment')->get()->keyBy('stall_id');
+        $this->assertCount(3, $assignments);
+        $this->assertSame('23.75', $assignments[$inner->id]->agreement->assessment->daily_rental);
+        $this->assertSame('75.00', $assignments[$outer->id]->agreement->assessment->daily_rental);
+        $this->assertSame(1, Tenant::count());
+        $this->assertSame(1, Business::count());
+        $overview = \App\Services\Ledger::dashboard($this->market->id, '2026-11-01', '2026-11-30');
+        $this->assertSame(1, $overview['activeTenants']);
+        $this->assertSame(1, $overview['multipleStallTenants']);
+        $this->assertSame(0, $overview['availableStalls']);
+        $this->assertSame(3, (int) $overview['sections']->first()->occupied);
+        $first = $assignments[$inner->id];
+        $second = $assignments[$outer->id];
+        $bills = ['billing_mode'=>'fixed_days','period_start'=>'2026-11-02','due_date'=>'2026-11-30',
+            'assignment_ids'=>[$first->id,$second->id]];
+        $this->post(route('billing.generate'), $bills)->assertSessionHasNoErrors();
+        $this->post(route('billing.generate'), $bills)->assertSessionHasNoErrors();
+        $this->assertSame(2, RentalBill::count());
+        $firstBill = $first->bills()->firstOrFail();
+        $secondBill = $second->bills()->firstOrFail();
+        $this->assertSame('166.25', $firstBill->amount);
+        $this->assertSame('525.00', $secondBill->amount);
+        $this->post(route('billing.post', $firstBill))->assertSessionHasNoErrors();
+        $this->post(route('billing.post', $secondBill))->assertSessionHasNoErrors();
+        $this->get(route('payments.create', ['tenant_id'=>$original->tenant_id,'assignment_id'=>$first->id]))
+            ->assertOk()->assertSee($firstBill->reference)->assertDontSee($secondBill->reference);
+        $paymentInput = ['tenant_id'=>$original->tenant_id,'assignment_id'=>$first->id,'payment_date'=>today()->toDateString(),
+            'amount'=>'50.00','method'=>'cash','receipt_reference'=>'MULTI-FICTIONAL','idempotency_key'=>(string) Str::uuid()];
+        $this->post(route('payments.store'), $paymentInput + ['allocations'=>[$secondBill->id=>'50.00']])
+            ->assertSessionHasErrors();
+        $this->post(route('payments.store'), $paymentInput + ['allocations'=>[$firstBill->id=>'50.00']])
+            ->assertSessionHasNoErrors();
+        $payment = \App\Models\Payment::where('receipt_reference','MULTI-FICTIONAL')->firstOrFail();
+        $this->post(route('payments.post', $payment))->assertSessionHasNoErrors();
+        $this->assertSame('116.25', $firstBill->fresh()->balance());
+        $this->assertSame('525.00', $secondBill->fresh()->balance());
+        $this->get(route('records.show',['tenants',$original->tenant_id,'tab'=>'assignments']))
+            ->assertOk()->assertSee('641.25')->assertSee('Assigned Stalls');
+        $this->get(route('records.show',['stalls',$inner->id]))
+            ->assertOk()->assertSee('Other Stalls Occupied by This Tenant')->assertSee('116.25')->assertSee('50.00');
+        $this->get(route('records.show',['tenants',$original->tenant_id,'tab'=>'rental','assignment_id'=>$first->id]))
+            ->assertOk()->assertSee('116.25')->assertDontSee('641.25');
+        $this->get(route('receivables',['assignment_id'=>$first->id]))
+            ->assertOk()->assertSee($firstBill->reference)->assertDontSee($secondBill->reference);
+        $this->get(route('payments.index',['assignment_id'=>$second->id]))
+            ->assertOk()->assertDontSee('MULTI-FICTIONAL');
+        unset($paymentInput['assignment_id']);
+        $splitInput = array_replace($paymentInput, [
+            'amount'=>'21.00', 'receipt_reference'=>'SPLIT-FICTIONAL', 'idempotency_key'=>(string) Str::uuid(),
+        ]);
+        $this->post(route('payments.store'), $splitInput + ['allocations'=>[$firstBill->id=>'10.00',$secondBill->id=>'11.00']])
+            ->assertSessionHasNoErrors();
+        $split = \App\Models\Payment::where('receipt_reference','SPLIT-FICTIONAL')->firstOrFail();
+        $this->post(route('payments.post', $split))->assertSessionHasNoErrors();
+        $this->get(route('payments.index',['assignment_id'=>$second->id]))
+            ->assertOk()->assertSee('SPLIT-FICTIONAL')->assertSee('11.00')->assertDontSee('21.00');
+        $this->get(route('payments.index',['assignment_id'=>$second->id,'stall_id'=>$inner->id]))
+            ->assertOk()->assertDontSee('SPLIT-FICTIONAL');
+        $this->get(route('payments.show', $split))->assertOk()->assertSee('21.00');
+        $collections = \App\Services\Reports::query('collections-by-stall', [])->pluck('collected','stall');
+        $this->assertSame('60.00', bcadd((string) $collections['INNER'], '0', 2));
+        $this->assertSame('11.00', bcadd((string) $collections['OUTER'], '0', 2));
+        $tenantCollection = \App\Services\Reports::query('collections-by-tenant', [])->first();
+        $this->assertSame('71.00', bcadd((string) $tenantCollection->collected, '0', 2));
+        $this->get(route('reports.show',['type'=>'collections-by-tenant','format'=>'print']))
+            ->assertOk()->assertSee($original->tenant->name);
+        $this->post(route('assignments.end', $first), ['end_date'=>'2026-11-08','reason'=>'Fictional closure'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('active', $second->fresh()->status);
+        $this->assertSame('active', $original->tenant->fresh()->status);
+        $this->assertSame('106.25', $firstBill->fresh()->balance());
+        $this->post(route('assignments.store'), $payload + ['stall_id'=>$inner->id,'start_date'=>'2026-11-09'])
+            ->assertSessionHasErrors('assignment');
+        $this->post(route('assignments.store'), array_replace($payload, ['stall_id'=>$inner->id,'start_date'=>'2026-11-09']))
+            ->assertSessionHasNoErrors();
+    }
+
     private function assignment(string $code, string $start, array $terms = [])
     {
         $stall = $this->stall($code);

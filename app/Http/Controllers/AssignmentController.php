@@ -11,6 +11,9 @@ class AssignmentController extends Controller
     {
         $this->authorize("assignments.view");
         $q = StallAssignment::with("stall", "tenant", "business", "agreement.assessment");
+        if ($r->filled('assignment_id')) {
+            $q->whereKey($r->validate(['assignment_id'=>'required|integer'])['assignment_id']);
+        }
         if ($r->filled("tenant_id")) {
             $q->where("tenant_id", $r->tenant_id);
         }
@@ -25,11 +28,8 @@ class AssignmentController extends Controller
     {
         $this->authorize("assignments.manage");
         return view("assignments.form", [
-            "stalls" => Stall::whereIn("status", ["vacant", "reserved"])
-                ->inActiveSection()
-                ->whereIn('location_type', ['inner', 'outer'])->where('area', '>', 0)
-                ->whereHas('market', function ($query) { $query->where('status', 'active'); })
-                ->with("market")
+            "stalls" => Stall::availableForAssignment()
+                ->with("market", "section")
                 ->orderBy("code")
                 ->get(),
             "businesses" => $this->businesses()->with("tenant")
@@ -40,22 +40,32 @@ class AssignmentController extends Controller
     }
     public function store(AssignmentRequest $r, AssignmentService $s)
     {
-        $assignment = $s->assign($r->user(), $r->validated());
+        $data = $r->validated();
+        $assignments = isset($data['stall_ids'])
+            ? $s->assignMany($r->user(), $data['stall_ids'], $data)
+            : collect([$s->assign($r->user(), $data)]);
+        $assignment = $assignments->first();
+        $batch = $assignments->count() > 1;
         $response = redirect()
-            ->route("assignments.index")
-            ->with("success", "Stall assigned successfully.");
+            ->route("assignments.index", $batch ? ['tenant_id'=>$assignment->tenant_id] : [])
+            ->with("success", $batch ? $assignments->count().' stalls assigned successfully.' : "Stall assigned successfully.");
         $assessment = $assignment->agreement->assessment;
         $warnings = [];
         if (!$assignment->tenant->phone || !$assignment->business->permit_reference || !$assignment->end_date) {
             $warnings[] = 'Some optional tenant, permit or term details are incomplete and can be added later.';
         }
-        if ($assessment->isFixedDays() && !config('billing.fixed_day_enabled')) {
-            $warnings[] = 'No single effective monthly policy was available. Base rent uses the configured '.$assessment->billing_days.'-day interval.';
+        if (!config('billing.fixed_day_enabled') && $assignments->contains(function ($row) {
+            return $row->agreement->assessment->isFixedDays();
+        })) {
+            $warnings[] = $batch
+                ? 'Stalls without a single effective monthly policy use the configured fixed-day interval.'
+                : 'No single effective monthly policy was available. Base rent uses the configured '.$assessment->billing_days.'-day interval.';
         }
         if ($warnings) {
             $response->with('assignment_warning', implode(' ', $warnings));
         }
-        if (!$assessment->isFixedDays() && $r->user()->can('rentals.override.request')
+        if ($assignments->contains(function ($row) { return !$row->agreement->assessment->isFixedDays(); })
+            && $r->user()->can('rentals.override.request')
             && $r->user()->can('tenants.view') && $r->user()->can('billing.view')) {
             $response->with('assignment_rental_tenant_id', $assignment->tenant_id);
         }

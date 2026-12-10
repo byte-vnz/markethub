@@ -22,6 +22,7 @@ class PaymentRequest extends FormRequest
         return [
             "replacement_of_id" => "nullable|integer|exists:payments,id",
             "tenant_id" => "required|integer|exists:tenants,id",
+            "assignment_id" => "nullable|integer",
             "payment_date" => "required|date_format:Y-m-d",
             "amount" => 'required|regex:/^\d{1,12}(\.\d{1,2})?$/',
             "method" => "required|in:cash,bank_transfer,check",

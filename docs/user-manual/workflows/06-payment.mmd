@@ -3,9 +3,9 @@ flowchart TD
     N0 -->|Validation fails| F0["Check eligibility, cycle, due date and coverage."]
     N1["Posting officer: Review amount and coverage. Fixed-day CUSA is for reference. Explicitly post."]
     N0 --> N1
-    N2["Collection officer: Enter payment date, method, reference and exact positive amount"]
+    N2["Collection officer: Choose the stall assignment, then enter payment details and the exact amount"]
     N1 --> N2
-    N3["Application: Check receipt history and allocate entire amount to tenant posted bills"]
+    N3["Application: Check the receipt and apply the amount to the explicitly selected posted bills"]
     N2 --> N3
     N3 -->|Validation fails| F3["Reject overpayment, duplicate reference or allocation mismatch"]
     N4["Posting officer: Review draft and post; allocations reduce ledger balance"]

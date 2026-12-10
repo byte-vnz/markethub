@@ -11,6 +11,7 @@ class PaymentService
         $d = Validator::make($data, [
             "replacement_of_id" => "nullable|integer|exists:payments,id",
             "tenant_id" => "required|integer|exists:tenants,id",
+            "assignment_id" => "nullable|integer",
             "payment_date" => "required|date_format:Y-m-d|before_or_equal:today",
             "amount" => "required",
             "method" => "required|in:cash,bank_transfer,check",
@@ -30,7 +31,14 @@ class PaymentService
             $this->check(ctype_digit((string) $id), "Invalid bill identifier.");
             $d["allocations"][$id] = Money::positive($amount);
         }
+        $assignmentId = $d['assignment_id'] ?? null;
+        unset($d['assignment_id']);
         $hash = hash("sha256", json_encode($d));
+        if ($assignmentId !== null) {
+            $this->check(RentalBill::whereIn('id', array_keys($d['allocations']))
+                ->where('tenant_id', $d['tenant_id'])->where('stall_assignment_id', $assignmentId)->count() === count($d['allocations']),
+                'All allocations must belong to the selected stall assignment.');
+        }
         return DB::transaction(function () use ($actor, $d, $hash) {
             Tenant::withTrashed()->whereKey($d["tenant_id"])->lockForUpdate()->firstOrFail();
             $existing = Payment::where("idempotency_key", $d["idempotency_key"])->first();

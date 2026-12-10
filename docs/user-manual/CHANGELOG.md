@@ -1,5 +1,9 @@
 # Documentation revisions
 
+## Version 1.16 — 2026-12-10
+
+Documented batch assignment, assignment-specific billing and payment actions, occupancy by section and collections by stall or tenant.
+
 ## User Manual end-user focus v1.15 — 2026-12-02
 
 Documentation-only revision: removed former Section 1.3 Requirements and access and all three associated paragraphs. Introduction terms and workflow guidance are now 1.3 and 1.4. Moved retained infrastructure, compatibility, converter and deployment guidance to `docs/SYSTEM_ADMINISTRATOR_MANUAL.md` and linked existing operational runbooks. Removed duplicated local-address/stack/setup details from operator-facing sources, preserving operational privacy, access, approvals, screenshots and workflows. No application, database, security control or business rule changed.

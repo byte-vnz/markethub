@@ -119,3 +119,7 @@ Use the existing role grants for active profile editing. Restrict account state 
 ## Lease preview storage — 2026-12-02
 
 Retain unissued document versions with an encrypted private-file record, checksums and worker locking. Keep the existing 24-hour working-copy policy and audit event. For historical DOCX-only leases, cache a checksum-bound PDF next to the original and preserve the formal record and its existing document paths. Print using the browser PDF viewer. Retain the existing authorization grants and local LibreOffice dependency.
+
+## Independent stall assignments — 2026-12-10
+
+The existing assignment, agreement, assessment, bill and payment allocation keys support multiple stalls for one tenant and business. The assignment page offers atomic batch saves with stall-specific frozen rent and a separate agreement per stall. Keep the unique active stall key and overlap validation. Existing monthly override approval, payment allocations, historical records and individual v04 lease generation remain authoritative. For staging checks and rollback, see docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md. Deploy the source, built assets and v1.16 Help exports together. This change adds no migration, seed or production data action.

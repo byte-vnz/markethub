@@ -6,6 +6,39 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 class AssignmentService
 {
+    public function assignMany(User $actor, array $stallIds, array $data)
+    {
+        $this->authorize($actor);
+        sort($stallIds, SORT_NUMERIC);
+        if (count($stallIds) > 1 && trim($data['agreement_reference'] ?? '') !== '') {
+            throw ValidationException::withMessages([
+                'agreement_reference' => 'Leave the reference blank to generate a separate reference for each stall.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($actor, $stallIds, $data) {
+            $tenantId = $data['tenant_id'] ?? Business::whereKey($data['business_id'])->value('tenant_id');
+            $tenant = Tenant::withTrashed()->whereKey($tenantId)->lockForUpdate()->firstOrFail();
+            $this->check($tenant->isActiveAccount(), 'Choose an active tenant for a new assignment.');
+            Stall::whereIn('id', $stallIds)->orderBy('id')->lockForUpdate()->get();
+            $assignments = collect();
+            foreach ($stallIds as $stallId) {
+                try {
+                    $assignments->push($this->assign($actor, ['stall_id' => $stallId] + $data));
+                } catch (ValidationException $error) {
+                    if (!isset($error->errors()['assignment'])) {
+                        throw $error;
+                    }
+                    $code = Stall::whereKey($stallId)->value('code');
+                    throw ValidationException::withMessages([
+                        'assignment' => $code.': '.$error->errors()['assignment'][0],
+                    ]);
+                }
+            }
+            return $assignments;
+        }, 3);
+    }
+
     public function assign(User $actor, array $data)
     {
         $this->authorize($actor);

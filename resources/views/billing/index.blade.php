@@ -5,6 +5,7 @@
 @section('content')
 <section class="panel">
     <form class="toolbar mb-5" method="get" action="{{ route('billing.index') }}" aria-label="Filter rental bills">
+        @if(request("assignment_id"))<input type="hidden" name="assignment_id" value="{{ request("assignment_id") }}">@endif
         @if(!empty($tenantId))<input type="hidden" name="tenant_id" value="{{ $tenantId }}">@endif
         <div>
             <label for="period">{{ $showFixedFilter ? 'Period start month' : 'Billing month' }}</label>

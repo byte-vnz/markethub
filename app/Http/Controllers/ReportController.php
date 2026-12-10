@@ -20,7 +20,7 @@ class ReportController extends Controller
         if ($type === 'rental-assessments' && $r->filled('computation_mode')) {
             $this->authorize('rentals.override.view');
         }
-        if (in_array($type, ["monthly-billing", "receivables", "overdue", "payment-history"])) {
+        if (in_array($type, ["monthly-billing", "receivables", "overdue", "payment-history", "collections-by-tenant"])) {
             $this->authorize("reports.personal");
         }
         $rules = [

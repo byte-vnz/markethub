@@ -10,23 +10,33 @@ class PaymentController extends Controller
     {
         $this->authorize("payments.view");
         $q = Payment::with("tenant", "officer", "reversal", "allocations.bill.stall");
+        $assignmentId = $r->validate(['assignment_id'=>'nullable|integer'])['assignment_id'] ?? null;
+        $stallColumns = ['market_id'=>'market_id', 'section_id'=>'market_section_id', 'stall_id'=>'id'];
+        $stallFilters = $r->validate(array_fill_keys(array_keys($stallColumns), 'nullable|integer'));
+        $stallFilters = array_filter($stallFilters, function ($value) { return $value !== null; });
+        if ($assignmentId !== null || $stallFilters) {
+            $scope = function ($query) use ($assignmentId, $stallFilters, $stallColumns) {
+                $query->whereHas('bill', function ($bill) use ($assignmentId, $stallFilters, $stallColumns) {
+                    if ($assignmentId !== null) {
+                        $bill->where('stall_assignment_id', $assignmentId);
+                    }
+                    if ($stallFilters) {
+                        $bill->whereHas('stall', function ($stall) use ($stallFilters, $stallColumns) {
+                            foreach ($stallFilters as $key => $value) {
+                                $stall->where($stallColumns[$key], $value);
+                            }
+                        });
+                    }
+                });
+            };
+            $q->whereHas('allocations', $scope);
+            if ($assignmentId !== null) {
+                $q->with(['allocations' => $scope]);
+            }
+        }
         foreach (["tenant_id", "status", "recorded_by"] as $key) {
             if ($r->filled($key)) {
                 $q->where($key, $r->$key);
-            }
-        }
-        foreach (["market_id", "section_id", "stall_id"] as $key) {
-            if ($r->filled($key)) {
-                $q->whereHas("allocations.bill.stall", function ($q) use ($r, $key) {
-                    $q->where(
-                        [
-                            "market_id" => "market_id",
-                            "section_id" => "market_section_id",
-                            "stall_id" => "id",
-                        ][$key],
-                        $r->$key,
-                    );
-                });
             }
         }
         if ($r->filled("from")) {
@@ -48,7 +58,9 @@ class PaymentController extends Controller
         if ($replacement) {
             abort_unless($replacement->reversal || $replacement->status === "void", 422);
         }
-        $tenantId = $r->tenant_id ?: ($replacement ? $replacement->tenant_id : null);
+        $filters = $r->validate(['tenant_id'=>'nullable|integer','assignment_id'=>'nullable|integer']);
+        $tenantId = $filters['tenant_id'] ?? ($replacement ? $replacement->tenant_id : null);
+        $assignmentId = $filters['assignment_id'] ?? null;
         $payableTenants = Tenant::withTrashed()->where(function ($query) use ($replacement) {
             $query->where('status', 'active')
                 ->orWhereIn('tenants.id', Ledger::bills()->whereRaw(Ledger::balanceSql().'>0')->select('rental_bills.tenant_id'))
@@ -57,11 +69,17 @@ class PaymentController extends Controller
                 });
         });
         $tenant = $tenantId ? (clone $payableTenants)->findOrFail($tenantId) : null;
+        $assignments = $tenant ? $tenant->assignments()->with('stall.market')->orderByDesc('start_date')
+            ->orderByDesc('id')->get() : collect();
+        abort_if($assignmentId !== null && !$assignments->contains('id', $assignmentId), 404);
         $bills = $tenant
             ? Ledger::bills()
                 ->where("tenant_id", $tenant->id)
                 ->whereRaw(Ledger::balanceSql() . ">0")
-                ->with("stall")
+                ->when($assignmentId !== null, function ($query) use ($assignmentId) {
+                    $query->where('stall_assignment_id', $assignmentId);
+                })
+                ->with("stall.market")
                 ->get()
             : collect();
         return view("payments.create", [
@@ -69,6 +87,8 @@ class PaymentController extends Controller
             "tenant" => $tenant,
             "tenants" => $payableTenants->orderBy("name")->get(),
             "bills" => $bills,
+            "assignments" => $assignments,
+            "assignmentId" => $assignmentId,
         ]);
     }
     public function store(PaymentRequest $r, PaymentService $s)

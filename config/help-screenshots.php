@@ -138,4 +138,6 @@ return [
     "tenants--79-save-registration" => base_path("docs/user-manual/screenshots/tenants/79-save-registration.png"),
     "tenants--80-tenant-deactivation" => base_path("docs/user-manual/screenshots/tenants/80-tenant-deactivation.png"),
     "tenants--81-inactive-account" => base_path("docs/user-manual/screenshots/tenants/81-inactive-account.png"),
+    "stalls--82-multi-stall-selection" => base_path("docs/user-manual/screenshots/stalls/82-multi-stall-selection.png"),
+    "tenants--83-assigned-stalls" => base_path("docs/user-manual/screenshots/tenants/83-assigned-stalls.png"),
 ];

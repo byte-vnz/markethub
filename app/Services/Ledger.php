@@ -1,6 +1,6 @@
 <?php
 namespace App\Services;
-use App\Models\{RentalBill, Payment, Stall, Tenant};
+use App\Models\{Business, RentalBill, Stall, StallAssignment, Tenant};
 use Illuminate\Support\Facades\DB;
 class Ledger
 {
@@ -40,7 +40,7 @@ class Ledger
     {
         $stalls = Stall::query();
         if ($market) {
-            $stalls->where("market_id", $market);
+            $stalls->where("stalls.market_id", $market);
         }
         $counts = (clone $stalls)
             ->selectRaw("status, COUNT(*) AS count")
@@ -48,6 +48,18 @@ class Ledger
             ->pluck("count", "status")
             ->all();
         $total = array_sum($counts);
+        $currentAssignments = StallAssignment::whereNotNull('active_stall_id');
+        if ($market) {
+            $currentAssignments->whereHas('stall', function ($query) use ($market) {
+                $query->where('market_id', $market);
+            });
+        }
+        $multiple = (clone $currentAssignments)->select('tenant_id')
+            ->groupBy('tenant_id')->havingRaw('COUNT(*) > 1');
+        $sections = (clone $stalls)->join('market_sections AS sec', 'sec.id', '=', 'stalls.market_section_id')
+            ->join('markets AS m', 'm.id', '=', 'stalls.market_id')
+            ->selectRaw("m.name AS market, sec.name AS section, COUNT(*) AS total, SUM(CASE WHEN stalls.status = 'occupied' THEN 1 ELSE 0 END) AS occupied")
+            ->groupBy('m.id', 'm.name', 'sec.id', 'sec.name')->orderBy('m.name')->orderBy('sec.name')->get();
         $bills = self::bills($market);
         $range = (clone $bills)->where('period', '>=', substr($from, 0, 7))
             ->where('period', '<=', substr($to, 0, 7).'-31');
@@ -88,6 +100,11 @@ class Ledger
             "total" => $total,
             "occupancy" => $total ? round((100 * ($counts["occupied"] ?? 0)) / $total, 1) : 0,
             "activeTenants" => $tenants->count(),
+            "availableStalls" => (clone $stalls)->availableForAssignment()->count(),
+            "registeredTenants" => Tenant::withTrashed()->count(),
+            "registeredBusinesses" => Business::count(),
+            "multipleStallTenants" => DB::query()->fromSub($multiple->toBase(), 'tenants_with_multiple_stalls')->count(),
+            "sections" => $sections,
             "billed" => self::sum($range, self::totalSql()),
             "collected" => bcadd((string) (clone $collections)->sum("pa.amount"), "0", 2),
             "outstanding" => self::sum($bills, self::balanceSql()),

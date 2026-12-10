@@ -148,3 +148,7 @@ Registration creates an Active tenant with a stable reference in one save. Keep 
 ## Lease PDF preview and DOCX download — 2026-12-02
 
 Keep the configured v04 DOCX as the single source. Generate one unissued document per generation key, retain the paired output in private storage for 24 hours, and scope links to the generating account. PDF conversion uses a separate temporary LibreOffice profile per request and keeps the original DOCX after failure. See `docs/STATIC_LEASE_GENERATION.md`.
+
+## Independent stall assignments — 2026-12-10
+
+The existing assignment, agreement, assessment, bill and payment allocation keys support multiple stalls for one tenant and business. The assignment page offers atomic batch saves with stall-specific frozen rent and a separate agreement per stall. Keep the unique active stall key and overlap validation. Existing monthly override approval, payment allocations, historical records and individual v04 lease generation remain authoritative. For staging checks and rollback, see docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md. Deploy the source, built assets and v1.16 Help exports together. This change adds no migration, seed or production data action.

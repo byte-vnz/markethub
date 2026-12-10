@@ -91,6 +91,12 @@ class RentalOverrideTest extends TestCase
 
     public function test_separate_approval_uses_frozen_automatic_basis_and_monthly_boundaries()
     {
+        $otherStall = $this->assignment->stall->replicate()->fill(['code'=>'B','status'=>'vacant','location_type'=>'inner']);
+        $otherStall->save();
+        $otherAssignment = app(AssignmentService::class)->assign($this->actor, [
+            'business_id'=>$this->assignment->business_id, 'tenant_id'=>$this->assignment->tenant_id,
+            'stall_id'=>$otherStall->id, 'start_date'=>'2029-12-01',
+        ]);
         $calc = app(RentalCalculationService::class);
         $this->assertSame('automatic', $calc->forAssignment($this->assignment, '2030-02')['computation_mode']);
         $d = $this->data(['effective_until' => '2030-04-30']);
@@ -122,6 +128,19 @@ class RentalOverrideTest extends TestCase
         $this->assertSame($this->reviewer->id, $bill->assessment->basis['override']['approved_by']);
         $this->assertSame('8364.00', $calc->forAssignment($this->assignment, '2030-03')['total_monthly_rental_cusa']);
         $this->assertSame('268.80', $this->assignment->agreement->assessment->daily_rental);
+        $otherQuote = $calc->forAssignment($otherAssignment, '2030-02');
+        $this->assertSame('automatic', $otherQuote['computation_mode']);
+        $this->assertSame('210.40', $otherQuote['daily_rental']);
+        $this->assertNull($otherQuote['rental_override_id']);
+
+        $collector = User::create([
+            'name'=>'Fictional collector', 'email'=>'override-scope@example.test', 'password'=>'unused', 'active'=>true,
+        ]);
+        $collector->assignRole('Authorized Collection Officer');
+        $this->assertFalse($collector->can('rentals.override.view'));
+        $this->actingAs($collector)
+            ->get(route('records.show', ['tenants',$this->assignment->tenant_id,'tab'=>'assignments']))
+            ->assertOk()->assertSee('Initial assessed monthly rent and CUSA')->assertDontSee('Monthly rent and CUSA for');
     }
 
     public function test_direct_daily_needs_explicit_authority_and_never_multiplies_by_area()

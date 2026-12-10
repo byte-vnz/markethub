@@ -121,11 +121,23 @@
 @case('assignments')
     <section class="panel" id="assignments">
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <h2>Stall assignments</h2>
+            <h2>Assigned Stalls</h2>
             @can('assignments.manage')
-                @if($record->isActiveAccount())<a class="btn" href="{{ route('assignments.create',['tenant_id'=>$record->id]) }}">Assign existing stall</a>@endif
+                @if($record->isActiveAccount())<a class="btn" href="{{ route('assignments.create',['tenant_id'=>$record->id]) }}">Assign additional stalls</a>@endif
             @endcan
         </div>
+        <dl class="mt-3">
+            <div class="detailrow"><dt>Occupied stalls</dt><dd>{{ $assignmentCount }}</dd></div>
+            @can('billing.view')
+                @foreach($rentTotals as $label => $amount)
+                    <div class="detailrow"><dt>{{ $label }}</dt><dd>PHP {{ $amount }}</dd></div>
+                @endforeach
+                @foreach($assignmentLedger as $label => $amount)
+                    <div class="detailrow"><dt>{{ $label }} (all assignments)</dt><dd>PHP {{ $amount }}</dd></div>
+                @endforeach
+                @if($unquotedAssignments)<p class="text-sm text-slate-600">Rent is unavailable for {{ $unquotedAssignments }} active assignment(s).</p>@endif
+            @endcan
+        </dl>
         @forelse($profileAssignments as $assignment)
             <article class="mt-5 border-t border-slate-200 pt-4">
                 <h3>{{ $assignment->stall->code }} <span class="badge">{{ ucfirst($assignment->status) }}</span></h3>
@@ -134,10 +146,24 @@
                     <div class="detailrow"><dt>Current location and area</dt><dd>{{ ucfirst($assignment->stall->location_type ?: 'unclassified') }} · {{ $assignment->stall->area }} sq. m.</dd></div>
                     <div class="detailrow"><dt>Occupancy dates</dt><dd>{{ $assignment->start_date }} – {{ $assignment->end_date ?: 'Ongoing' }}</dd></div>
                     <div class="detailrow"><dt>Business record</dt><dd>{{ $assignment->business ? ($assignment->business->name ?: 'Individual stallholder') : 'No business linked' }}</dd></div>
+                    @can('billing.view')
+                        @if(optional($assignment->agreement)->assessment)
+                            <div class="detailrow"><dt>Initial daily base rent</dt><dd>PHP {{ $assignment->agreement->assessment->daily_rental }}</dd></div>
+                        @endif
+                    @endcan
                     @if($assignment->source_stall_count!==null || $assignment->registered_stall_count!==null)<div class="detailrow"><dt>Source / registered stalls per category</dt><dd>{{ $assignment->source_stall_count ?? '—' }} / {{ $assignment->registered_stall_count ?? '—' }}</dd></div>@endif
                 </dl>
                 <div class="flex flex-wrap gap-3 mt-3">
                     @can('stalls.view')<a class="text-sm text-blue-800 underline" href="{{ route('records.show',['stalls',$assignment->stall_id]) }}">View stall</a>@endcan
+                    @can('billing.view')
+                        <a class="text-sm text-blue-800 underline" href="{{ route('billing.index',['assignment_id'=>$assignment->id]) }}">Billing history</a>
+                        <a class="text-sm text-blue-800 underline" href="{{ route('records.show',['tenants',$record->id,'tab'=>'rental','assignment_id'=>$assignment->id]) }}">Manage rental rate</a>
+                    @endcan
+                    @can('payments.view')<a class="text-sm text-blue-800 underline" href="{{ route('payments.index',['assignment_id'=>$assignment->id]) }}">Payment history</a>@endcan
+                    @can('payments.record')<a class="text-sm text-blue-800 underline" href="{{ route('payments.create',['tenant_id'=>$record->id,'assignment_id'=>$assignment->id]) }}">Record payment</a>@endcan
+                    @if($assignment->status==='active')
+                        @can('assignments.manage')<a class="text-sm text-blue-800 underline" href="{{ route('assignments.index',['assignment_id'=>$assignment->id]) }}">End stall assignment</a>@endcan
+                    @endif
                     @if($assignment->status==='active' && $record->isActiveAccount())
                         @can('assignments.manage')<a class="text-sm text-blue-800 underline" href="{{ route('assignments.transfer-form',$assignment) }}">Transfer or renew</a>@endcan
                     @endif
@@ -159,12 +185,13 @@
             @can('rentals.override.view')
                 <form class="toolbar" method="get">
                     <input type="hidden" name="tab" value="rental">
+                    @if($rentalAssignmentId)<input type="hidden" name="assignment_id" value="{{ $rentalAssignmentId }}">@endif
                     <div><label for="rental-period">Reference month</label><input id="rental-period" name="period" type="month" value="{{ $period }}" required></div>
                     <button class="btn secondary" type="submit">Apply month</button>
                 </form>
             @endcan
         </div>
-        <div class="detailrow mt-2"><span class="font-semibold">Outstanding posted balance</span><span>PHP {{ $balance }}</span></div>
+        <div class="detailrow mt-2"><span class="font-semibold">Outstanding posted balance for {{ $rentalAssignmentId ? 'selected assignment' : 'all assignments' }}</span><span>PHP {{ $balance }}</span></div>
         @forelse($profileAssignments as $assignment)
             @php($agreement = $assignment->agreement)
             @php($assessment = optional($agreement)->assessment)
@@ -232,7 +259,8 @@
                 @endif
             </article>
         @empty <p class="text-sm text-slate-600 mt-4">No rental agreements recorded.</p> @endforelse
-        <div class="flex flex-wrap gap-3 mt-4"><a class="btn secondary" href="{{ route('billing.index',['tenant_id'=>$record->id]) }}">Billing history</a><a class="btn secondary" href="{{ route('receivables',['tenant_id'=>$record->id]) }}">Receivables</a></div>
+        @php($billScope = array_filter(['tenant_id'=>$record->id,'assignment_id'=>$rentalAssignmentId]))
+        <div class="flex flex-wrap gap-3 mt-4"><a class="btn secondary" href="{{ route('billing.index',$billScope) }}">Billing history</a><a class="btn secondary" href="{{ route('receivables',$billScope) }}">Receivables</a></div>
         <div class="mt-4">{{ $profileAssignments->links() }}</div>
     </section>
     @break

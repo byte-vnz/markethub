@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.15 | Updated 2 December 2026 | Prepared for LGU review
+Version 1.16 | Updated 10 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -55,6 +55,8 @@ Role grants do not override record-state checks, approval requirements or LGU au
 The status appears beside the tenant reference. Administrators can use **Deactivate account** or select **Inactive** and **Reactivate account**. Existing occupancy, leases and financial obligations stay in place. If a saved government ID is unreadable, give MIS the tenant reference before replacing it.
 
 Before the first monthly lease draft, changed business name, trade, goods or category needs **Review and Update Assignment Details**. Compare old/current fields and rent, give a reason and confirm. Reload the comparison if stall details change. Reference-only edits do not trigger reassessment. A saved bill, override or contract may require an authorized correction or renewal instead. Existing assessments and issued documents remain in history.
+
+For an existing tenant, open **Assigned Stalls → Assign additional stalls**, select the business and one or more stalls, review each preview and choose **Save assignments**. Open the stall’s own Billing history or Payment history to review its records.
 
 ## Manage sections and rental overrides
 
