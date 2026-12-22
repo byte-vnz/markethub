@@ -51,11 +51,6 @@ class PaymentService
                     $assignment = StallAssignment::whereKey($assignmentId)->lockForUpdate()->first();
                     $this->check($assignment && $assignment->tenant_id == $d['tenant_id'],
                         'Select an assignment belonging to this tenant.');
-                    if (!empty($d['period_from'])) {
-                        $this->check($d['period_from'] >= $assignment->start_date
-                            && (!$assignment->end_date || $d['period_to'] <= $assignment->end_date),
-                            'The coverage period must be within the selected stall assignment.');
-                    }
                     $this->check(!$d['allocations'] || $d['payment_type'] === 'regular_rent',
                         'Only regular rental payments can be allocated to bills.');
                     $rootId = $this->resolveReceiptRoot($actor, $d, $original);

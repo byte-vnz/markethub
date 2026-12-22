@@ -159,3 +159,9 @@ The complete disposable SQLite suite passed 340 tests and 2,826 assertions befor
 Chrome exercised the payment form, Save & Add Another, a second stall and deposit line, draft posting and filtered payment history at 1600 and 390 CSS pixels. Receipt 03323 kept its leading zero and totaled PHP 2,500.00. The browser recorded zero console or server errors on those paths. The figures use fictional data from an isolated SQLite fixture. See verification/independent-rental-payments-browser.json.
 
 The source checker found 14 chapters, six roles, 22 reports, 83 screenshots and 12 workflows. The 108-page manual PDF and six-page quick guide passed automated print bounds. The editable DOCX package was built and checked structurally. No local Word or LibreOffice renderer was available for this revision.
+
+## Version 1.18 — Historical rental payment dates
+
+The full isolated SQLite suite passed 345 tests and 3,027 assertions. The focused native PHP 7.4.30 suite passed 20 tests and 487 assertions. Chrome exercised the exact fictional PHP 1,778.73 payment on a stall registered after the covered period. Both date advisories appeared, the two save buttons remained available, and authorized posting retained the entered dates. The browser exercise covered 1600 and 390 CSS pixels and recorded zero console or server errors. Figure 85 is from the isolated fictional form.
+
+The source checker found 14 chapters, six roles, 22 reports, 84 screenshots and 12 workflows. The 109-page manual and six-page quick guide passed automated print bounds. The DOCX was rebuilt for structural verification. Microsoft Word visual review and production verification remain pending.

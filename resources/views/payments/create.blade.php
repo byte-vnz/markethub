@@ -47,9 +47,10 @@
                 <div>
                     <label for="assignment_id">Stall assignment</label>
                     <select id="assignment_id" name="assignment_id" required>
-                        <option value="">Choose the assignment for the covered period</option>
+                        <option value="">Choose the tenant’s stall assignment</option>
                         @foreach($assignments as $assignment)
-                            <option value="{{ $assignment->id }}" @if(old('assignment_id', $assignmentId) == $assignment->id) selected @endif>
+                            <option value="{{ $assignment->id }}" data-assignment-start="{{ $assignment->start_date }}"
+                                    data-assignment-end="{{ $assignment->end_date }}" @if(old('assignment_id', $assignmentId) == $assignment->id) selected @endif>
                                 {{ $assignment->stall->market->name }} · {{ $assignment->stall->code }}
                                 · {{ optional($assignment->business)->name ?? 'Business unavailable' }}
                                 · {{ $assignment->start_date }} to {{ $assignment->end_date ?: 'open' }}
@@ -87,6 +88,10 @@
                     <div><label for="period_to">Period To</label><input id="period_to" name="period_to" type="date" value="{{ old('period_to') }}"></div>
                 </div>
             </fieldset>
+            <div role="status" data-payment-date-advisories>
+                <p class="notice warning" data-coverage-advisory="{{ __('payments.coverage_outside_assignment') }}" hidden></p>
+                <p class="notice warning" data-payment-date-advisory="{{ __('payments.paid_before_assignment') }}" hidden></p>
+            </div>
             <div class="mt-4">
                 <label for="amount">Amount (PHP)</label>
                 <input id="amount" name="amount" inputmode="decimal" pattern="[0-9]{1,12}([.][0-9]{1,2})?" value="{{ old('amount') }}" required>

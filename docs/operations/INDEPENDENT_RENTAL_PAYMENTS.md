@@ -1,5 +1,7 @@
 # Independent rental payments
 
+For the 22 December historical dates fix on an existing installation, use the [application-only hotfix procedure](HISTORICAL_RENTAL_PAYMENT_DATES.md). The migration instructions below apply to the initial independent-payment release.
+
 ## Assessment and implementation plan
 
 Laravel 8.83 with PHP 7.4.30 as the Composer platform. Discover the actual PHP and database server versions on the approved staging and production hosts before rollout. Source migrations define InnoDB payments with a DECIMAL(14,2) amount, unique transaction reference and UUID, a unique nullable active receipt reservation, a nonunique receipt search index, and foreign keys for tenant, actor and correction lineage. There is no billing_statement_id in this checkout. The allocation table links payments and rental bills and has a unique payment/bill pair. Bills link to a historical assignment. No live schema or data was accessed.

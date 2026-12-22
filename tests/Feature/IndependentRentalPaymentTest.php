@@ -104,7 +104,8 @@ class IndependentRentalPaymentTest extends TestCase
 
         $unrelated = $this->payload(['payment_date' => today()->toDateString(), 'amount' => '20.00']);
         $this->post(route('payments.store'), $unrelated)->assertSessionHas('payment_warnings', function ($warnings) {
-            return count($warnings) === 2;
+            return in_array('A separate receipt uses this reference. Verify the Treasury receipt before posting.', $warnings, true)
+                && in_array('Rental coverage overlaps an existing record for this assignment. Partial payments may overlap.', $warnings, true);
         });
         $this->assertSame('4500.00', $root->fresh()->receiptTotal());
         $this->assertSame('20.00', $this->payment($unrelated)->receiptTotal());
@@ -168,6 +169,89 @@ class IndependentRentalPaymentTest extends TestCase
         $this->assertSame('100.00', Ledger::sum(Ledger::effectivePaymentLines(), 'pa.amount'));
     }
 
+    public function test_historical_current_and_advance_payments_save_and_post_outside_registered_dates()
+    {
+        $this->travelTo(now()->setDate(2026, 12, 22)->setTime(12, 0));
+
+        try {
+            $registered = $this->makeAssignment('P-NEW', ['start_date' => '2026-12-21']);
+            $ended = $this->makeAssignment('P-ENDED', [
+                'start_date' => '2026-12-01', 'end_date' => '2026-12-15', 'status' => 'ended',
+            ]);
+            $outside = __('payments.coverage_outside_assignment');
+            $paidBefore = __('payments.paid_before_assignment');
+            $noBill = __('payments.no_matching_bill');
+            $overlap = 'Rental coverage overlaps an existing record for this assignment. Partial payments may overlap.';
+            $cases = [
+                ['2026-12-22', '2026-11-01', '2026-11-30', 'regular_rent', $registered, [$outside, $noBill]],
+                ['2026-12-22', '2026-11-01', '2026-11-30', 'regular_rent', $registered, [$outside, $noBill, $overlap]],
+                ['2026-12-22', '2026-12-19', '2026-12-21', 'regular_rent', $registered, [$outside, $noBill]],
+                ['2026-12-22', '2026-12-10', '2026-12-19', 'regular_rent', $ended, [$outside, $noBill]],
+                ['2026-12-20', '2026-12-22', '2026-12-22', 'regular_rent', $registered, [$paidBefore, $noBill]],
+                ['2026-12-22', '2026-12-22', '2026-12-22', 'regular_rent', $registered, [$noBill, $overlap]],
+                ['2026-12-22', '2027-01-01', '2027-01-31', 'advance_rent', $registered, [$noBill]],
+                ['2026-12-22', null, null, 'security_deposit', $registered, []],
+            ];
+
+            foreach ($cases as $index => [$paid, $from, $to, $type, $assignment, $warnings]) {
+                $payload = $this->payload([
+                    'payment_date' => $paid, 'period_from' => $from, 'period_to' => $to,
+                    'payment_type' => $type, 'assignment_id' => $assignment->id,
+                    'receipt_reference' => 'HIST-00'.$index, 'amount' => '1778.73',
+                ]);
+                if ($index === 1) {
+                    $payload['save_another'] = '1';
+                }
+                $response = $this->post(route('payments.store'), $payload)
+                    ->assertSessionHasNoErrors()->assertSessionHas('payment_warnings', $warnings);
+                $payment = $this->payment($payload);
+                $response->assertRedirect($index === 1 ? route('payments.create', [
+                    'tenant_id' => $this->tenant->id, 'assignment_id' => $assignment->id, 'receipt' => $payment->id,
+                ]) : route('payments.show', $payment));
+                if ($index === 0) {
+                    $this->get(route('payments.show', $payment))->assertOk()->assertSee($outside)->assertSee('1778.73');
+                }
+                $this->post(route('payments.post', $payment))->assertSessionHasNoErrors();
+                $this->assertSame('posted', $payment->fresh()->status);
+                $this->assertSame('1778.73', $payment->amount);
+                $this->assertSame($paid, $payment->payment_date);
+                $this->assertSame($from, $payment->detail->period_from);
+                $this->assertSame($to, $payment->detail->period_to);
+                $this->assertEquals($assignment->id, $payment->detail->stall_assignment_id);
+                $this->assertEquals($this->tenant->id, $payment->tenant_id);
+            }
+
+            $this->assertDatabaseCount('rental_bills', 0);
+            $this->assertDatabaseCount('payment_allocations', 0);
+            $this->assertSame('2026-12-21', $registered->fresh()->start_date);
+            $this->assertSame('2026-12-15', $ended->fresh()->end_date);
+        } finally {
+            $this->travelBack();
+        }
+    }
+
+    public function test_payment_validation_preserves_financial_and_assignment_controls()
+    {
+        $otherTenant = Tenant::create(['reference' => 'TEST-T2', 'name' => 'Different tenant', 'status' => 'active']);
+        $this->post(route('payments.store'), $this->payload(['tenant_id' => $otherTenant->id]))
+            ->assertSessionHasErrors('payment');
+        $this->post(route('payments.store'), $this->payload(['period_to' => today()->subDays(9)->toDateString()]))
+            ->assertSessionHasErrors('period_to');
+        $this->post(route('payments.store'), $this->payload(['amount' => '0.00']))
+            ->assertSessionHasErrors('amount');
+        $this->post(route('payments.store'), $this->payload(['amount' => '-1.00']))
+            ->assertSessionHasErrors('amount');
+        $this->post(route('payments.store'), $this->payload(['payment_date' => today()->addDay()->toDateString()]))
+            ->assertSessionHasErrors('payment_date');
+
+        $officer = User::create(['name' => 'Fictional collecting officer', 'email' => 'backdate-denied@example.test',
+            'password' => bcrypt('Fictional-password-for-tests'), 'active' => true]);
+        $officer->givePermissionTo('payments.record');
+        $this->app['session']->forget('password_hash_web');
+        $this->actingAs($officer)->post(route('payments.store'), $this->payload())->assertForbidden();
+        $this->assertDatabaseCount('payments', 0);
+    }
+
     public function test_legacy_history_has_no_invented_type_or_coverage_and_permissions_apply()
     {
         $legacy = Payment::create([
@@ -180,8 +264,6 @@ class IndependentRentalPaymentTest extends TestCase
             ->assertOk()->assertSee('Legacy Payment')->assertSee('Not Specified')->assertSee('0007')->assertSee('75.25');
         $this->assertNull($legacy->detail);
         $this->post(route('payments.store'), $this->payload(['period_from' => null]))->assertSessionHasErrors('period_from');
-        $this->post(route('payments.store'), $this->payload(['period_to' => today()->addDay()->toDateString()]))
-            ->assertSessionHasErrors('payment');
 
         $viewer = User::create(['name' => 'Fictional viewer', 'email' => 'viewer@example.test',
             'password' => bcrypt('Fictional-password-for-tests'), 'active' => true]);

@@ -223,3 +223,7 @@ The existing assignment, agreement, assessment, bill and payment allocation keys
 ## Independent rental payments — 2026-12-21
 
 Run [the release runbook](../operations/INDEPENDENT_RENTAL_PAYMENTS.md) on an authorized, representative staging copy before opening a production maintenance window. Record pre/post snapshots, verify backup restore, check MySQL metadata-lock timing and compare reports. Deploy the migration, application and Help v1.17 together. Keep the existing release and all financial records available for roll-forward recovery.
+
+## Historical rental payment dates — 2026-12-22
+
+Deploy the historical payment date application patch and Help v1.18 after the approved staging check. Use [the hotfix procedure](../operations/HISTORICAL_RENTAL_PAYMENT_DATES.md). It needs the existing independent-payment schema and adds no database rollout step.

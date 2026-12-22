@@ -127,3 +127,7 @@ The existing assignment, agreement, assessment, bill and payment allocation keys
 ## Independent rental payments — 2026-12-21
 
 Preserve the legacy receipt reservation and all existing payment columns and keys. New typed lines use a nullable legacy reservation and a detail row anchored to the historical assignment and a receipt-root payment. Staff explicitly continue an actual receipt so matching reference numbers on unrelated receipts stay separate. Use a forward migration for recovery.
+
+## Historical rental payment dates — 2026-12-22
+
+Payment coverage may precede or extend beyond the configured assignment because that interval represents MarketHub registration. Keep actual date and coverage independent. Missing bills and overlapping payments are informational. Retain existing permissions and an explicit allocation before affecting a bill.

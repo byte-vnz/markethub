@@ -156,3 +156,7 @@ The existing assignment, agreement, assessment, bill and payment allocation keys
 ## Independent rental payments — 2026-12-21
 
 Rental payments can be recorded against a historical stall assignment without a posted bill. Details retain type, covered dates and explicit Treasury receipt grouping. Legacy records stay unclassified and keep their original links and values. Preserve the existing draft, posting, reversal, reconciliation and role controls. Use [the release runbook](../operations/INDEPENDENT_RENTAL_PAYMENTS.md) for the production data protection procedure.
+
+## Historical rental payment dates — 2026-12-22
+
+Registered assignment dates do not bound actual rental-payment history. Keep outside-coverage and before-assignment dates advisory. Preserve actual-payment-date backdating permission, the original relationship and exact dates. See [historical payment dates](../operations/HISTORICAL_RENTAL_PAYMENT_DATES.md).

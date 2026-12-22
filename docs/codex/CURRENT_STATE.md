@@ -202,3 +202,7 @@ The existing assignment, agreement, assessment, bill and payment allocation keys
 ## Independent rental payments — 2026-12-21
 
 The independent rental payment source and Help v1.17 are prepared in the development workspace. Existing bills still reconcile using effective allocations. Posted independent rent is included in collections and security deposits are listed separately in history. Production schema inspection, I/O and deployment were outside this work. See [verification and rollout status](../operations/INDEPENDENT_RENTAL_PAYMENTS.md).
+
+## Historical rental payment dates — 2026-12-22
+
+The historical payment date fix is application-only. Staff can save and post eligible payments with coverage outside the registered assignment. Amber notices appear for date mismatches. Existing bill allocation and permission controls apply. See [deployment and verification](../operations/HISTORICAL_RENTAL_PAYMENT_DATES.md).

@@ -158,6 +158,27 @@ class PaymentController extends Controller
 
         if ($detail) {
             $warnings = [];
+            $assignment = $detail->assignment;
+            if ($detail->period_from && ($detail->period_from < $assignment->start_date
+                || ($assignment->end_date && $detail->period_to > $assignment->end_date))) {
+                $warnings[] = __('payments.coverage_outside_assignment');
+            }
+            if ($payment->payment_date < $assignment->start_date) {
+                $warnings[] = __('payments.paid_before_assignment');
+            }
+            if ($detail->payment_type !== 'security_deposit' && !$assignment->bills()
+                ->where(function ($bill) use ($detail) {
+                    $bill->where(function ($fixed) use ($detail) {
+                        $fixed->where('coverage_start', '<=', $detail->period_to)
+                            ->where('coverage_end', '>=', $detail->period_from);
+                    })->orWhere(function ($monthly) use ($detail) {
+                        $monthly->whereNull('coverage_start')->whereBetween('period', [
+                            substr($detail->period_from, 0, 7), substr($detail->period_to, 0, 7),
+                        ]);
+                    });
+                })->exists()) {
+                $warnings[] = __('payments.no_matching_bill');
+            }
             $sameReference = Payment::where('receipt_reference', $payment->receipt_reference)
                 ->where('payments.id', '!=', $payment->receiptRootId())
                 ->where('payments.id', '!=', $payment->id)

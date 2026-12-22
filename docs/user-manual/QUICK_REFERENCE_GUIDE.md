@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.17 | Updated 21 December 2026 | Prepared for LGU review
+Version 1.18 | Updated 22 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -76,7 +76,7 @@ For an existing tenant, open **Assigned Stalls → Assign additional stalls**, s
 
 1. In **Transactions → Rental Billing**, choose monthly or fixed-day billing where available. Enter the month or aligned interval start and approved due date, and select assignments of that cycle. A past fixed-day start requires the existing backdate permission in addition to billing generation.
 2. For fixed-day bills, start counting at the assignment start and advance by the saved interval. Bill only complete intervals. Review the coverage and base rent payable. CUSA appears separately for reference. Monthly assessed bills retain their existing base rent and CUSA lines. Post each reviewed bill with the appropriate permission.
-3. **Transactions → Rental Payments** — Choose the tenant and stall assignment. Enter the actual payment date, Treasury reference, payment type, coverage dates for rent, and amount.
+3. **Transactions → Rental Payments** — Choose the tenant and stall assignment. Enter the actual payment date, Treasury reference, payment type, coverage dates for rent, and amount. Dates outside the registered assignment show a notice and can still be saved. Backdating the actual payment date requires the existing backdate permission.
 4. For regular rent linked to a bill, apply the full amount to posted bills for the selected assignment. Leave allocations blank for independent entry. Deposits stay separate from rent collections.
 5. Choose **Save Payment** to review the draft or **Save & Add Another** for another line on the same Treasury receipt. Check the receipt total and warnings.
 6. Review and post each line if authorized. Use **Payment History** to check the type, coverage and status. Only unreversed posted allocations reduce bill balances.

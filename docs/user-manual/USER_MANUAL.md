@@ -4,7 +4,7 @@
 
 # Complete User Manual
 
-**Operational reference v1.17 — prepared for LGU review**
+**Operational reference v1.18 — prepared for LGU review**
 
 **Preparation date:** 10 December 2026
 
@@ -23,6 +23,7 @@ Screenshots show the actual application using synthetic records in an isolated d
 | 1.13 | 2026-12-02 | Single-step tenant registration and administrator account controls | LGU review pending |
 | 1.16 | 2026-12-10 | Multi-stall assignment and assignment-specific financial history | LGU review pending |
 | 1.17 | 2026-12-21 | Independent rental payments and multi-line Treasury receipts | LGU review pending |
+| 1.18 | 2026-12-22 | Historical payment date and coverage advisories | LGU review pending |
 | 1.15 | 2026-12-02 | End-user focus; technical requirements moved to the System Administrator Manual | LGU review pending |
 | 1.14 | 2026-12-02 | Native lease PDF preview and editable DOCX download | LGU review pending |
 | 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
@@ -784,18 +785,22 @@ Figure 70. Fictional posted bill for 1–7 November. The charge is PHP 1,400.00,
 
 This is internal recording against approved Treasury procedures. The application does not issue an official LGU receipt, operate a cashier drawer, or replace accounting/collection authority. A typed receipt reference is a reference, not a generated official receipt.
 
-1. With CO or SA, open **Transactions → Rental Payments**. Choose the tenant, select **Show stall assignments**, and choose the assignment covering the rental period. The option shows the stall and its recorded business.
+1. With CO or SA, open **Transactions → Rental Payments**. Choose the tenant, select **Show stall assignments**, and choose the registered assignment for the tenant and stall. The option shows the stall and its recorded business.
 2. Enter the actual **Payment Date** and full Treasury reference, including leading zeros. Choose **Regular Rental Payment**, **Advance Rental Payment**, or **Security Deposit**.
 3. Enter **Period From** and **Period To** for rent, and optionally for a deposit. Enter the amount and any remarks. The covered period may be past or future.
 4. For regular rent that applies to a posted bill, expand **Apply regular rent to existing bills**. Allocate the full amount to posted bills for the selected assignment. Leave allocations blank for an independent payment.
 5. Select **Save Payment** to review the draft or **Save & Add Another** for another line on the same Treasury receipt. The new form keeps the date, reference, tenant and stall, and displays the running total. You can change the tenant and stall or select **Start a separate receipt** for a different Treasury receipt.
 6. Review each draft and select **Post reviewed payment** if authorized. A Treasury officer confirms each posted line after checking the actual receipt.
 
-**Expected response** — Draft save shows a success message. Receipt totals include drafts and exclude voids and reversals. Only posted, unreversed allocations change bill balances. **Validation** — Backdating requires `financial.backdate`. Coverage must fit the assignment. Overlapping periods and similar receipts or lines generate warnings for review. Verify the line in Payment History before retrying a submission.
+**Expected response** — Draft save shows a success message. Receipt totals include drafts and exclude voids and reversals. Only posted, unreversed allocations change bill balances. **Validation** — Backdating requires `financial.backdate`. Coverage outside the registered assignment dates and payment dates before the assignment start show amber notices. You can still save and post with the usual permissions. A missing bill, overlapping coverage and similar receipt lines also generate informational notices. Verify the line in Payment History before retrying a submission.
 
 ![Payment form](screenshots/payments/17-payment-form.png)
 
 Figure 17. Regular rent for a fictional stall, covering a historical month.
+
+![Historical rent warning with both save actions available](screenshots/payments/85-historical-payment-warning.png)
+
+Figure 85. A November payment period precedes the registered December assignment date. The amber notice leaves both save actions available.
 
 ![Payment draft](screenshots/payments/18-payment-draft.png)
 

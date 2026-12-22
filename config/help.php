@@ -1,8 +1,8 @@
 <?php
 
 return [
-    "version" => "1.17",
-    "updated" => "2026-12-21",
+    "version" => "1.18",
+    "updated" => "2026-12-22",
     "manual" => base_path("docs/user-manual/USER_MANUAL.md"),
     "quick" => base_path("docs/user-manual/QUICK_REFERENCE_GUIDE.md"),
     "workflows" => base_path("docs/user-manual/workflows/README.md"),

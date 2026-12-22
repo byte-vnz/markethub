@@ -140,3 +140,9 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 | 84 | [Payment history filtered by receipt](screenshots/payments/84-payment-history.png) | 1600 × 1150 |
 
 Figures 17–19 and 32 use the same fictional receipt exercise. Figure 84 shows the PHP 2,000 posted rental payment and PHP 500 draft deposit on receipt 03323.
+
+## Historical rental payments (v1.18)
+
+| Figure | Capture | Dimensions |
+| --- | --- | --- |
+| 85 | [Historical coverage advisory](screenshots/payments/85-historical-payment-warning.png) | 1600 × 1250 |

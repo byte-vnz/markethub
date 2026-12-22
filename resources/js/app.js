@@ -13,6 +13,32 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    const paymentAdvisories = document.querySelector("[data-payment-date-advisories]");
+    if (paymentAdvisories) {
+        const form = paymentAdvisories.closest("form");
+        const { assignment_id, payment_date, period_from, period_to } = form.elements;
+        const coverageNotice = paymentAdvisories.querySelector("[data-coverage-advisory]");
+        const dateNotice = paymentAdvisories.querySelector("[data-payment-date-advisory]");
+        const setAdvisory = (notice, message, show) => {
+            notice.hidden = !show;
+            const text = show ? message : "";
+            if (notice.textContent !== text) notice.textContent = text;
+        };
+        const update = () => {
+            const { assignmentStart: start, assignmentEnd: end } = assignment_id.selectedOptions[0].dataset;
+            const from = period_from.value;
+            const to = period_to.value;
+            const outside = start && from && to && from <= to && (from < start || (end && to > end));
+            setAdvisory(coverageNotice, coverageNotice.dataset.coverageAdvisory, outside);
+            setAdvisory(dateNotice, dateNotice.dataset.paymentDateAdvisory,
+                start && payment_date.value && payment_date.value < start);
+        };
+        for (const field of [assignment_id, payment_date, period_from, period_to]) {
+            field.addEventListener("change", update);
+        }
+        update();
+    }
+
     const sidebar = document.getElementById("sidebar");
     const menu = document.querySelector("[data-menu]");
     const skipLink = document.querySelector('a[href="#main"]');
