@@ -23,6 +23,9 @@ class Audit
                 'submitted_at','rejected_at','rejected_by','revoked_at','revoked_by','revocation_effective_from']);
         } elseif ($entity instanceof \App\Models\RentalPolicy) {
             $safeFields += array_flip(['allow_out_of_range_overrides','allow_zero_rent_overrides','override_authority_reference']);
+        } elseif ($entity instanceof \App\Models\Payment) {
+            $safeFields += array_flip(['tenant_id', 'payment_date', 'receipt_reference', 'method', 'replacement_of_id',
+                'reconciliation_status', 'stall_assignment_id', 'receipt_root_id', 'payment_type', 'period_from', 'period_to']);
         } elseif ($entity instanceof \App\Models\Tenant && in_array($action, ['tenants.deactivated', 'tenants.reactivated'], true)) {
             $safeFields += array_flip(['reference', 'deleted_at']);
         }

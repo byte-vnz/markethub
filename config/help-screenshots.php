@@ -139,5 +139,6 @@ return [
     "tenants--80-tenant-deactivation" => base_path("docs/user-manual/screenshots/tenants/80-tenant-deactivation.png"),
     "tenants--81-inactive-account" => base_path("docs/user-manual/screenshots/tenants/81-inactive-account.png"),
     "stalls--82-multi-stall-selection" => base_path("docs/user-manual/screenshots/stalls/82-multi-stall-selection.png"),
+    "payments--84-payment-history" => base_path("docs/user-manual/screenshots/payments/84-payment-history.png"),
     "tenants--83-assigned-stalls" => base_path("docs/user-manual/screenshots/tenants/83-assigned-stalls.png"),
 ];

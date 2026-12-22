@@ -148,19 +148,11 @@ class Reports
                 "collections-by-tenant",
             ])
         ) {
-            $q = DB::table("payment_allocations AS pa")
-                ->join("payments AS p", "p.id", "=", "pa.payment_id")
-                ->join("rental_bills AS b", "b.id", "=", "pa.rental_bill_id")
-                ->join("stalls AS s", "s.id", "=", "b.stall_id")
+            $q = Ledger::effectivePaymentLines()
+                ->join("stalls AS s", "s.id", "=", "pa.stall_id")
                 ->join("markets AS m", "m.id", "=", "s.market_id")
                 ->join("market_sections AS sec", "sec.id", "=", "s.market_section_id")
-                ->join("users AS u", "u.id", "=", "p.recorded_by")
-                ->where("p.status", "posted")
-                ->whereNotExists(function ($q) {
-                    $q->selectRaw("1")
-                        ->from("payment_reversals AS pr")
-                        ->whereColumn("pr.payment_id", "p.id");
-                });
+                ->join("users AS u", "u.id", "=", "p.recorded_by");
             $group = [
                 "collection-summary" => ["SUBSTR(p.payment_date,1,7)", "period"],
                 "daily-collections" => ["p.payment_date", "payment_date"],
@@ -200,31 +192,35 @@ class Reports
                 ->join("tenants AS t", "t.id", "=", "p.tenant_id")
                 ->join("users AS u", "u.id", "=", "p.recorded_by")
                 ->leftJoin("payment_reversals AS pr", "pr.payment_id", "=", "p.id")
+                ->leftJoin("payment_details AS pd", "pd.payment_id", "=", "p.id")
+                ->leftJoin("stall_assignments AS sa", "sa.id", "=", "pd.stall_assignment_id")
+                ->leftJoin("stalls AS direct_stall", "direct_stall.id", "=", "sa.stall_id")
                 ->selectRaw(
-                    "p.reference,p.payment_date,t.name AS tenant,p.amount,p.method,p.receipt_reference,u.name AS recorded_by,CASE WHEN pr.id IS NOT NULL THEN 'reversed' ELSE p.status END AS status,p.reconciliation_status",
+                    "p.reference,p.payment_date,t.name AS tenant,p.amount,p.method,p.receipt_reference,u.name AS recorded_by,CASE WHEN pr.id IS NOT NULL THEN 'reversed' ELSE p.status END AS status,p.reconciliation_status,direct_stall.code AS stall,pd.payment_type,pd.period_from,pd.period_to",
                 )
                 ->orderBy("p.payment_date")
                 ->orderBy("p.id");
             $date = "p.payment_date";
             $tenantColumn = "p.tenant_id";
-            foreach (
-                [
-                    "market_id" => "s.market_id",
-                    "section_id" => "s.market_section_id",
-                    "stall_id" => "s.id",
-                ]
-                as $key => $column
-            ) {
-                if (!empty($f[$key])) {
-                    $q->whereExists(function ($q) use ($column, $f, $key) {
-                        $q->selectRaw("1")
-                            ->from("payment_allocations AS pa")
-                            ->join("rental_bills AS b", "b.id", "=", "pa.rental_bill_id")
-                            ->join("stalls AS s", "s.id", "=", "b.stall_id")
-                            ->whereColumn("pa.payment_id", "p.id")
-                            ->where($column, $f[$key]);
+            $stallFilters = array_filter(array_intersect_key($f, array_flip(['market_id', 'section_id', 'stall_id'])));
+            if ($stallFilters) {
+                $match = function ($stall, $alias) use ($stallFilters) {
+                    $columns = ['market_id' => 'market_id', 'section_id' => 'market_section_id', 'stall_id' => 'id'];
+                    foreach ($stallFilters as $key => $value) {
+                        $stall->where($alias.'.'.$columns[$key], $value);
+                    }
+                };
+                $q->where(function ($scope) use ($match) {
+                    $scope->where(function ($direct) use ($match) {
+                        $match($direct, 'direct_stall');
+                    })->orWhereExists(function ($legacy) use ($match) {
+                        $legacy->selectRaw('1')->from('payment_allocations AS a')
+                            ->join('rental_bills AS b', 'b.id', '=', 'a.rental_bill_id')
+                            ->join('stalls AS legacy_stall', 'legacy_stall.id', '=', 'b.stall_id')
+                            ->whereColumn('a.payment_id', 'p.id');
+                        $match($legacy, 'legacy_stall');
                     });
-                }
+                });
             }
             if (!empty($f["status"])) {
                 if ($f["status"] === "reversed") {

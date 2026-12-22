@@ -219,3 +219,7 @@ For a separate DBA activation, use `database/scripts/activate_draft_tenants.sql`
 ## Independent stall assignments — 2026-12-10
 
 The existing assignment, agreement, assessment, bill and payment allocation keys support multiple stalls for one tenant and business. The assignment page offers atomic batch saves with stall-specific frozen rent and a separate agreement per stall. Keep the unique active stall key and overlap validation. Existing monthly override approval, payment allocations, historical records and individual v04 lease generation remain authoritative. For staging checks and rollback, see docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md. Deploy the source, built assets and v1.16 Help exports together. This change adds no migration, seed or production data action.
+
+## Independent rental payments — 2026-12-21
+
+Run [the release runbook](../operations/INDEPENDENT_RENTAL_PAYMENTS.md) on an authorized, representative staging copy before opening a production maintenance window. Record pre/post snapshots, verify backup restore, check MySQL metadata-lock timing and compare reports. Deploy the migration, application and Help v1.17 together. Keep the existing release and all financial records available for roll-forward recovery.

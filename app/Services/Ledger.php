@@ -36,6 +36,31 @@ class Ledger
             2,
         );
     }
+    public static function effectivePaymentLines(bool $includeDeposits = false)
+    {
+        $allocated = DB::table('payment_allocations AS a')
+            ->join('rental_bills AS b', 'b.id', '=', 'a.rental_bill_id')
+            ->select('a.payment_id', 'b.stall_id', 'b.stall_assignment_id', 'a.amount');
+
+        $independent = DB::table('payment_details AS d')
+            ->join('payments AS entry', 'entry.id', '=', 'd.payment_id')
+            ->join('stall_assignments AS assignment', 'assignment.id', '=', 'd.stall_assignment_id')
+            ->select('d.payment_id', 'assignment.stall_id', 'd.stall_assignment_id', 'entry.amount')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')->from('payment_allocations')->whereColumn('payment_id', 'd.payment_id');
+            });
+        if (!$includeDeposits) {
+            $independent->whereIn('d.payment_type', ['regular_rent', 'advance_rent']);
+        }
+
+        return DB::query()->fromSub($allocated->unionAll($independent), 'pa')
+            ->join('payments AS p', 'p.id', '=', 'pa.payment_id')
+            ->where('p.status', 'posted')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')->from('payment_reversals')->whereColumn('payment_id', 'p.id');
+            });
+    }
+
     public static function dashboard($market, $from, $to)
     {
         $stalls = Stall::query();
@@ -63,17 +88,9 @@ class Ledger
         $bills = self::bills($market);
         $range = (clone $bills)->where('period', '>=', substr($from, 0, 7))
             ->where('period', '<=', substr($to, 0, 7).'-31');
-        $collections = DB::table("payment_allocations AS pa")
-            ->join("payments AS p", "p.id", "=", "pa.payment_id")
-            ->join("rental_bills AS b", "b.id", "=", "pa.rental_bill_id")
-            ->join("stalls AS s", "s.id", "=", "b.stall_id")
-            ->where("p.status", "posted")
-            ->whereNotExists(function ($q) {
-                $q->selectRaw("1")
-                    ->from("payment_reversals AS pr")
-                    ->whereColumn("pr.payment_id", "p.id");
-            })
-            ->whereBetween("p.payment_date", [$from, $to]);
+        $collections = self::effectivePaymentLines()
+            ->join('stalls AS s', 's.id', '=', 'pa.stall_id')
+            ->whereBetween('p.payment_date', [$from, $to]);
         if ($market) {
             $collections->where("s.market_id", $market);
         }

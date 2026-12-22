@@ -2,7 +2,7 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.16 | Updated 10 December 2026 | Prepared for LGU review
+Version 1.17 | Updated 21 December 2026 | Prepared for LGU review
 
 ## Start and finish safely
 
@@ -76,10 +76,10 @@ For an existing tenant, open **Assigned Stalls → Assign additional stalls**, s
 
 1. In **Transactions → Rental Billing**, choose monthly or fixed-day billing where available. Enter the month or aligned interval start and approved due date, and select assignments of that cycle. A past fixed-day start requires the existing backdate permission in addition to billing generation.
 2. For fixed-day bills, start counting at the assignment start and advance by the saved interval. Bill only complete intervals. Review the coverage and base rent payable. CUSA appears separately for reference. Monthly assessed bills retain their existing base rent and CUSA lines. Post each reviewed bill with the appropriate permission.
-3. **Transactions → Rental Payments:** choose the tenant and load outstanding posted bills. Enter payment date, exact amount, method and approved Treasury receipt/reference.
-4. Enter allocations whose total exactly equals the payment. The application rejects overpayment, unrelated-tenant allocation and duplicate references.
-5. Save the draft, review amount/date/reference/allocations, then **Post reviewed payment** and confirm if authorized.
-6. Inspect bill/payment history and **Outstanding Balances**. Posted payments count in collections while Treasury confirmation remains separate.
+3. **Transactions → Rental Payments** — Choose the tenant and stall assignment. Enter the actual payment date, Treasury reference, payment type, coverage dates for rent, and amount.
+4. For regular rent linked to a bill, apply the full amount to posted bills for the selected assignment. Leave allocations blank for independent entry. Deposits stay separate from rent collections.
+5. Choose **Save Payment** to review the draft or **Save & Add Another** for another line on the same Treasury receipt. Check the receipt total and warnings.
+6. Review and post each line if authorized. Use **Payment History** to check the type, coverage and status. Only unreversed posted allocations reduce bill balances.
 7. Correct a mistaken draft with **Void draft**; correct a posted payment through authorized reversal and linked replacement. Never overwrite posted amounts or invent an official receipt.
 
 In the fictional November example, an Outer Vegetables stall of 10 sq. m. uses PHP 26.88 per sq. m. per day. The approved 30 calendar days yield PHP 8,064 base rent and PHP 300 CUSA. A PHP 2,000 posted allocation against the PHP 8,364 bill leaves PHP 6,364. The displayed advance and deposit calculation is separate from the posted ledger.

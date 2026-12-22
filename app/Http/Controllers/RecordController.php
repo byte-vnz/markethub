@@ -13,7 +13,6 @@ use App\Models\{
     StallAssignment,
 };
 use App\Services\{Audit, Ledger, SectionService};
-use App\Models\PaymentAllocation;
 use App\Support\AssignmentRental;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -355,15 +354,11 @@ class RecordController extends Controller
                     ? AssignmentRental::quote($assignment, today()->format('Y-m'))[0] : null;
             }
             if ($assignment && $actor->can('payments.view')) {
-                $details['lastStallPayment'] = PaymentAllocation::with('payment')
-                    ->join('payments', 'payments.id', '=', 'payment_allocations.payment_id')
-                    ->whereHas('bill', function ($query) use ($assignment) {
-                        $query->where('stall_assignment_id', $assignment->id);
-                    })
-                    ->whereHas('payment', function ($query) { $query->effective(); })
-                    ->selectRaw('payment_allocations.payment_id, SUM(payment_allocations.amount) AS amount')
-                    ->groupBy('payment_allocations.payment_id', 'payments.payment_date')
-                    ->orderByDesc('payments.payment_date')->orderByDesc('payment_allocations.payment_id')->first();
+                $details['lastStallPayment'] = Ledger::effectivePaymentLines(true)
+                    ->where('pa.stall_assignment_id', $assignment->id)
+                    ->selectRaw('pa.payment_id, p.payment_date, SUM(pa.amount) AS amount')
+                    ->groupBy('pa.payment_id', 'p.payment_date')
+                    ->orderByDesc('p.payment_date')->orderByDesc('pa.payment_id')->first();
             }
         }
         return view("records.show", compact("type", "spec", "record") + $details);

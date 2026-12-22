@@ -17,6 +17,47 @@ class Payment extends Model
     {
         return $this->hasMany(PaymentAllocation::class);
     }
+    public function detail()
+    {
+        return $this->hasOne(PaymentDetail::class);
+    }
+
+    public function receiptRootId()
+    {
+        return optional($this->detail)->receipt_root_id ?: $this->id;
+    }
+
+    public function receiptPayments()
+    {
+        $root = $this->receiptRootId();
+
+        return static::where(function ($query) use ($root) {
+            $query->whereKey($root)->orWhereHas('detail', function ($detail) use ($root) {
+                $detail->where('receipt_root_id', $root);
+            });
+        });
+    }
+
+    public function receiptTotal()
+    {
+        return \App\Services\Ledger::sum($this->receiptPayments()->where('status', '!=', 'void')
+            ->whereDoesntHave('reversal'), 'amount');
+    }
+
+    public function typeLabel()
+    {
+        return PaymentDetail::TYPES[optional($this->detail)->payment_type] ?? 'Legacy Payment';
+    }
+
+    public function coverageLabel()
+    {
+        if ($this->detail && $this->detail->period_from) {
+            return $this->detail->period_from.' to '.$this->detail->period_to;
+        }
+
+        return 'Not Specified';
+    }
+
     public function reversal()
     {
         return $this->hasOne(PaymentReversal::class);

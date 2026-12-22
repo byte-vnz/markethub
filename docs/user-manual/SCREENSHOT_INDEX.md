@@ -20,9 +20,9 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 14 | contracts / templates | [14-templates.png](screenshots/contracts/14-templates.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 15 | payments / billing | [15-billing.png](screenshots/payments/15-billing.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 16 | payments / bill | [16-bill.png](screenshots/payments/16-bill.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 17 | payments / payment form | [17-payment-form.png](screenshots/payments/17-payment-form.png) | 1905×1178 | Actual fictional browser capture, unified enhancement |
-| 18 | payments / payment draft | [18-payment-draft.png](screenshots/payments/18-payment-draft.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 19 | payments / payment posted | [19-payment-posted.png](screenshots/payments/19-payment-posted.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
+| 17 | payments / payment form | [17-payment-form.png](screenshots/payments/17-payment-form.png) | 1600×1150 | Actual fictional browser capture, independent payments |
+| 18 | payments / payment draft | [18-payment-draft.png](screenshots/payments/18-payment-draft.png) | 1600×1150 | Actual fictional browser capture, independent payments |
+| 19 | payments / payment posted | [19-payment-posted.png](screenshots/payments/19-payment-posted.png) | 1600×1150 | Actual fictional browser capture, independent payments |
 | 20 | payments / receivables | [20-receivables.png](screenshots/payments/20-receivables.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 21 | reports / reports | [21-reports.png](screenshots/reports/21-reports.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 22 | reports / report | [22-report.png](screenshots/reports/22-report.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
@@ -35,7 +35,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 29 | contracts / generation confirmation | [29-generation-confirmation.png](screenshots/contracts/29-generation-confirmation.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 30 | payments / billing run | [30-billing-run.png](screenshots/payments/30-billing-run.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 31 | payments / bill posted | [31-bill-posted.png](screenshots/payments/31-bill-posted.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 32 | payments / post confirmation | [32-post-confirmation.png](screenshots/payments/32-post-confirmation.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
+| 32 | payments / post confirmation | [32-post-confirmation.png](screenshots/payments/32-post-confirmation.png) | 1600×1150 | Actual fictional browser capture, independent payments |
 | 33 | payments / balance after payment | [33-balance-after-payment.png](screenshots/payments/33-balance-after-payment.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 34 | administration / markets | [34-markets.png](screenshots/administration/34-markets.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 35 | administration / sections | [35-sections.png](screenshots/administration/35-sections.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
@@ -57,7 +57,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 51 | tenants / profile tabs | [51-profile-tabs.jpg](screenshots/tenants/51-profile-tabs.jpg) | 1440×1060 | Fictional v1.13 profile with status beside the reference |
 | 52 | tenants / business tab | [52-business-tab.jpg](screenshots/tenants/52-business-tab.jpg) | 1920×806 | Actual fictional browser capture, unified enhancement |
 
-Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 reuse the current registration/business-tab captures49/52. Figure32 shows an additional unposted illustration draft whose prompt was cancelled and draft voided; only the original PHP2,000 payment was posted. Some figures show earlier stages of the same fictional lifecycle. See verification/unified-browser-evidence.json for the final state.
+Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 reuse the current registration/business-tab captures49/52. Figure 32 shows the posting confirmation for the fictional independent regular-rent payment. Some figures show earlier stages of the same fictional lifecycle. See verification/unified-browser-evidence.json for the final state.
 
 ## Market Sections and rental overrides (v1.2)
 
@@ -132,3 +132,11 @@ Figure31 reuses the actual posted-bill capture shown in Figure16. Figures07/38 r
 
 - Figure 82 shows the fictional multi-stall selection and server-calculated previews.
 - Figure 83 shows the same tenant’s Assigned Stalls section and per-assignment actions.
+
+## Independent rental payments (v1.17)
+
+| Figure | Capture | Dimensions |
+| --- | --- | --- |
+| 84 | [Payment history filtered by receipt](screenshots/payments/84-payment-history.png) | 1600 × 1150 |
+
+Figures 17–19 and 32 use the same fictional receipt exercise. Figure 84 shows the PHP 2,000 posted rental payment and PHP 500 draft deposit on receipt 03323.

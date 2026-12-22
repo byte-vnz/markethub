@@ -30,7 +30,7 @@
 @can('payments.view')
     <div class="detailrow"><dt>Last posted payment allocation</dt><dd>
         @if(isset($lastStallPayment))
-            {{ $lastStallPayment->payment->payment_date }} · PHP {{ bcadd((string)$lastStallPayment->amount, '0', 2) }}
+            {{ $lastStallPayment->payment_date }} · PHP {{ bcadd((string)$lastStallPayment->amount, '0', 2) }}
         @else
             No allocation recorded
         @endif

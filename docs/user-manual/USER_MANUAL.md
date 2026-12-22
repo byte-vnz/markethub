@@ -4,7 +4,7 @@
 
 # Complete User Manual
 
-**Operational reference v1.16 — prepared for LGU review**
+**Operational reference v1.17 — prepared for LGU review**
 
 **Preparation date:** 10 December 2026
 
@@ -22,6 +22,7 @@ Screenshots show the actual application using synthetic records in an isolated d
 | 1.12 | 2026-12-01 | Simplified stall assignment, tagged category rates and daily rent preview | LGU review pending |
 | 1.13 | 2026-12-02 | Single-step tenant registration and administrator account controls | LGU review pending |
 | 1.16 | 2026-12-10 | Multi-stall assignment and assignment-specific financial history | LGU review pending |
+| 1.17 | 2026-12-21 | Independent rental payments and multi-line Treasury receipts | LGU review pending |
 | 1.15 | 2026-12-02 | End-user focus; technical requirements moved to the System Administrator Manual | LGU review pending |
 | 1.14 | 2026-12-02 | Native lease PDF preview and editable DOCX download | LGU review pending |
 | 1.10 | 2026-12-01 | Profile edits during recovery of unavailable encrypted registration details | LGU review pending |
@@ -783,19 +784,18 @@ Figure 70. Fictional posted bill for 1–7 November. The charge is PHP 1,400.00,
 
 This is internal recording against approved Treasury procedures. The application does not issue an official LGU receipt, operate a cashier drawer, or replace accounting/collection authority. A typed receipt reference is a reference, not a generated official receipt.
 
-1. With CO or SA, open **Transactions → Rental Payments**.
-2. Select the tenant and **Load outstanding bills**.
-3. Enter actual payment date, total amount, method (Cash, Bank transfer or Check) and actual Treasury receipt/reference number.
-4. Allocate positive amounts to the tenant's posted outstanding bills. Leave unrelated bills blank.
-5. Ensure allocations add exactly to the total received; select **Save draft and review**.
-6. Review tenant, date, reference, allocations and amount on the draft.
-7. With `payments.post`, post and confirm. Re-open the bill to verify its balance.
+1. With CO or SA, open **Transactions → Rental Payments**. Choose the tenant, select **Show stall assignments**, and choose the assignment covering the rental period. The option shows the stall and its recorded business.
+2. Enter the actual **Payment Date** and full Treasury reference, including leading zeros. Choose **Regular Rental Payment**, **Advance Rental Payment**, or **Security Deposit**.
+3. Enter **Period From** and **Period To** for rent, and optionally for a deposit. Enter the amount and any remarks. The covered period may be past or future.
+4. For regular rent that applies to a posted bill, expand **Apply regular rent to existing bills**. Allocate the full amount to posted bills for the selected assignment. Leave allocations blank for an independent payment.
+5. Select **Save Payment** to review the draft or **Save & Add Another** for another line on the same Treasury receipt. The new form keeps the date, reference, tenant and stall, and displays the running total. You can change the tenant and stall or select **Start a separate receipt** for a different Treasury receipt.
+6. Review each draft and select **Post reviewed payment** if authorized. A Treasury officer confirms each posted line after checking the actual receipt.
 
-**Expected response:** first **“Payment recorded as draft. Review before posting.”**, then **“Payment posted; pending Treasury reconciliation.”** Only unreversed posted allocations reduce balances. **Validation:** date cannot be future; a date other than today needs `financial.backdate`; duplicate active receipt references are rejected. Allocation cannot exceed bill balance or belong to another tenant/draft bill. **“Allocate the entire payment exactly. Advance credit requires an approved policy.”** **Common mistake:** saving twice after an uncertain response, allocating a whole payment to several bills, or trying to record an advance when no posted obligation exists. Check Payment History before retrying.
+**Expected response** — Draft save shows a success message. Receipt totals include drafts and exclude voids and reversals. Only posted, unreversed allocations change bill balances. **Validation** — Backdating requires `financial.backdate`. Coverage must fit the assignment. Overlapping periods and similar receipts or lines generate warnings for review. Verify the line in Payment History before retrying a submission.
 
 ![Payment form](screenshots/payments/17-payment-form.png)
 
-Figure 17. Allocation form for Elena’s assessed November bill.
+Figure 17. Regular rent for a fictional stall, covering a historical month.
 
 ![Payment draft](screenshots/payments/18-payment-draft.png)
 
@@ -810,7 +810,7 @@ Figure 19. Posted internal payment record; Treasury confirmation remains separat
 1. Open **Outstanding Balances**; review bills with positive remaining balances, ordered by due date.
 2. Use the overdue option where displayed to show due dates strictly before today.
 3. Open a bill to inspect original amount, approved appended adjustments, applied payments and resulting balance.
-4. Open **Payment History**, apply the displayed filters, and open a transaction for full allocations/reversal/confirmation details. From **Assigned Stalls**, the history link shows only allocations to that assignment. When recording a payment, select the stall assignment to limit the bills available for allocation.
+4. Open **Payment History**, apply the displayed filters, and open a transaction for full allocations/reversal/confirmation details. From **Assigned Stalls**, history shows independent payments for that assignment and the applicable portion of older allocated payments.
 5. Use the Tenant Statement of Account report with a required tenant ID for a posted-bill statement.
 
 **Expected response:** balance = posted original bill + appended adjustments − unreversed posted allocations. A fully paid bill is Paid; a positive past-due balance is Overdue; otherwise it is Partially paid when payment exists or Unpaid. Draft/posted is the document state; it is separate from these calculated payment labels. **Validation:** an empty receivables list may mean no posted positive balances, not no tenants. **Common mistake:** adding draft payments to collected totals or assuming “pending Treasury” means unposted. Posted pending-confirmation payments already affect balances and collection totals.
@@ -819,7 +819,11 @@ Figure 19. Posted internal payment record; Treasury confirmation remains separat
 
 Figure 20. Posted outstanding balances and overdue monitoring.
 
-Payment History supports tenant, stored status, officer, payment-date range and allocation-based market/section/stall filters in its controller; use controls actually displayed. A reversed payment remains a posted original plus a reversal record; the dedicated payment report handles a derived reversed status. Do not assume every filter in the master specification is exposed on every screen.
+Filter Payment History by date paid, overlapping coverage, tenant, stall, payment type, receipt reference, status or recording officer. Separate totals exclude voids and reversals and include drafts. **Legacy Payment** and **Not Specified** indicate unavailable classification and coverage. Original allocated bill references and periods are available on the detail screen.
+
+![Payment history filtered by Treasury reference](screenshots/payments/84-payment-history.png)
+
+Figure 84. Two fictional payments share a Treasury receipt. The regular rental and security deposit totals appear separately.
 
 ### 8.4 Correct errors without deleting history
 
@@ -829,7 +833,7 @@ Payment History supports tenant, stored status, officer, payment-date range and 
 4. For a posted bill correction, TA or SA appends an adjustment with signed amount, reason and actual approval reference; never edit the original bill.
 5. For reconciliation, TA or SA confirms an unreversed posted payment with a reason after checking the actual Treasury evidence.
 
-**Expected response:** corrections and actors remain auditable; a replacement is linked to the voided/reversed source. **Validation:** posted payments require reversal, not draft voiding; only unreversed posted payments can be confirmed; adjustments must be nonzero and cannot create an advance credit. A reused receipt reference must follow its actual linked correction history. **Common mistake:** inventing a fresh receipt number to hide a correction or using a negative adjustment to erase more than the remaining balance.
+**Expected response:** corrections and actors remain auditable; a replacement is linked to the voided/reversed source. **Validation:** posted payments require reversal, not draft voiding; only unreversed posted payments can be confirmed; adjustments must be nonzero and cannot create an advance credit. Use the linked correction action for a voided or reversed line. Continue an existing receipt only when the original Treasury receipt is the same. **Common mistake:** inventing a fresh receipt number to hide a correction or using a negative adjustment to erase more than the remaining balance.
 
 ![Payment workflow](workflows/06-payment.png)
 
@@ -854,10 +858,10 @@ Figure W06. Bill generation, authorized posting, payment allocation, reconciliat
 | Occupancy | Occupied ÷ total recorded stalls × 100, rounded to one decimal; zero when no stalls. Inactive stalls remain in denominator. |
 | Active tenants | Active tenant records; with a market selected, requires an active assignment in that market. All-market count can include unassigned active tenants. |
 | Billed for selected months | Posted bill original amounts plus adjustments for bill-period months covered by selected From/To months. |
-| Collected in date range | Allocations from unreversed posted payments whose payment dates fall in range; includes pending Treasury confirmation. |
+| Collected in date range | Unreversed posted rent collections by actual payment date, including independent regular and advance rent and posted bill allocations. Deposits and drafts are excluded. |
 | Outstanding · all periods | All posted bill totals minus effective allocations in selected market, irrespective of selected collection dates. |
 | Overdue · as of today | Posted remaining balances with due date strictly before today, irrespective of selected range. |
-| Monthly collections | Effective allocations grouped by payment year/month in the selected range. |
+| Monthly collections | Effective rent collections grouped by payment year/month in the selected range. |
 | Occupancy distribution | Current counts for each operational stall status. |
 | Billing versus collections | Selected bill-month totals compared with date-range effective collections; they are not necessarily matched cohorts. |
 | Receivables aging | Positive balances in 0–30, 31–60, 61–90, 91+ day brackets by due date relative to today. Due-today is in the first bracket; future due balances are excluded. |
@@ -911,16 +915,16 @@ Figure 22. Tenant Statement of Account for the assessed November bill and partia
 | Tenant Master List | Tenant reference, name, phone, email, address and status; not a government-ID export. | reports.personal | T; M matches any assignment history in market, not only active; no date filter. |
 | Stall Assignment History | Stall, tenant/reference, agreement, assignment start/end/status, retaining prior occupancy. | reports.personal | M, S, St, T, D by assignment start. |
 | Rental Billing | Posted bill reference, tenant, stall, period, due date, billed, paid and outstanding. Fixed-day rows include coverage and record-only CUSA. | reports.financial + reports.personal | M, S, St, T, D by bill due date. |
-| Rental Collection Summary | Effective allocated collections grouped by payment month, plus Treasury-confirmed subset. | reports.view | M, S, St, T, O, D by payment date. |
-| Daily Collections | Same effective allocation basis grouped by payment date. | reports.view | M, S, St, T, O, D by payment date. |
-| Collections by Cashier | Effective allocations grouped by recording officer; “cashier” means recorded_by, not necessarily posting officer. | reports.financial | M, S, St, T, O, D by payment date. |
-| Collections by Market / Section | Effective allocations grouped by market and section. | reports.view | M, S, St, T, O, D by payment date. |
+| Rental Collection Summary | Effective rent collections grouped by payment month, plus Treasury-confirmed subset. | reports.view | M, S, St, T, O, D by payment date. |
+| Daily Collections | Same rent collections basis grouped by payment date. | reports.view | M, S, St, T, O, D by payment date. |
+| Collections by Cashier | Effective rent collections grouped by recording officer; “cashier” means recorded_by, not necessarily posting officer. | reports.financial | M, S, St, T, O, D by payment date. |
+| Collections by Market / Section | Effective rent collections grouped by market and section. | reports.view | M, S, St, T, O, D by payment date. |
 | Outstanding Receivables | Posted bills with a positive current balance. Fixed-day rows include coverage and record-only CUSA. | reports.financial + reports.personal | M, S, St, T, D by due date. |
 | Overdue Rental Accounts | Positive posted balances with due dates before today. Fixed-day rows include coverage and record-only CUSA. | reports.financial + reports.personal | M, S, St, T, D by due date. |
-| Collections by Stall | Effective posted payment allocations grouped by physical stall. | reports.financial | M, S, St, T, O, D by payment date. |
-| Collections by Tenant | Effective posted allocations grouped by tenant without counting a receipt twice. | reports.financial + reports.personal | M, S, St, T, O, D by payment date. |
+| Collections by Stall | Effective rent collections grouped by physical stall. | reports.financial | M, S, St, T, O, D by payment date. |
+| Collections by Tenant | Effective rent collections grouped by tenant without counting a receipt twice. | reports.financial + reports.personal | M, S, St, T, O, D by payment date. |
 | Tenant Statement of Account | Current totals for the selected tenant's posted bills. Fixed-day rows include coverage and record-only CUSA. | reports.personal | T required; M, S, St, D by due date. |
-| Payment Transaction History | Payment reference/date/tenant/amount/method/receipt/officer and derived reversal/reconciliation status; includes drafts/voids unless filtered. | reports.financial + reports.personal | T, O, D by payment date; M/S/St through allocated bills; status supported as request parameter. |
+| Payment Transaction History | Payment reference/date/tenant/amount/method/receipt/officer and derived reversal/reconciliation status; includes drafts/voids unless filtered. | reports.financial + reports.personal | T, O, D by payment date; M/S/St through stall assignments or allocated bills; status supported as request parameter. |
 | Rental Rate History | Market, classification, amount, effective dates, approval reference/status. | rates.view | M, D by effective-from; no tenant/stall filter. |
 | Audit Trail Report | Time, actor, action, entity type/ID and reason. | audit.view | D by created timestamp. |
 | Business Category Report | Categories, associated businesses and active stall counts, Inner/Outer rates, revision status, dates and references. | rates.view | BC, D by rate effective-from date. |
@@ -938,7 +942,7 @@ Figure 60. December Rental Override Report in isolated fictional data.
 
 ### 10.3 Interpret totals and handle files
 
-1. Reconcile collections against effective payment allocations rather than all saved payment amounts.
+1. Reconcile collections against posted, unreversed rent, using the allocated amount for bill-linked records and the full line amount for independent rent. Check deposits separately in Payment History.
 2. Read `treasury_confirmed` as the confirmed subset of collected, not an additional amount to add.
 3. Remember that historical bill reports show current applied payments/adjustments; they are not frozen “as of past date” financial statements.
 4. Check CSV/XLSX column values before downstream calculations. Excel export writes explicit strings, and CSV protects values beginning with formula markers; automatic numeric/date conversion should be reviewed.
@@ -1160,14 +1164,14 @@ Figure L12. Saved training tenant profile. Check Stall Assignments and the map f
 **Responsible:** MA/SA generates/posts bill; CO/SA records/posts payment. **Prerequisites:** full November coverage, reviewed due date and actual authorized training references. **Menu:** Transactions → Rental Billing / Rental Payments.
 
 1. Generate the November **2026-11** bill draft. Review **8,064.00** base rent and **300.00** CUSA, then post **8,364.00** under proper permissions.
-2. Load Elena's outstanding bills. Enter **2,000.00**, today's permitted payment date, method and unique synthetic receipt reference; allocate **2,000.00** to that bill.
+2. Choose Elena’s stall assignment and **Regular Rental Payment**. Enter the November coverage dates, actual payment date and synthetic receipt reference, then use the optional allocation section to apply **2,000.00** to that bill.
 3. Save draft, review, post and confirm that it remains pending Treasury confirmation.
 
-**Input:** period/due date, amount/method/reference, exact allocation. **Expected:** outstanding **6,364.00** after posting. **Validation:** full-month rule, date/backdate permission and exact allocations. **Common mistake:** trying to record **24,192.00** initial advance/deposit as an unsupported advance payment. **Next:** verify history/balance.
+**Input** — Bill period and due date, actual payment date, receipt reference, coverage, amount and exact allocation. **Expected** — Outstanding **6,364.00** after posting the allocation. An independent payment appears in history without changing the bill balance. **Next** — Verify history and balance.
 
 ![Lifecycle payment entry](screenshots/payments/17-payment-form.png)
 
-Figure L13. Actual payment allocation form for the assessed November training bill.
+Figure L13. Actual payment form for the fictional November rental period.
 
 ### Step 14 — Staff reviews balances and history
 
@@ -1304,7 +1308,7 @@ When the dates are eligible, generate a draft for 1 through 7 November and a sep
 | Unexpected contract amount | Compare the assessed area, location, category rate, frozen policy, reference-month days and CUSA. Under calendar billing, different months can have different totals. Refer a stale business or rental basis for authorized renewal. |
 | Incorrect posted bill/payment | Use adjustment, reversal and linked correction with reasons and proper roles. No ordinary direct edit/delete of posted originals. |
 | Payment allocation fails | Use the selected tenant's posted positive balances; allocation sum must exactly equal total and each amount cannot exceed bill balance. |
-| Duplicate receipt reference | Check pending drafts and posted history. Use the actual void/reversal correction link rather than unrelated receipt reuse. |
+| Duplicate receipt reference | Compare the actual receipt with existing drafts and posted lines. Use **Save & Add Another** only for the same receipt, and use the correction link for a voided or reversed line. |
 | Payment does not reduce balance | Check it is posted and unreversed, with allocation to the intended bill. Drafts do not count. |
 | Report is empty / filters seem ignored | Confirm supported filters and date basis in Chapter 10. Shared controls may be irrelevant to that report branch. |
 | Cannot export / print | Check permission, browser download/print settings and 5,000-row limit. Narrow supported filters; report file/integrity failures to MIS. |

@@ -3,12 +3,12 @@ flowchart TD
     N0 -->|Validation fails| F0["Check eligibility, cycle, due date and coverage."]
     N1["Posting officer: Review amount and coverage. Fixed-day CUSA is for reference. Explicitly post."]
     N0 --> N1
-    N2["Collection officer: Choose the stall assignment, then enter payment details and the exact amount"]
+    N2["Collection officer: Choose the stall assignment, actual date, receipt, payment type, coverage and amount."]
     N1 --> N2
-    N3["Application: Check the receipt and apply the amount to the explicitly selected posted bills"]
+    N3["Application: Save a draft or continue the same Treasury receipt. Review possible duplicate lines and overlaps."]
     N2 --> N3
-    N3 -->|Validation fails| F3["Reject overpayment, duplicate reference or allocation mismatch"]
-    N4["Posting officer: Review draft and post; allocations reduce ledger balance"]
+    N3 -->|Validation fails| F3["Allocate regular rent only to eligible posted bills when applicable."]
+    N4["Posting officer: Review and post each draft. Only posted allocations reduce bill balances."]
     N3 --> N4
     N5["Treasury / Accounting: Confirm unreversed posted payment against Treasury information"]
     N4 --> N5

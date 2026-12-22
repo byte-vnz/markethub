@@ -123,3 +123,7 @@ Retain unissued document versions with an encrypted private-file record, checksu
 ## Independent stall assignments — 2026-12-10
 
 The existing assignment, agreement, assessment, bill and payment allocation keys support multiple stalls for one tenant and business. The assignment page offers atomic batch saves with stall-specific frozen rent and a separate agreement per stall. Keep the unique active stall key and overlap validation. Existing monthly override approval, payment allocations, historical records and individual v04 lease generation remain authoritative. For staging checks and rollback, see docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md. Deploy the source, built assets and v1.16 Help exports together. This change adds no migration, seed or production data action.
+
+## Independent rental payments — 2026-12-21
+
+Preserve the legacy receipt reservation and all existing payment columns and keys. New typed lines use a nullable legacy reservation and a detail row anchored to the historical assignment and a receipt-root payment. Staff explicitly continue an actual receipt so matching reference numbers on unrelated receipts stay separate. Use a forward migration for recovery.

@@ -153,3 +153,9 @@ The fresh disposable MySQL 8.4.7 workflow passed 1 test and 47 assertions. A sep
 The source checker found 14 chapters, 22 reports, 50 permission rows, 82 screenshots and 12 workflows. The 106-page manual PDF and six-page quick guide reported no print-bound issues. Figures 82–83 and their captions were inspected in PDF and on pages 42–43 of the 103-page LibreOffice DOCX render. Microsoft Word rendering and physical printing remain unverified. No live migration, backfill or data write was performed. The deployment and rollback steps are in docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md.
 
 The complete disposable SQLite suite passed 340 tests and 2,826 assertions before the final review fixes. After review, the affected workflow, override, report and receivables checks passed 18 tests and 347 assertions. They verify the preserved override permission boundary, selected-stall balances and histories, all-tenant sums from one ledger read, and split receipts showing the allocated amount in stall history and the full amount on the receipt.
+
+## Version 1.17 — Independent rental payments
+
+Chrome exercised the payment form, Save & Add Another, a second stall and deposit line, draft posting and filtered payment history at 1600 and 390 CSS pixels. Receipt 03323 kept its leading zero and totaled PHP 2,500.00. The browser recorded zero console or server errors on those paths. The figures use fictional data from an isolated SQLite fixture. See verification/independent-rental-payments-browser.json.
+
+The source checker found 14 chapters, six roles, 22 reports, 83 screenshots and 12 workflows. The 108-page manual PDF and six-page quick guide passed automated print bounds. The editable DOCX package was built and checked structurally. No local Word or LibreOffice renderer was available for this revision.

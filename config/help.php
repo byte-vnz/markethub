@@ -1,8 +1,8 @@
 <?php
 
 return [
-    "version" => "1.16",
-    "updated" => "2026-12-10",
+    "version" => "1.17",
+    "updated" => "2026-12-21",
     "manual" => base_path("docs/user-manual/USER_MANUAL.md"),
     "quick" => base_path("docs/user-manual/QUICK_REFERENCE_GUIDE.md"),
     "workflows" => base_path("docs/user-manual/workflows/README.md"),
@@ -71,7 +71,7 @@ return [
             "path" => base_path("docs/user-manual/workflows/06-payment.png"),
             "label" => "Rental billing and payment recording",
             "alt" =>
-                "Generate and post monthly or fixed-day bills, then record, allocate, post and reconcile payments.",
+                "Record and post rental payments with optional bill allocation, review receipt lines, then confirm Treasury reconciliation.",
         ],
         "07-renewal-termination" => [
             "path" => base_path("docs/user-manual/workflows/07-renewal-termination.png"),

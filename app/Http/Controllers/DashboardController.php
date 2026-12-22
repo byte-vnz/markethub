@@ -26,9 +26,9 @@ class DashboardController extends Controller
                 ->effective()
                 ->whereBetween("payment_date", [$from, $to]);
             if ($market) {
-                $q->whereHas("allocations.bill.stall", function ($q) use ($market) {
-                    $q->where("market_id", $market);
-                });
+                $q->whereIn('payments.id', Ledger::effectivePaymentLines(true)
+                    ->join('stalls AS stall', 'stall.id', '=', 'pa.stall_id')
+                    ->where('stall.market_id', $market)->select('pa.payment_id'));
             }
             $payments = $q->latest("posted_at")->limit(5)->get();
         }

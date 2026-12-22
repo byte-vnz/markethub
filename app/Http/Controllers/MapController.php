@@ -105,9 +105,10 @@ class MapController extends Controller
         }
         if ($request->user()->can("payments.view")) {
             $payments = Payment::effective()
-                ->whereHas("allocations.bill", function ($q) use ($stall) {
-                    $q->where("stall_id", $stall->id);
-                })
+                ->whereIn('id', \App\Services\Ledger::effectivePaymentLines(true)
+                    ->where('pa.stall_id', $stall->id)->select('pa.payment_id'))
+                ->addSelect(['stall_amount' => \App\Services\Ledger::effectivePaymentLines(true)
+                    ->where('pa.stall_id', $stall->id)->whereColumn('pa.payment_id', 'payments.id')->selectRaw('SUM(pa.amount)')])
                 ->latest("payment_date")
                 ->limit(5)
                 ->get();
