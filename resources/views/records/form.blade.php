@@ -1,7 +1,12 @@
 @extends('layouts.app')
 @section('title',($record->exists?'Edit ':'Add ').\Illuminate\Support\Str::singular($spec['label']))
+@if($type === 'stalls')
+    @push('scripts')
+        <script type="module" src="{{ asset('assets/stall-rental-preview.js') }}"></script>
+    @endpush
+@endif
 @section('content')
-<form class="panel max-w-4xl" method="post" action="{{ $record->exists ? route('records.update', [$type,$record->id]) : route('records.store',$type) }}">
+<form class="panel max-w-4xl" method="post" action="{{ $record->exists ? route('records.update', [$type,$record->id]) : route('records.store',$type) }}" @if($type === 'stalls') data-stall-rental-preview="{{ route('stalls.rental-preview') }}" @endif>
     @csrf
     @if($record->exists)@method('PUT')@endif
     <div class="grid md:grid-cols-2 gap-x-6 gap-y-2">
@@ -13,6 +18,9 @@
                 $required = !$occupied && ($meta[1] === 'select' || in_array($key, ['name','code','reference','classification','approval_reference','effective_from','market_id','market_section_id','tenant_id','area','amount'], true));
                 if ($key === 'location_type') {
                     $required = !$record->exists;
+                }
+                if ($type === 'categories' && $key === 'business_category_id') {
+                    $required = !$record->exists || $record->business_category_id;
                 }
                 $fieldError = ['field'=>$key,'id'=>$key,'hint'=>$key === 'location_type' ? 'stall-location-help' : null];
             @endphp
@@ -30,7 +38,7 @@
                         @endforeach
                     </select>
                     @if($key==='location_type')
-                        <p id="stall-location-help" class="text-xs text-slate-600 mt-1">Inner uses the business category minimum rate; Outer uses its maximum. Unclassified existing stalls cannot receive new authoritative assessments.</p>
+                        <p id="stall-location-help" class="text-xs text-slate-600 mt-1">Inner uses the parent business category’s minimum rate. Outer uses its maximum.</p>
                     @endif
                 @elseif($type==='stalls' && $key==='market_section_id')
                     @include('stalls.section-picker',['selectedSectionId'=>$value])
@@ -38,7 +46,13 @@
                     <select id="{{ $key }}" name="{{ $key }}" @if($required)required @endif @include('components.field-error-attributes', $fieldError)>
                         <option value="">Choose {{ strtolower($meta[0]) }}</option>
                         @foreach($options[$key] as $option)
-                            <option value="{{ $option->id }}" @if($value==$option->id)selected @endif>{{ $option->name }} @if($option->code) · {{ $option->code }}@endif</option>
+                            <option value="{{ $option->id }}" @if($value==$option->id)selected @endif
+                                @if($type === 'stalls' && $key === 'stall_category_id') data-parent="{{ optional($option->businessCategory)->name }}" @endif>
+                                {{ $option->name }}@if($option->code) · {{ $option->code }}@endif
+                                @if($type === 'stalls' && $key === 'stall_category_id')
+                                    · {{ optional($option->businessCategory)->name ?? 'Parent needed' }}@if($option->status === 'inactive') · Inactive @endif
+                                @endif
+                            </option>
                         @endforeach
                     </select>
                 @else
@@ -49,6 +63,12 @@
                 @endif
                 @unless($occupied)@include('components.field-error', $fieldError)@endunless
             </div>
+            @if($type === 'stalls' && $key === 'location_type')
+                <div class="notice my-2 md:col-span-2" role="status">
+                    <p>Parent business category <strong data-stall-rental-parent>{{ optional(optional($record->category)->businessCategory)->name ?? '—' }}</strong></p>
+                    <p data-stall-rental-amount>Choose a stall category, location and floor area to see the daily rent.</p>
+                </div>
+            @endif
         @endforeach
     </div>
     @if($type==='stalls' && $record->exists)

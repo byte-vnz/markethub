@@ -1,8 +1,10 @@
 @extends('layouts.app')
 @section('title',$bill->reference)
-@section('subtitle','Rental bill and authoritative allocation history.')
-@section('content')<section class="panel"><div class="grid md:grid-cols-3 gap-5"><div><h2>{{ $bill->tenant->name }}</h2><p>{{ $bill->assessment->stall_code ?? $bill->stall->code }} · {{ $bill->periodLabel() }}</p>
-@if($bill->assessment)
+@section('subtitle','Saved billing details and payment allocations.')
+@section('content')<section class="panel"><div class="grid md:grid-cols-3 gap-5"><div><h2>{{ $bill->detail->basis['tenant_name'] ?? $bill->tenant->name }}</h2><p>{{ $bill->detail->basis['stall_code'] ?? $bill->assessment->stall_code ?? $bill->stall->code }} · {{ $bill->periodLabel() }}</p>
+@if($bill->detail)
+@include('billing.direct-summary')
+@elseif($bill->assessment)
 <p>{{ $bill->assessment->business_category_name }} · {{ ucfirst($bill->assessment->location_type) }} · {{ $bill->assessment->billing_days }} billing days</p>
 @if($bill->assessment->isFixedDays())
 <p>CUSA for records only · PHP {{ $bill->assessment->monthly_cusa }} for the period.</p>

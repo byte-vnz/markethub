@@ -58,6 +58,13 @@ class BusinessCategoryService
                 $category->code = $data['code'];
                 $category->created_by = $actor->id;
             }
+            if (!$creating && array_key_exists('stall_rental_rate_id', $data)) {
+                $rateId = $data['stall_rental_rate_id'];
+                if ($rateId !== null && !$category->rentalRates()->whereKey($rateId)->lockForUpdate()->first()) {
+                    throw ValidationException::withMessages(['stall_rental_rate_id' => 'Choose a rate belonging to this business category.']);
+                }
+                $category->stall_rental_rate_id = $rateId;
+            }
             $category->fill([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,

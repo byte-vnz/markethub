@@ -40,7 +40,7 @@
                                 No current or draft rate
                             @endif
                         </td>
-                        <td><a class="text-blue-900 underline" href="{{ route('business-categories.edit', $category) }}" aria-label="Rate history for {{ $category->name }}">Rate history</a></td>
+                        <td><x-record-actions><a data-action-icon="history" class="text-blue-900 underline" href="{{ route('business-categories.edit', $category) }}" aria-label="Rate history for {{ $category->name }}">Rate history</a></x-record-actions></td>
                     </tr>
                 @empty
                     <tr><td colspan="7">No business categories found.</td></tr>

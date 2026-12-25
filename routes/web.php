@@ -30,6 +30,7 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         "records.create",
     );
     Route::post("/manage/{type}", [RecordController::class, "store"])->name("records.store");
+    Route::post('/manage/stalls/rental-preview', [RecordController::class, 'stallRentalPreview'])->name('stalls.rental-preview');
     Route::post('/manage/sections/order', [RecordController::class, 'reorderSections'])->name('sections.order');
     Route::get('/manage/stalls/section-options/{market}', [RecordController::class, 'stallSectionOptions'])->name('stalls.section-options');
     Route::get("/manage/{type}/{id}/edit", [RecordController::class, "edit"])->name("records.edit");
@@ -62,6 +63,9 @@ Route::middleware(["auth", \App\Http\Middleware\ActiveAccount::class])->group(fu
         ->name('assignments.correct-initial.apply');
     Route::get("/billing", [BillingController::class, "index"])->name("billing.index");
     Route::get("/billing/create", [BillingController::class, "create"])->name("billing.create");
+    Route::get('/billing/legacy/create', [BillingController::class, 'legacyCreate'])->name('billing.legacy.create');
+    Route::post('/billing/preview', [BillingController::class, 'preview'])->name('billing.preview');
+    Route::post('/billing', [BillingController::class, 'store'])->name('billing.store');
     Route::post("/billing/generate", [BillingController::class, "generate"])->name(
         "billing.generate",
     );

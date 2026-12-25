@@ -39,10 +39,11 @@
         @endif
     </dl>
 
+    <x-record-actions class="mt-4">
     @can('rates.manage')
         @if ($schedule->status === 'draft')
             <details class="mt-4" @if (old('form_key') === $formKey) open @endif>
-                <summary class="cursor-pointer font-semibold">Edit draft</summary>
+                <summary class="cursor-pointer font-semibold" data-action-icon="edit">Edit draft</summary>
                 @include('business-categories.schedule-form', ['action' => $updateUrl])
             </details>
         @endif
@@ -50,7 +51,7 @@
     @can('rates.approve')
         @if ($schedule->status === 'approved' && (!$schedule->effective_until || $schedule->effective_until->gte(today())))
             <details class="mt-4" @if (old('form_key') === 'retire-'.$formKey) open @endif>
-                <summary class="cursor-pointer font-semibold">Retire revision</summary>
+                <summary class="cursor-pointer font-semibold" data-action-icon="ban" data-action-danger>Retire revision</summary>
                 <form class="mt-4" method="post" action="{{ $retireUrl }}">
                     @csrf
                     <input type="hidden" name="form_key" value="retire-{{ $formKey }}">
@@ -70,4 +71,5 @@
             </details>
         @endif
     @endcan
+    </x-record-actions>
 </article>

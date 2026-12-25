@@ -44,10 +44,10 @@
                             @if(!$loop->first) · @endif{{ $record->{$status.'_count'} }} {{ $status }}
                         @endforeach
                     </div></td>
-                    <td><div class="flex flex-wrap gap-3">
-                        <a class="text-blue-800 underline" href="{{ route('records.show',['sections',$record->id]) }}">View<span class="sr-only"> {{ $record->name }}</span></a>
-                        @can('update',$record)<a class="text-blue-800 underline" href="{{ route('records.edit',['sections',$record->id]) }}">Edit<span class="sr-only"> {{ $record->name }}</span></a>@endcan
-                    </div></td>
+                    <td><div class="flex flex-wrap gap-3"><x-record-actions>
+                        <a data-action-icon="eye" data-action-label="View details" class="text-blue-800 underline" href="{{ route('records.show',['sections',$record->id]) }}">View<span class="sr-only"> {{ $record->name }}</span></a>
+                        @can('update',$record)<a data-action-icon="edit" data-action-label="Edit record" class="text-blue-800 underline" href="{{ route('records.edit',['sections',$record->id]) }}">Edit<span class="sr-only"> {{ $record->name }}</span></a>@endcan
+                    </x-record-actions></div></td>
                 </tr>
             @empty
                 <tr><td colspan="6" class="empty">No sections match these filters.</td></tr>

@@ -96,8 +96,9 @@ document.addEventListener("DOMContentLoaded", () => {
         submitted.setAttribute("aria-busy", "true");
         controls.forEach((control) => { control.disabled = true; });
         const button = event.submitter;
-        const originalLabel = button?.textContent;
-        if (button) button.textContent = submitted === retry ? "Converting…" : "Generating…";
+        const label = button?.querySelector(".record-action-label") || button;
+        const originalLabel = label?.textContent;
+        if (label) label.textContent = submitted === retry ? "Converting…" : "Generating…";
         notify(submitted === retry ? "Converting the saved DOCX to PDF…" : "Generating the lease document…");
         try {
             const response = await fetch(submitted.action, {
@@ -136,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (tab && !tab.closed) tab.close();
             notify(error.message || "The lease document could not be prepared. Try again.", "error");
         } finally {
-            if (button) button.textContent = originalLabel;
+            if (label) label.textContent = originalLabel;
             controls.forEach((control) => { control.disabled = false; });
             busy = false;
             submitted.removeAttribute("aria-busy");

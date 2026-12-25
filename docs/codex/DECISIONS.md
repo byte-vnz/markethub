@@ -131,3 +131,13 @@ Preserve the legacy receipt reservation and all existing payment columns and key
 ## Historical rental payment dates — 2026-12-22
 
 Payment coverage may precede or extend beyond the configured assignment because that interval represents MarketHub registration. Keep actual date and coverage independent. Missing bills and overlapping payments are informational. Retain existing permissions and an explicit allocation before affecting a bill.
+
+## Inherit rates by stall and post direct bills — 2026-12-24
+
+Use `stalls.stall_category_id` and the child’s parent Business Category. Inherit its sole rate or the rate explicitly designated on that parent. The tenant’s business category remains a classification of trade. Apply the Inner minimum or Outer maximum to verified area. Use the resulting rate for new direct bills and retain the original financial basis of saved assessments, agreements and leases.
+
+Direct bills use inclusive days within the selected assignment, including historical or future rental dates, and require both `billing.generate` and `billing.post`. Itemize approved override days using the recorded daily amount. For deposits, accept a manual amount and optional dates. An identical rental period or any advance-rent overlap is a hard stop. Partial overlaps between regular bills are advisory. Keep deposits out of rental receivables and preserve explicit regular-rent allocation. Direct save leaves existing independent collections unallocated. The existing draft, posting and backdate rules still govern legacy billing.
+
+## 2026-12-25 — Record action order and fallback
+
+Prefer common non-destructive actions for the three direct positions. Keep required submission and review labels visible. Reuse the navigation icon set and progressively enhance the original Blade controls so their URLs, inputs, and browser behavior stay available. In the interactive map, show the tenant link only to users with tenant viewing permission.

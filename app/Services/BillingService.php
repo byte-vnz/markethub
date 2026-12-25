@@ -34,17 +34,14 @@ class BillingService
             if ($fixed) {
                 $range = app(RentalCalculationService::class)->fixedPeriod($a, $period);
                 $end = $range['end'];
-                $overlap = $a->bills()->where(function ($query) use ($period, $end) {
-                    $query->where(function ($query) use ($period, $end) {
-                        $query->where('coverage_start', '<=', $end)->where('coverage_end', '>=', $period);
-                    })->orWhere(function ($query) use ($period, $end) {
-                        $query->whereNull('coverage_start')->whereBetween('period', [substr($period, 0, 7), substr($end, 0, 7)]);
-                    });
-                })->lockForUpdate()->exists();
+                $overlap = $a->bills()->rentalObligations()->overlappingCoverage($period, $end)->lockForUpdate()->exists();
                 $this->check(!$overlap, 'A saved bill already covers part of this interval.');
             } else {
                 $this->check($a->start_date <= $period . "-01" && (!$a->end_date || $a->end_date >= $end),
                     "Full-month agreement required. Partial-month billing awaits approved proration policy.");
+                $this->check(!$a->bills()->has('detail')->rentalObligations()
+                    ->overlappingCoverage($period.'-01', $end)->lockForUpdate()->first(),
+                    'A direct rental bill already covers part of this month.');
             }
             $agreement = $a->agreement()->lockForUpdate()->first();
             $this->check((bool) $agreement, "A rental agreement is required.");
@@ -92,13 +89,12 @@ class BillingService
             }
             $this->check($b->status === "draft", "Only drafts can be posted.");
             $a = StallAssignment::whereKey($b->stall_assignment_id)->lockForUpdate()->firstOrFail();
+            [$start, $end] = $b->coverage();
+            $this->check(!$a->bills()->has('detail')->rentalObligations()
+                ->overlappingCoverage($start, $end)->lockForUpdate()->first(),
+                'A direct rental bill already covers part of this period.');
             $this->check(
-                $a->start_date <= ($b->coverage_start ?: $b->period . "-01") &&
-                    (!$a->end_date ||
-                        $a->end_date >=
-                            ($b->coverage_end ?: Carbon::parse($b->period . "-01")
-                                ->endOfMonth()
-                                ->toDateString())),
+                $a->start_date <= $start && (!$a->end_date || $a->end_date >= $end),
                 "Assignment dates changed; this bill cannot be posted.",
             );
             $b->update(["status" => "posted", "posted_by" => $actor->id, "posted_at" => now()]);

@@ -85,7 +85,6 @@ class DemoSeeder extends Seeder
                 "columns" => 6,
                 "rows" => 8,
             ]);
-            $category = StallCategory::firstOrCreate(["name" => "Standard stall"]);
             $start = today()->subMonthsNoOverflow(2)->startOfMonth()->toDateString();
             if (BusinessCategory::where('code','DEMO-TRAINING')->exists()) {
                 throw new \RuntimeException('The synthetic training category already exists without its demo market; reconcile it before seeding.');
@@ -94,6 +93,10 @@ class DemoSeeder extends Seeder
                 'code'=>'DEMO-TRAINING','name'=>'Fictional training trade','is_active'=>true,
                 'description'=>'Synthetic demonstration category; not an official LGU rate schedule.',
                 'created_by'=>$admin->id,'updated_by'=>$admin->id,
+            ]);
+            $category = StallCategory::create([
+                'name' => 'Fictional training stall', 'business_category_id' => $businessCategory->id,
+                'created_by' => $admin->id, 'updated_by' => $admin->id,
             ]);
             BusinessCategoryRentalRate::create([
                 'business_category_id'=>$businessCategory->id,'minimum_rate'=>'20.00','maximum_rate'=>'25.00',

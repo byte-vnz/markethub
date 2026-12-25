@@ -43,6 +43,8 @@ class RentalAssessmentTest extends TestCase
     private function business($min, $max)
     {
         $category = BusinessCategory::create(["code" => "SYNTHETIC", "name" => "Fictional trade", "is_active" => true]);
+        $child = $category->stallCategories()->create(['name' => 'Fictional assessed stall']);
+        Stall::whereNull('stall_category_id')->update(['stall_category_id' => $child->id]);
         BusinessCategoryRentalRate::create($this->approval() + ["business_category_id" => $category->id,
             "minimum_rate" => $min, "maximum_rate" => $max]);
         return Business::create(["tenant_id" => $this->tenant->id, "business_category_id" => $category->id,
@@ -245,7 +247,7 @@ class RentalAssessmentTest extends TestCase
         ];
     }
 
-    public function test_selects_a_tagged_rate_explicitly_when_more_than_one_or_reports_the_missing_rate()
+    public function test_uses_the_designated_parent_rate_when_several_exist_and_reports_a_missing_rate()
     {
         $stall = $this->stall('M1', 'outer');
         $business = $this->business('21.04', '26.88');
@@ -259,10 +261,11 @@ class RentalAssessmentTest extends TestCase
             'maximum_rate'=>'13.00', 'status'=>'draft', 'created_by'=>$this->actor->id,
         ]);
         $data = ['stall_id'=>$stall->id, 'tenant_id'=>$this->tenant->id];
-        $this->actingAs($this->actor)->post(route('assignments.store'), $data)->assertSessionHasErrors('category_rate_id');
-        $this->post(route('assignments.store'), $data + ['category_rate_id'=>$unrelated->id])->assertSessionHasErrors('category_rate_id');
+        $this->actingAs($this->actor)->post(route('assignments.store'), $data)->assertSessionHasErrors('stall_category_id');
+        $this->post(route('assignments.store'), $data + ['category_rate_id'=>$rate->id])->assertSessionHasErrors('stall_category_id');
         $this->assertDatabaseCount('stall_assignments', 0);
-        $this->postJson(route('assignments.preview'), $data + ['category_rate_id'=>$rate->id])
+        $business->businessCategory->update(['stall_rental_rate_id' => $rate->id]);
+        $this->postJson(route('assignments.preview'), $data + ['category_rate_id'=>$unrelated->id])
             ->assertOk()->assertJson(['location_type'=>'outer', 'rental_rate_sqm'=>'11.00', 'daily_rental'=>'110.00']);
         $this->assertDatabaseCount('rental_assessments', 0);
         $this->post(route('assignments.store'), $data + ['category_rate_id'=>$rate->id])->assertSessionHasNoErrors();
@@ -271,10 +274,10 @@ class RentalAssessmentTest extends TestCase
         $this->assertSame('110.00', $assessment->daily_rental);
 
         $empty = BusinessCategory::create(['code'=>'EMPTY', 'name'=>'No tagged rate', 'is_active'=>true]);
-        $business->update(['business_category_id'=>$empty->id]);
         $otherStall = $this->stall('M2', 'inner');
+        $otherStall->update(['stall_category_id' => $empty->stallCategories()->create(['name' => 'Fictional stall without a rate'])->id]);
         $this->post(route('assignments.store'), array_replace($data, ['stall_id'=>$otherStall->id]))
-            ->assertSessionHasErrors(['category_rate_id'=>'This business category has no tagged rental rate.']);
+            ->assertSessionHasErrors(['stall_category_id'=>'The parent business category needs an inherited rental rate.']);
         $this->assertDatabaseCount('stall_assignments', 1);
     }
 

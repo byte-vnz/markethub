@@ -53,3 +53,7 @@ The user approved the project-wide [modernization design](docs/superpowers/specs
 ## Independent stall assignments — 2026-12-10
 
 The existing assignment, agreement, assessment, bill and payment allocation keys support multiple stalls for one tenant and business. The assignment page offers atomic batch saves with stall-specific frozen rent and a separate agreement per stall. Keep the unique active stall key and overlap validation. Existing monthly override approval, payment allocations, historical records and individual v04 lease generation remain authoritative. For staging checks and rollback, see docs/operations/INDEPENDENT_STALL_ASSIGNMENTS.md. Deploy the source, built assets and v1.16 Help exports together. This change adds no migration, seed or production data action.
+
+## Stall category hierarchy and direct billing — 2026-12-24
+
+For new occupancy and direct rental billing, derive rent from the stall category and its parent business category. A parent with several rates uses its designated rate row. Keep tenant business categories, previously frozen terms, posted amounts, original lease files and allocations. The Create Billing action requires both existing billing permissions and saves an immediate obligation for inclusive dates, using approved override daily values on covered days. Security Deposit obligations remain separate. Follow `docs/operations/STALL_CATEGORY_DIRECT_BILLING.md` for additive migration and explicit mappings. Live migrations, mapping and deployment require authorization.

@@ -1,8 +1,8 @@
 <?php
 
 return [
-    "version" => "1.18",
-    "updated" => "2026-12-22",
+    "version" => "1.20",
+    "updated" => "2026-12-25",
     "manual" => base_path("docs/user-manual/USER_MANUAL.md"),
     "quick" => base_path("docs/user-manual/QUICK_REFERENCE_GUIDE.md"),
     "workflows" => base_path("docs/user-manual/workflows/README.md"),
@@ -59,7 +59,7 @@ return [
             "path" => base_path("docs/user-manual/workflows/04-stall-assignment.png"),
             "label" => "Stall assignment",
             "alt" =>
-                "Choose an available stall and tenant business, review the tagged rate and daily rent, then save the frozen assessment.",
+                "Choose an available stall and tenant business, review the stall category’s inherited rate and daily rent, then save the frozen assessment.",
         ],
         "05-contract" => [
             "path" => base_path("docs/user-manual/workflows/05-contract.png"),
@@ -71,7 +71,7 @@ return [
             "path" => base_path("docs/user-manual/workflows/06-payment.png"),
             "label" => "Rental billing and payment recording",
             "alt" =>
-                "Record and post rental payments with optional bill allocation, review receipt lines, then confirm Treasury reconciliation.",
+                "Save a bill directly, then record and post actual rent collections separately. Review eligible allocations and Treasury reconciliation.",
         ],
         "07-renewal-termination" => [
             "path" => base_path("docs/user-manual/workflows/07-renewal-termination.png"),

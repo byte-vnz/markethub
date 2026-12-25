@@ -1,5 +1,17 @@
 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 @switch($name)
+@case('eye')<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>@break
+@case('edit')<path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm9-9 4 4"/>@break
+@case('trash')<path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>@break
+@case('printer')<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>@break
+@case('download')<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>@break
+@case('file-plus')<path d="M5 3h9l5 5v13H5zM14 3v5h5m-7 3v7m-3.5-3.5h7"/>@break
+@case('file')<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 12h8m-8 4h8"/>@break
+@case('pin')<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>@break
+@case('check')<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>@break
+@case('ban')<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>@break
+@case('restore')<path d="M3 4v6h6m-6 0a9 9 0 1 1 2 8"/>@break
+@case('more')<circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/>@break
 @case('home')<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>@break
 @case('grid')<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>@break
 @case('market')<path d="M3 9h18l-2-5H5L3 9zm1 0v11h16V9M9 20v-7h6v7"/>@break

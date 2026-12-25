@@ -165,3 +165,16 @@ The source checker found 14 chapters, six roles, 22 reports, 83 screenshots and 
 The full isolated SQLite suite passed 345 tests and 3,027 assertions. The focused native PHP 7.4.30 suite passed 20 tests and 487 assertions. Chrome exercised the exact fictional PHP 1,778.73 payment on a stall registered after the covered period. Both date advisories appeared, the two save buttons remained available, and authorized posting retained the entered dates. The browser exercise covered 1600 and 390 CSS pixels and recorded zero console or server errors. Figure 85 is from the isolated fictional form.
 
 The source checker found 14 chapters, six roles, 22 reports, 84 screenshots and 12 workflows. The 109-page manual and six-page quick guide passed automated print bounds. The DOCX was rebuilt for structural verification. Microsoft Word visual review and production verification remain pending.
+## Version 1.19 — Stall categories and direct billing
+
+The fictional Chrome capture covers the category hierarchy, stall rent preview, two independent rent previews, recalculation that preserves a manual value, reset to computed, the 390-pixel direct save, the immediate posted bill and a deposit with no dates. The browser reported no JavaScript or server errors for the recorded exercise. See [browser evidence](verification/stall-category-direct-billing-browser.json).
+
+The 111-page manual and six-page quick guide passed the automated print bounds check. The export process rebuilt the 12 workflow diagrams and the editable DOCX package. LibreOffice rendered the DOCX to 109 pages. Visual checks confirmed both new billing figures stayed with their captions. The authenticated Help check passed 33 assertions for the new figures and the three release downloads. Microsoft Word fidelity remains a separate acceptance check.
+
+## Record actions — 25 December 2026
+
+The fictional Chromium fixture covers operator tooltips, keyboard focus and Escape, assignment overflow, restricted stall and map access, assignment confirmation cancellation, dynamic map details, Stall Management search and pagination, and original text controls with the enhancement asset blocked. Viewport widths were 1500, 768 and 390 CSS pixels. Figure 88 shows the tooltip. Local captures also include the open desktop and narrow overflow panels and the text fallback.
+
+The PHP regression suite passed 352 tests with 3,147 assertions. The additional Help authentication and download test passed with 26 assertions. Browser checks use a disposable SQLite database and Chrome viewport emulation. Physical touch hardware, other browser engines, assistive technology and production behavior need separate acceptance.
+
+The released Help PDF passed automated print-bound checks across 111 pages. LibreOffice rendered the DOCX to 110 pages. Figure 88 was reviewed on PDF page 12 and rendered DOCX page 11. Microsoft Word rendering was not tested.

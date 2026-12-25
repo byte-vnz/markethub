@@ -28,9 +28,11 @@ class InitialAssignmentCorrectionService
                 $changes[$field] = ['label'=>$label,'original'=>$before,'current'=>$after];
             }
         }
-        if ((int) $assessment->business_category_id !== (int) $business->business_category_id) {
+        $stallBased = isset($assessment->basis['stall_category_id']);
+        $previousCategory = $stallBased ? ($old['business_category_id'] ?? null) : $assessment->business_category_id;
+        if ((int) $previousCategory !== (int) $business->business_category_id) {
             $changes['business_category_id'] = ['label'=>'Business category',
-                'original'=>$assessment->business_category_name,
+                'original'=>$stallBased ? ($old['business_category_name'] ?? '(none)') : $assessment->business_category_name,
                 'current'=>$business->businessCategory ? $business->businessCategory->name : '(none)'];
         }
         return $changes;
@@ -159,11 +161,14 @@ class InitialAssignmentCorrectionService
         $this->check((int) $stall->market_id === $marketId,
             'The stall market changed. Reload the comparison before confirming.');
         $business->setRelation('tenant',$assignment->tenant);
-        $resolved = app(RentalCalculationService::class)->resolve(
+        $calculator = app(RentalCalculationService::class);
+        $resolved = isset($prior->basis['stall_category_id']) ? $calculator->frozenBasis($prior) : $calculator->resolve(
             $business, $stall, $assignment->start_date, $prior->period, [], false);
-        $snapshot = $business->only(array_keys(self::FIELDS));
+        $snapshot = $business->only(array_keys(self::FIELDS)) + ['business_category_id' => $business->business_category_id,
+            'business_category_name' => optional($business->businessCategory)->name];
         $fingerprint = hash('sha256', json_encode([$assignment->id,$prior->id,$business->id,
-            $snapshot,$business->business_category_id,$resolved]));
+            $snapshot,$business->business_category_id,$resolved,
+            $stall->only(['id', 'area', 'location_type', 'stall_category_id', 'market_section_id'])]));
         return ['assignment'=>$assignment,'agreement'=>$agreement,'assessment'=>$prior,
             'changes'=>$changes,'resolved'=>$resolved,'business_snapshot'=>$snapshot,
             'fingerprint'=>$fingerprint];

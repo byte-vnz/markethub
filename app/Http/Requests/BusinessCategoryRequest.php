@@ -41,6 +41,7 @@ class BusinessCategoryRequest extends FormRequest
             'description' => 'nullable|string|max:2000',
             'sort_order' => 'required|integer|between:0,4294967295',
             'is_active' => 'required|boolean',
+            'stall_rental_rate_id' => $category ? 'nullable|integer' : 'prohibited',
         ];
     }
 }

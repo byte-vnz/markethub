@@ -11,8 +11,8 @@
 @endphp
 @if($showFixed)
     <nav aria-label="Billing mode" class="flex flex-wrap gap-2 mb-5">
-        <a class="btn {{ $fixed ? 'secondary' : '' }}" href="{{ route('billing.create') }}" @unless($fixed) aria-current="page" @endunless>Monthly</a>
-        <a class="btn {{ $fixed ? '' : 'secondary' }}" href="{{ route('billing.create', ['billing_mode'=>'fixed_days']) }}" @if($fixed) aria-current="page" @endif>Fixed-day</a>
+        <a class="btn {{ $fixed ? 'secondary' : '' }}" href="{{ route('billing.legacy.create') }}" @unless($fixed) aria-current="page" @endunless>Monthly</a>
+        <a class="btn {{ $fixed ? '' : 'secondary' }}" href="{{ route('billing.legacy.create', ['billing_mode'=>'fixed_days']) }}" @if($fixed) aria-current="page" @endif>Fixed-day</a>
     </nav>
 @endif
 <form method="post" action="{{ route('billing.generate') }}" class="panel">

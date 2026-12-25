@@ -144,6 +144,24 @@ class HelpCenterTest extends TestCase
         $this->get('/help/screenshots/categories--unknown')->assertNotFound();
     }
 
+    public function test_record_action_figure_and_current_help_exports_require_authentication()
+    {
+        $figure = route('help.screenshot', 'tenants--88-record-actions');
+        $this->get($figure)->assertRedirect(route('login'));
+        foreach (array_keys(config('help.downloads')) as $download) {
+            $this->get(route('help.download', $download))->assertRedirect(route('login'));
+        }
+
+        $this->actingAs($this->account())->get('/help/manual/chapter-2-getting-started')
+            ->assertOk()->assertSee('Record actions in lists and cards')->assertSee($figure, false);
+        $this->get($figure)->assertOk()->assertHeader('Content-Type', 'image/png');
+        foreach (config('help.downloads') as $key => $download) {
+            $response = $this->get(route('help.download', $key))
+                ->assertOk()->assertHeader('Content-Type', $download['mime']);
+            $this->assertSame(realpath($download['path']), $response->baseResponse->getFile()->getRealPath());
+        }
+    }
+
     public function test_downloads_are_allowlisted_and_pdf_preview_is_inline()
     {
         $this->actingAs($this->account());

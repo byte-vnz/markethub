@@ -9,10 +9,15 @@
 <section class="panel mt-5">
     <h2>Existing accounts</h2>
     @foreach($users as $u)
-        <details class="border-b py-4" id="staff-account-{{ $u->id }}" @if(old('staff_form') === (string) $u->id && $errors->any())open @endif>
-            <summary class="cursor-pointer break-words">{{ $u->name }} · {{ $u->email }} · {{ $u->active?'Active':'Disabled' }} · {{ $u->getRoleNames()->join(', ') }}</summary>
-            @include('admin.staff-form')
-        </details>
+        <div class="border-b py-4">
+            <p class="break-words">{{ $u->name }} · {{ $u->email }} · {{ $u->active?'Active':'Disabled' }} · {{ $u->getRoleNames()->join(', ') }}</p>
+            <x-record-actions>
+                <details id="staff-account-{{ $u->id }}" @if(old('staff_form') === (string) $u->id && $errors->any())open @endif>
+                    <summary class="cursor-pointer" data-action-icon="edit" aria-label="Edit account for {{ $u->name }}">Edit account</summary>
+                    @include('admin.staff-form')
+                </details>
+            </x-record-actions>
+        </div>
     @endforeach
     <div class="mt-5">{{ $users->links() }}</div>
 </section>

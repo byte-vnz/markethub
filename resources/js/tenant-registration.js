@@ -1,4 +1,3 @@
-import { selectCategoryRates } from './assignment-rates.js';
 
 (() => {
     const form = document.querySelector('[data-registration]');
@@ -134,7 +133,6 @@ import { selectCategoryRates } from './assignment-rates.js';
             stall_id: row.querySelector('[data-assignment-stall]').value,
             start_date: row.querySelector('[data-assignment-start]').value || null,
             end_date: row.querySelector('[data-assignment-end]').value || null,
-            category_rate_id: selectCategoryRates(row, business?.category.value) || null,
         };
         const interval = row.querySelector('[data-billing-days]');
         if (interval) {
@@ -150,7 +148,7 @@ import { selectCategoryRates } from './assignment-rates.js';
             showPreview(state.container, label, 'Choose an active business with a category and an available stall.');
             return;
         }
-        showPreview(state.container, label, 'Checking the tagged rate…');
+        showPreview(state.container, label, 'Checking the stall category rate…');
         const abort = new AbortController();
         state.abort = abort;
         fetch(previewUrl, {
@@ -166,7 +164,7 @@ import { selectCategoryRates } from './assignment-rates.js';
             const result = await response.json();
             if (abort.signal.aborted) return;
             if (response.ok) {
-                showPreview(state.container, label, `${result.business_category_name} · ${result.period_label}`, result);
+                showPreview(state.container, label, `${result.stall_category_name} / ${result.business_category_name} · ${result.period_label}`, result);
             } else {
                 showPreview(state.container, label, Object.values(result.errors || {}).flat()[0] || 'Rental preview is unavailable. Reload the form to try again.');
             }

@@ -227,3 +227,13 @@ Run [the release runbook](../operations/INDEPENDENT_RENTAL_PAYMENTS.md) on an au
 ## Historical rental payment dates — 2026-12-22
 
 Deploy the historical payment date application patch and Help v1.18 after the approved staging check. Use [the hotfix procedure](../operations/HISTORICAL_RENTAL_PAYMENT_DATES.md). It needs the existing independent-payment schema and adds no database rollout step.
+
+## Stall category hierarchy and direct billing — 2026-12-24
+
+Use [the rollout runbook](../operations/STALL_CATEGORY_DIRECT_BILLING.md) for the two additive migrations and explicit mapping preview. Rehearse against an approved representative staging copy, verify the backup restore and compare the count and total snapshot and historic row contents. Deploy built assets and Help v1.19 with the application. Keep unresolved categories unmapped until the records custodian verifies them. Pause financial writes during rollout. After any direct bill is saved, use a release that understands direct coverage and deposit particulars for recovery.
+
+## 2026-12-25 — Record action handoff
+
+Follow [Record action controls](../operations/RECORD_ACTIONS.md) for deployment, smoke tests and rollback. The asset, Blade changes and Help files travel together. Run the browser suite with `tests/Browser/run-record-actions.ps1` on the Windows authoring workstation. It provisions fictional records under `.qa/record-actions` and uses loopback only.
+
+Follow-up verification passed for legacy business reconciliation, the Chrome touch pipeline at a mobile viewport, and actual NVDA announcements with native keyboard input. The workstation had no physical touch digitizer or connected phone. See the runbook for the separate screen-reader command and the evidence locations.

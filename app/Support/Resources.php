@@ -1,6 +1,6 @@
 <?php
 namespace App\Support;
-use App\Models\{Market, MarketSection, StallCategory, Stall, Tenant, Business, RentalRate};
+use App\Models\{BusinessCategory, Market, MarketSection, StallCategory, Stall, Tenant, Business, RentalRate};
 class Resources
 {
     public static function all()
@@ -32,7 +32,12 @@ class Resources
                 "model" => StallCategory::class,
                 "permission" => "stalls",
                 "search" => "name",
-                "fields" => ["name" => ["Category name", "text"]],
+                "fields" => [
+                    'name' => ['Stall category name', 'text'],
+                    'business_category_id' => ['Parent business category', 'relation', BusinessCategory::class],
+                    'status' => ['Status', 'select', ['active' => 'Active', 'inactive' => 'Inactive']],
+                    'description' => ['Description', 'textarea'],
+                ],
             ],
             "stalls" => [
                 "label" => "Stalls",
@@ -42,7 +47,7 @@ class Resources
                 "fields" => [
                     "market_id" => ["Market", "relation", Market::class],
                     "market_section_id" => ["Section", "relation", MarketSection::class],
-                    "stall_category_id" => ["Physical stall category", "relation", StallCategory::class],
+                    "stall_category_id" => ["Stall category", "relation", StallCategory::class],
                     "code" => ["Stall code", "text"],
                     "floor" => ["Floor / building", "text"],
                     "classification" => ["Physical classification / legacy rate group", "text"],

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title','Transfer or renew assignment')
-@section('subtitle','The current assignment ends before the new term begins. The new term uses the selected category rate.')
+@section('subtitle','The current assignment ends before the new term begins. The destination stall’s category determines the new rental rate.')
 @push('scripts')
 <script type="module" src="{{ asset('assets/stall-assignment.js') }}"></script>
 @endpush
@@ -28,7 +28,6 @@
             </option>
         @endforeach
     </select>
-    @include('assignments.category-rates', ['rateCategories'=>$businesses->pluck('businessCategory')->unique('id')])
     <p class="mt-4 text-sm text-slate-700" data-rent-preview role="status" hidden></p>
     <label for="start">New start date{{ $originalInterval ? '' : ' (first day of a month)' }}</label>
     <input id="start" type="date" name="start_date" value="{{ old('start_date',$originalInterval ? '' : today()->startOfMonth()->toDateString()) }}" max="{{ today()->toDateString() }}" required

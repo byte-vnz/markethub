@@ -1,13 +1,15 @@
 <?php
 namespace Tests\Fixtures;
 
-use App\Models\{Business, BusinessCategory, BusinessCategoryRentalRate, RentalPolicy, Tenant, User};
+use App\Models\{Business, BusinessCategory, BusinessCategoryRentalRate, RentalPolicy, Stall, Tenant, User};
 
 trait ApprovedRentalConfiguration
 {
     private function businessWithApprovedRental(User $actor, Tenant $tenant, $marketId): Business
     {
         $category = BusinessCategory::create(["code" => "TEST-FINANCIAL", "name" => "Fictional shop category"]);
+        $stallCategory = $category->stallCategories()->create(['name' => 'Fictional shop stall']);
+        Stall::where('market_id', $marketId)->whereNull('stall_category_id')->update(['stall_category_id' => $stallCategory->id]);
         $approval = [
             "status" => "approved", "effective_from" => "2020-01-01",
             "reference_document" => "SYNTHETIC-TEST-REFERENCE",

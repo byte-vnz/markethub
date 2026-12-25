@@ -294,7 +294,7 @@ class PaymentService
         $total = "0.00";
         $ids = array_keys($allocations);
         sort($ids, SORT_NUMERIC);
-        $bills = RentalBill::whereIn("id", $ids)
+        $bills = RentalBill::allocatableRent()->whereIn("id", $ids)
             ->orderBy("id")
             ->lockForUpdate()
             ->get()

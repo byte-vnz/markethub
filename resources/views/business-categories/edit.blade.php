@@ -42,6 +42,19 @@
                     <label for="category-description">Description</label>
                     <textarea id="category-description" name="description" maxlength="2000" @include('components.field-error-attributes', ['field'=>'description','id'=>'category-description'])>{{ old('description', $category->description) }}</textarea>@include('components.field-error', ['field'=>'description','id'=>'category-description'])
                 </div>
+                @if ($category->exists)
+                    <div class="sm:col-span-2">
+                        <label for="stall-rental-rate">Rate inherited by stall categories</label>
+                        <p id="stall-rental-rate-hint" class="text-sm text-slate-600">Choose one row when this category has several rates. A category with one rate uses it automatically.</p>
+                        <select id="stall-rental-rate" name="stall_rental_rate_id" @include('components.field-error-attributes', ['field'=>'stall_rental_rate_id','id'=>'stall-rental-rate','hint'=>'stall-rental-rate-hint'])>
+                            <option value="">Use the sole rate, when available</option>
+                            @foreach ($stallRates as $rate)
+                                <option value="{{ $rate->id }}" @if ((string) old('stall_rental_rate_id', $category->stall_rental_rate_id) === (string) $rate->id) selected @endif>Rate {{ $rate->id }} · PHP {{ $rate->minimum_rate ?? '—' }}–{{ $rate->maximum_rate ?? '—' }} · {{ ucfirst($rate->status) }}{{ $rate->effective_from ? ' · '.$rate->effective_from->toDateString() : '' }}</option>
+                            @endforeach
+                        </select>
+                        @include('components.field-error', ['field'=>'stall_rental_rate_id','id'=>'stall-rental-rate'])
+                    </div>
+                @endif
             </div>
             <button class="btn mt-4">Save category</button>
         </form>

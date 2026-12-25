@@ -169,7 +169,6 @@ class TenantController extends Controller
             $businessCategories = BusinessCategory::orderBy('sort_order')->orderBy('name')->get();
             if (auth()->user()->can('assignments.manage')) {
                 $stalls = $this->eligibleStalls()->orWhereIn('id', $selectedIds)->with('market','section')->orderBy('market_id')->orderBy('code')->get();
-                $businessCategories->load(['rentalRates' => function ($query) { $query->orderBy('id'); }]);
             }
             $data += compact('businesses','pending','stalls','businessCategories');
         }
@@ -274,7 +273,7 @@ class TenantController extends Controller
             'billing_cycle'=>$amounts['billing_cycle'] ?? 'monthly',
             'cusa_chargeable'=>$amounts['cusa_chargeable'] ?? true,
         ] + Arr::only($amounts, [
-            'market_name','stall_code','business_category_name','location_type','floor_area','minimum_rate','maximum_rate',
+            'market_name','stall_code','stall_category_name','business_category_name','location_type','floor_area','minimum_rate','maximum_rate',
             'rental_rate_sqm','daily_rental','billing_days','billing_day_rule','daily_cusa','monthly_rental','monthly_cusa',
             'total_monthly_rental_cusa','advance_rental','security_deposit','total_initial_payment','advance_deposit_authorized',
         ]))->header('Cache-Control', 'private, no-store');

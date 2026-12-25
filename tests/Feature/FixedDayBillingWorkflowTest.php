@@ -93,8 +93,8 @@ class FixedDayBillingWorkflowTest extends TestCase
         $this->get(route('assignments.transfer-form', $monthly))->assertOk()
             ->assertSee('New start date (first day of a month)')->assertSee('Billing interval (days)');
 
-        $this->get(route('billing.create'))->assertOk()->assertSee('MONTHLY')->assertDontSee('WEEKLY');
-        $this->get(route('billing.create', ['billing_mode'=>'fixed_days']))->assertOk()
+        $this->get(route('billing.legacy.create'))->assertOk()->assertSee('MONTHLY')->assertDontSee('WEEKLY');
+        $this->get(route('billing.legacy.create', ['billing_mode'=>'fixed_days']))->assertOk()
             ->assertSee('Fixed-day period start')->assertSee('WEEKLY')->assertDontSee('MONTHLY');
         $payload = ['billing_mode'=>'fixed_days','period_start'=>'2026-11-02','due_date'=>'2026-11-30'];
         $this->post(route('billing.generate'), $payload + ['assignment_ids'=>[$fixed->id, $monthly->id]])
@@ -119,7 +119,7 @@ class FixedDayBillingWorkflowTest extends TestCase
             ->assertSee('Use a 7-day interval boundary after the original start on 2026-11-02.')
             ->assertSee('If renewing on a monthly basis, the new term must also start on the first day of a month.')
             ->assertDontSee('Billing interval (days)');
-        $this->get(route('billing.create', ['billing_mode'=>'fixed_days']))->assertOk()->assertSee('WEEKLY');
+        $this->get(route('billing.legacy.create', ['billing_mode'=>'fixed_days']))->assertOk()->assertSee('WEEKLY');
         $this->post(route('billing.generate'), array_replace($payload, ['period_start'=>'2026-11-16','assignment_ids'=>[$fixed->id]]))
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->post(route('billing.generate'), ['assignment_ids'=>[$monthly->id],'period'=>'2026-11','due_date'=>'2026-12-01'])
@@ -242,7 +242,9 @@ class FixedDayBillingWorkflowTest extends TestCase
 
     private function stall(string $code)
     {
+        $child = $this->category->stallCategories()->firstOrCreate(['name' => 'Fictional workflow stall']);
         return Stall::create(['market_id'=>$this->market->id,'market_section_id'=>$this->section->id,
+            'stall_category_id' => $child->id,
             'code'=>$code,'classification'=>'Fictional','area'=>'5.00','location_type'=>'inner','status'=>'vacant']);
     }
 

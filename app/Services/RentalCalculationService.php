@@ -1,7 +1,7 @@
 <?php
 namespace App\Services;
 
-use App\Models\{Business, BusinessCategoryRentalRate, Market, RentalAssessment, RentalOverride, RentalPolicy, Stall, StallAssignment, Tenant, User};
+use App\Models\{Business, Market, RentalAssessment, RentalOverride, RentalPolicy, Stall, StallAssignment, Tenant, User};
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{DB, Validator};
@@ -24,6 +24,42 @@ class RentalCalculationService
         return $this->resolve($business, $stall, $date, substr($date, 0, 7), $terms, null, true);
     }
 
+    public function stallRateBasis(Stall $stall): array
+    {
+        $locations = ['inner', 'outer'];
+        $this->check(in_array($stall->location_type, $locations, true), 'location_type', 'Classify the stall as Inner or Outer.');
+        $area = $this->decimal((string) $stall->area, 'floor_area', '99999999.99', true);
+        $locking = DB::transactionLevel() > 0;
+        $child = $stall->category()->when($locking, fn ($query) => $query->lockForUpdate())->first();
+        $this->check($child && $child->status === 'active' && $child->business_category_id,
+            'stall_category_id', 'Choose an active stall category with a parent business category.');
+        $parent = $child->businessCategory()->when($locking, fn ($query) => $query->lockForUpdate())->first();
+        $this->check($parent && $parent->is_active, 'stall_category_id', 'The stall category needs an active parent business category.');
+
+        $matches = $parent->inheritedRentalRates()->when($locking, fn ($query) => $query->lockForUpdate())->limit(2)->get();
+        $this->check($matches->count() === 1, 'stall_category_id', $matches->isEmpty()
+            ? 'The parent business category needs an inherited rental rate.'
+            : 'Designate one inherited rental rate on the parent business category.');
+        $rate = $matches->first();
+        $minimum = $this->decimal($rate->minimum_rate, 'minimum_rate', '999999999999.99', true);
+        $maximum = $this->decimal($rate->maximum_rate, 'maximum_rate', '999999999999.99', true);
+        $this->check(bccomp($minimum, $maximum, 2) <= 0, 'stall_category_id', 'The parent business category has an invalid rental rate range.');
+        $applicableRate = $stall->location_type === 'inner' ? $minimum : $maximum;
+        $rent = $this->roundedProduct($area, $applicableRate);
+        $this->check(bccomp($rent, '999999999999.99', 2) <= 0, 'daily_rental', 'Daily rent exceeds the supported monetary limit.');
+
+        return [
+            'stall_category_id' => $child->id, 'stall_category_name' => $child->name,
+            'business_category_id' => $parent->id, 'business_category_name' => $parent->name,
+            'business_category_rental_rate_id' => $rate->id, 'rate_reference' => $rate->reference_document,
+            'rate_effective_from' => optional($rate->effective_from)->toDateString(),
+            'rate_effective_until' => optional($rate->effective_until)->toDateString(),
+            'location_type' => $stall->location_type, 'floor_area' => $area,
+            'minimum_rate' => $minimum, 'maximum_rate' => $maximum,
+            'rental_rate_sqm' => $applicableRate, 'daily_rental' => $rent,
+        ];
+    }
+
     public function resolve(Business $business, Stall $stall, $date, $period, array $terms = [], ?bool $fixedDays = null, bool $tagged = false): array
     {
         Validator::make(["effective_from" => $date], ["effective_from" => "required|date_format:Y-m-d"])->validate();
@@ -39,19 +75,30 @@ class RentalCalculationService
             $categoryQuery->lockForUpdate();
         }
         $market = $marketQuery->first();
-        $category = $categoryQuery->first();
         $this->check(optional($market)->status === "active" && optional($stall->section)->status === "active",
             "stall_id", "Market and section must be active.");
-        $this->check($category && $category->is_active,
-            "business_category_id", "Select a business with an active business category.");
-
-        $rates = $category->rentalRates();
-        $rate = $tagged ? $this->taggedRate($rates, $terms['category_rate_id'] ?? null) : $this->approved(
-            $rates,
-            $date,
-            "category_rate",
-            "Choose a category with exactly one approved rate effective on the agreement start.",
-        );
+        if ($tagged) {
+            $classification = $this->stallRateBasis($stall);
+        } else {
+            $category = $categoryQuery->first();
+            $this->check($category && $category->is_active, 'business_category_id', 'Select a business with an active business category.');
+            $rate = $this->approved($category->rentalRates(), $date, 'category_rate',
+                'Choose a category with exactly one approved rate effective on the agreement start.');
+            $minimum = $this->decimal($rate->minimum_rate, 'minimum_rate', '999999999999.99', true);
+            $maximum = $this->decimal($rate->maximum_rate, 'maximum_rate', '999999999999.99', true);
+            $this->check(bccomp($minimum, $maximum, 2) <= 0, 'category_rate', 'The category rate range is invalid.');
+            $classification = [
+                'business_category_id' => $category->id, 'business_category_name' => $category->name,
+                'business_category_rental_rate_id' => $rate->id,
+                'minimum_rate' => $minimum, 'maximum_rate' => $maximum,
+                'location_type' => $stall->location_type,
+                'rental_rate_sqm' => $stall->location_type === 'inner' ? $minimum : $maximum,
+                'rate_reference' => $rate->reference_document,
+                'rate_effective_from' => optional($rate->effective_from)->toDateString(),
+                'rate_effective_until' => optional($rate->effective_until)->toDateString(),
+                'stall_category_name' => optional($stall->category)->name ?? $stall->classification,
+            ];
+        }
         $fixed = $fixedDays === null ? (bool) config('billing.fixed_day_enabled', false) : $fixedDays;
         $policy = $fixed ? null : ($tagged ? $this->applicablePolicy($market->id, $date) : $this->marketPolicy($market->id, $date));
         $fixed = $fixed || ($tagged && !$policy);
@@ -60,37 +107,24 @@ class RentalCalculationService
                 'billing_interval_days' => $terms['billing_interval_days'] ?? config('billing.default_interval_days', 7),
             ], ['billing_interval_days' => 'required|integer|between:1,366'])->validate() + $terms;
         }
-        $min = $this->decimal($rate->minimum_rate, "minimum_rate", "999999999999.99", true);
-        $max = $this->decimal($rate->maximum_rate, "maximum_rate", "999999999999.99", true);
-        $this->check(bccomp($min, $max, 2) <= 0, $tagged ? 'category_rate_id' : 'category_rate', 'The category rate range is invalid.');
-        $ratePerSqm = $stall->location_type === "inner" ? $min : $max;
+        $ratePerSqm = $classification['rental_rate_sqm'];
         $basis = [
             "business_id" => $business->id,
-            "business_category_id" => $category->id,
-            "business_category_rental_rate_id" => $rate->id,
             "rental_policy_id" => optional($policy)->id,
             "market_id" => $market->id,
             "market_name" => $market->name,
             "stall_code" => $stall->code,
-            "business_category_name" => $category->name,
-            "location_type" => $stall->location_type,
-            "minimum_rate" => $min,
-            "maximum_rate" => $max,
             "billing_day_rule" => $fixed ? 'fixed' : $policy->billing_day_rule,
             "fixed_billing_days" => $fixed ? (int) $terms['billing_interval_days'] : $policy->fixed_billing_days,
             "max_concurrent_assignments" => optional($policy)->max_concurrent_assignments,
             "advance_deposit_authorized" => $fixed ? false : $policy->advance_deposit_authorized,
-            "rate_reference" => $rate->reference_document,
-            "rate_effective_from" => optional($rate->effective_from)->toDateString(),
-            "rate_effective_until" => optional($rate->effective_until)->toDateString(),
             "policy_reference" => optional($policy)->reference_document,
             "policy_effective_from" => $policy ? $policy->effective_from->toDateString() : null,
             "policy_effective_until" => $policy ? optional($policy->effective_until)->toDateString() : null,
             "stall_section_name" => $stall->section->name,
             "market_section_id" => $stall->market_section_id,
             "market_section_name" => $stall->section->name,
-            "stall_category_name" => optional($stall->category)->name ?? $stall->classification,
-        ];
+        ] + $classification;
         if ($fixed) {
             $basis['billing_cycle'] = 'fixed_days';
             $basis['cusa_chargeable'] = false;
@@ -121,22 +155,6 @@ class RentalCalculationService
     private function applicablePolicy($marketId, $date): ?RentalPolicy
     {
         return $this->effectiveRecord(RentalPolicy::where('market_id', $marketId), $date);
-    }
-
-    private function taggedRate($query, $rateId): BusinessCategoryRentalRate
-    {
-        if (DB::transactionLevel() > 0) {
-            $query->lockForUpdate();
-        }
-        if ($rateId !== null) {
-            $rate = $query->whereKey($rateId)->first();
-            $this->check($rate !== null, 'category_rate_id', 'Choose a rental rate tagged to this business category.');
-            return $rate;
-        }
-        $rates = $query->orderBy('id')->limit(2)->get();
-        $this->check($rates->isNotEmpty(), 'category_rate_id', 'This business category has no tagged rental rate.');
-        $this->check($rates->count() === 1, 'category_rate_id', 'This business category has multiple tagged rates. Choose a rate for this stall.');
-        return $rates->first();
     }
 
     private function approved($query, $date, $field, $message)
@@ -359,7 +377,8 @@ class RentalCalculationService
                     ],
                     "business" => $business->only([
                         "name", "line_of_business", "permitted_goods", "permit_reference", "registration_reference",
-                    ]),
+                    ]) + ['business_category_id' => $business->business_category_id,
+                        'business_category_name' => optional($business->businessCategory)->name],
                 ];
             } else {
                 $initial = optional($agreement)->assessment;
@@ -394,6 +413,11 @@ class RentalCalculationService
             }
             return $assessment;
         }, 3);
+    }
+
+    public function frozenBasis(RentalAssessment $assessment): array
+    {
+        return $assessment->only(self::ASSESSMENT_COLUMNS) + $assessment->basis;
     }
 
     private function financialBasis(array $data): array

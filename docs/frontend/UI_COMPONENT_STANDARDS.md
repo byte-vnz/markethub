@@ -12,3 +12,9 @@ Use the existing project palette, type, spacing, Blade templates and Tailwind bu
 | Charts and images | Keep text equivalents. Load local chart resources on pages that use them. Use intrinsic sizes and lazy loading selectively based on measurement and location. |
 
 The browser preference remains Baseline Widely Available. Verify responsive, keyboard and role-based behavior with fictional records. Document the supported fallback when an enhancement needs a newer feature. See the [implemented response](FRONTEND_MODERNIZATION_AUDIT.md#implemented-response) for the changes that apply these standards.
+
+## Record actions
+
+Use `x-record-actions` for secondary controls attached to an individual record. Give each original link, button, or summary a descriptive text label and a supported `data-action-icon`. Add a concise `data-action-label` if the accessible name contains additional record context. Keep existing Blade permissions, native form association and confirmation behavior.
+
+Show up to three prioritized actions directly and place the rest under the labelled More actions control. Keep visible text on primary workflow actions and on choices inside overflow. Check the tooltip with a pointer and keyboard, check Escape and focus return, and exercise the text fallback. See [Record action controls](../operations/RECORD_ACTIONS.md).

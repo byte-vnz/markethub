@@ -3,7 +3,7 @@ flowchart TD
     N1["Super Administrator: Create named active accounts and assign roles."]
     N0 --> N1
     N1 -->|Validation fails| F1["Keep one active Super Administrator."]
-    N2["Market administrator: Create active markets, sections and physical stall categories."]
+    N2["Market administrator: Create active markets, sections and stall categories with their business category parents."]
     N1 --> N2
     N3["Stall manager: Register coded stalls with verified area and Inner or Outer location."]
     N2 --> N3

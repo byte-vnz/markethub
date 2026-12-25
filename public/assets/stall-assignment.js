@@ -1,5 +1,3 @@
-import { selectCategoryRates } from './assignment-rates.js';
-
 const form = document.querySelector('[data-assignment-preview]');
 if (form) {
     const status = form.querySelector('[data-rent-preview]');
@@ -22,7 +20,6 @@ if (form) {
     async function updateRent() {
         const fields = form.elements;
         const business = businessSelect.selectedOptions[0];
-        const rate = selectCategoryRates(form, business.dataset.category);
         pending?.abort();
         const selected = stallRows.filter(row => row.querySelector('input').checked).map(row => ({
             id: row.querySelector('input').value,
@@ -37,7 +34,7 @@ if (form) {
             return;
         }
 
-        const payload = { category_rate_id: rate || null };
+        const payload = {};
         for (const name of ['business_id', 'start_date', 'end_date', 'billing_interval_days', 'daily_cusa']) {
             const field = fields.namedItem(name);
             if (field) payload[name] = field.value || null;
@@ -62,7 +59,7 @@ if (form) {
                 if (response.ok) {
                     const location = rent.location_type === 'inner' ? 'Inner minimum' : 'Outer maximum';
                     const period = rent.billing_cycle === 'fixed_days' ? `every ${rent.billing_days} days` : 'for the starting month';
-                    return `${label}: ${location} PHP ${rent.rental_rate_sqm}/sqm × ${rent.floor_area} sqm = PHP ${rent.daily_rental}/day. Base rent PHP ${rent.monthly_rental} ${period}.`;
+                    return `${label} · ${rent.stall_category_name} / ${rent.business_category_name}. ${location} PHP ${rent.rental_rate_sqm}/sqm × ${rent.floor_area} sqm = PHP ${rent.daily_rental}/day. Base rent PHP ${rent.monthly_rental} ${period}.`;
                 }
                 return `${label}: ${Object.values(rent.errors || {}).flat()[0] || fallback}`;
             } catch (error) {

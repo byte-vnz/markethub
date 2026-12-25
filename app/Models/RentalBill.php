@@ -8,8 +8,45 @@ class RentalBill extends Model
 
     public function periodLabel(): string
     {
+        if (!$this->coverage_start && $this->detail) {
+            return 'No period recorded';
+        }
         return $this->coverage_start && $this->coverage_end
             ? $this->coverage_start.' – '.$this->coverage_end : $this->period;
+    }
+
+    public function detail()
+    {
+        return $this->hasOne(RentalBillDetail::class);
+    }
+
+    public function scopeOverlappingCoverage($query, string $from, string $to)
+    {
+        return $query->where(function ($bill) use ($from, $to) {
+            $bill->where(function ($dated) use ($from, $to) {
+                $dated->where('rental_bills.coverage_start', '<=', $to)->where('rental_bills.coverage_end', '>=', $from);
+            })->orWhere(function ($legacy) use ($from, $to) {
+                $legacy->whereNull('rental_bills.coverage_start')->whereBetween('rental_bills.period', [substr($from, 0, 7), substr($to, 0, 7)]);
+            });
+        });
+    }
+
+    public function scopeRentalObligations($query)
+    {
+        return $query->whereDoesntHave('detail', fn ($detail) => $detail->where('particulars', 'security_deposit'));
+    }
+
+    public function scopeAllocatableRent($query)
+    {
+        return $query->whereDoesntHave('detail', fn ($detail) => $detail->where('particulars', '!=', 'regular_rent'));
+    }
+
+    public function coverage(): array
+    {
+        if ($this->coverage_start) {
+            return [$this->coverage_start, $this->coverage_end];
+        }
+        return [$this->period.'-01', \Carbon\CarbonImmutable::parse($this->period.'-01')->endOfMonth()->toDateString()];
     }
     public function assessment()
     {
@@ -62,6 +99,9 @@ class RentalBill extends Model
         }
         $balance = $this->balance();
         if (bccomp($balance, "0", 2) === 0) {
+            if ($this->detail && bccomp($this->total(), '0', 2) === 0) {
+                return 'No amount due';
+            }
             return "Paid";
         }
         if ($this->due_date < today()->toDateString()) {

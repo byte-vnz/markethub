@@ -119,8 +119,8 @@ class TenantDataService
                 app(AssignmentService::class)->assign($actor, $selection + ['tenant_id'=>$tenant->id]);
             } catch (ValidationException $exception) {
                 $errors = $exception->errors();
-                if (isset($errors['category_rate_id'])) {
-                    throw ValidationException::withMessages(['pending_assignments.'.$index.'.category_rate_id'=>$errors['category_rate_id']]);
+                if (isset($errors['stall_category_id'])) {
+                    throw ValidationException::withMessages(['pending_assignments.'.$index.'.stall_id'=>$errors['stall_category_id']]);
                 }
                 throw $exception;
             }

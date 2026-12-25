@@ -6,7 +6,6 @@
 @endpush
 @section('content')
 @php
-    $rateCategories = $businesses->pluck('businessCategory')->unique('id');
     $businessId = old('business_id', $businesses->count() === 1 ? $businesses->first()->id : request('business_id'));
     $selectedStalls = array_filter((array) old('stall_ids', [old('stall_id', request('stall_id'))]), 'is_scalar');
 @endphp
@@ -46,7 +45,7 @@
                 <div data-stall-row>
                     <label class="flex items-start gap-2 p-2">
                         <input type="checkbox" name="stall_ids[]" value="{{ $stall->id }}" @if(in_array($stall->id, $selectedStalls)) checked @endif>
-                        <span>{{ $stall->market->name }} · {{ $stall->section->name }} · {{ $stall->code }} · {{ ucfirst($stall->location_type) }} · {{ $stall->area }} sq. m. · {{ ucfirst($stall->status) }}</span>
+                        <span>{{ $stall->market->name }} · {{ $stall->section->name }} · {{ $stall->code }} · {{ optional($stall->category)->name ?? 'Category needed' }} · {{ ucfirst($stall->location_type) }} · {{ $stall->area }} sq. m. · {{ ucfirst($stall->status) }}</span>
                     </label>
                 </div>
             @endforeach
@@ -57,9 +56,6 @@
         @include('components.field-error', ['field'=>'stall_ids','id'=>'stall-search'])
         @include('components.field-error', ['field'=>'assignment','id'=>'stall-search'])
     </fieldset>
-    <div class="mt-4">
-        @include('assignments.category-rates')
-    </div>
     <div class="mt-4 text-sm text-slate-700" data-rent-preview role="status" hidden></div>
     <details class="mt-4" @if($errors->hasAny(['start_date','end_date','billing_interval_days','daily_cusa','agreement_reference','remarks'])) open @endif>
         <summary class="cursor-pointer font-semibold">Optional assignment details</summary>

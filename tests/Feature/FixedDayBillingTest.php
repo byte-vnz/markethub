@@ -31,6 +31,7 @@ class FixedDayBillingTest extends TestCase
             'classification'=>'standard','location_type'=>'inner','area'=>'10.00','status'=>'vacant']);
         $this->tenant = Tenant::create(['reference'=>'FIX-T','name'=>'Fictional tenant','status'=>'active']);
         $category = BusinessCategory::create(['code'=>'FIX','name'=>'Fictional weekly trade','is_active'=>true]);
+        $this->stall->update(['stall_category_id' => $category->stallCategories()->create(['name' => 'Fictional weekly stall'])->id]);
         BusinessCategoryRentalRate::create(['business_category_id'=>$category->id,'minimum_rate'=>'20.00','maximum_rate'=>'25.00',
             'status'=>'approved','effective_from'=>'2020-01-01','approved_by'=>$this->actor->id,'approved_at'=>now(),
             'created_by'=>$this->actor->id,'reference_document'=>'SYNTHETIC ONLY']);
@@ -232,7 +233,7 @@ class FixedDayBillingTest extends TestCase
             'status'=>'approved','effective_from'=>'2020-01-01','approved_by'=>$this->actor->id,'approved_at'=>now(),
             'created_by'=>$this->actor->id,'reference_document'=>'SYNTHETIC CONCURRENT AUTHORITY']);
         $otherStall = Stall::create(array_replace($this->stall->only([
-            'market_id','market_section_id','classification','location_type','area',
+            'market_id','market_section_id','stall_category_id','classification','location_type','area',
         ]), ['code'=>'FIX-2','status'=>'vacant']));
         $second = $this->assign(['stall_id'=>$otherStall->id,'agreement_reference'=>null]);
         $this->assertNull($second->concurrent_authorization_reference);

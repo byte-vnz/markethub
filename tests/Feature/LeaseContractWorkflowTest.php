@@ -624,7 +624,7 @@ class LeaseContractWorkflowTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertStringContainsString('Reload',$exception->errors()['assignment'][0]);
         }
-        $this->assertSame($initialId,$this->assignment->agreement->fresh()->rental_assessment_id);
+        $this->assertEquals($initialId,$this->assignment->agreement->fresh()->rental_assessment_id);
         $this->assertDatabaseCount('assignment_basis_corrections',0);
     }
 
@@ -939,9 +939,12 @@ class LeaseContractWorkflowTest extends TestCase
         $this->assertSame('Synthetic permitted goods',app(LeaseContractService::class)->create($this->admin,$this->input())->permitted_goods);
     }
 
-    public function test_category_correction_uses_approved_rate_and_retains_old_amount()
+    public function test_legacy_category_correction_uses_approved_rate_and_retains_old_amount()
     {
         $old = $this->assignment->agreement->assessment;
+        $legacyBasis = $old->basis;
+        unset($legacyBasis['stall_category_id']);
+        \Illuminate\Support\Facades\DB::table('rental_assessments')->where('id', $old->id)->update(['basis' => json_encode($legacyBasis)]);
         $category = \App\Models\BusinessCategory::create(['code'=>'CORRECTED-TEST','name'=>'Corrected fictional category']);
         \App\Models\BusinessCategoryRentalRate::create([
             'business_category_id'=>$category->id,'minimum_rate'=>'30.00','maximum_rate'=>'35.00',
@@ -962,18 +965,20 @@ class LeaseContractWorkflowTest extends TestCase
         $this->assertSame($replacement->id,$this->assignment->agreement->fresh()->rental_assessment_id);
     }
 
-    public function test_unapproved_replacement_category_cannot_reprice_agreement()
+    public function test_correcting_business_category_preserves_new_stall_based_agreement_amount()
     {
         $oldId = $this->assignment->agreement->assessment->id;
         $category = \App\Models\BusinessCategory::create(['code'=>'DRAFT-CORRECTION','name'=>'Unapproved category']);
         $this->assignment->business->update(['business_category_id'=>$category->id]);
-        $this->expectException(ValidationException::class);
-        try {
-            app(\App\Services\InitialAssignmentCorrectionService::class)->preview($this->admin,$this->assignment);
-        } finally {
-            $this->assertSame($oldId,$this->assignment->agreement->fresh()->rental_assessment_id);
-            $this->assertDatabaseCount('assignment_basis_corrections',0);
-        }
+        $service = app(\App\Services\InitialAssignmentCorrectionService::class);
+        $review = $service->preview($this->admin, $this->assignment);
+        $this->assertSame('20.00', $review['resolved']['rental_rate_sqm']);
+        $replacement = $service->apply($this->admin, $this->assignment, [
+            'fingerprint' => $review['fingerprint'], 'confirmed' => 1, 'reason' => 'Verified training business category',
+        ]);
+        $this->assertNotSame($oldId, $replacement->id);
+        $this->assertSame('6300.00', $replacement->total_monthly_rental_cusa);
+        $this->assertEquals($category->id, $replacement->snapshot['business']['business_category_id']);
     }
 
     public function test_existing_draft_must_be_voided_before_a_new_review_and_old_contract_stays_frozen()

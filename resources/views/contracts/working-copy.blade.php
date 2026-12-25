@@ -68,24 +68,22 @@
     </form>
     <section class="mt-3" aria-label="Generated lease document">
         <div data-document-actions @unless($document)hidden @endunless>
-            <div class="flex flex-wrap gap-3">
-                <div data-view-pdf @unless($document['previewUrl'] ?? null)hidden @endunless>
-                    <a class="btn secondary" @if($document['previewUrl'] ?? null)href="{{ $document['previewUrl'] }}"@endif target="_blank" rel="noopener">
-                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2h8l4 4v16H6zM14 2v5h4M8 12h8m-8 4h6"/></svg>
+            <x-record-actions>
+                <div data-action-wrapper data-view-pdf @unless($document['previewUrl'] ?? null)hidden @endunless>
+                    <a class="btn secondary" data-action-icon="file" @if($document['previewUrl'] ?? null)href="{{ $document['previewUrl'] }}"@endif target="_blank" rel="noopener">
                         View PDF <span class="sr-only">(opens in a new tab)</span>
                     </a>
                 </div>
-                <a class="btn secondary" data-download-docx @if($document)href="{{ $document['downloadUrl'] }}"@endif>
-                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2h8l4 4v16H6zM14 2v5h4M8 12l2 5 2-4 2 4 2-5"/></svg>
+                <a class="btn secondary" data-action-icon="download" data-download-docx @if($document)href="{{ $document['downloadUrl'] }}"@endif>
                     Download DOCX
                 </a>
                 @can('contracts.print')
                     <form method="post" data-retry-pdf @if($document && !$document['previewUrl'])action="{{ $document['retryUrl'] }}" @else hidden @endif>
                         @csrf
-                        <button type="submit" class="btn secondary">Retry PDF preview</button>
+                        <button type="submit" class="btn secondary" data-action-icon="restore">Retry PDF preview</button>
                     </form>
                 @endcan
-            </div>
+            </x-record-actions>
         </div>
         <p class="text-sm @if($document['message'] ?? null) notice error mt-3 @endif" role="status" aria-atomic="true" data-working-copy-status>{{ $document['message'] ?? '' }}</p>
     </section>

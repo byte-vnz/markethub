@@ -67,7 +67,7 @@
                             <td class="max-w-xs break-words">{{ $payment->remarks }}</td>
                             <td>{{ $payment->officer->name }}</td>
                             <td><span class="badge">{{ $payment->reversal ? 'Reversed' : ucfirst($payment->status) }}</span><br>{{ $payment->reconciliation_status === 'confirmed' ? 'Treasury confirmed' : 'Pending reconciliation' }}</td>
-                            <td><a class="text-blue-800 underline" href="{{ route('payments.show', $payment) }}">View {{ $payment->reference }}</a></td>
+                            <td><x-record-actions><a data-action-icon="eye" data-action-label="View payment" class="text-blue-800 underline" href="{{ route('payments.show', $payment) }}">View {{ $payment->reference }}</a></x-record-actions></td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="empty">No matching payments.</td></tr>

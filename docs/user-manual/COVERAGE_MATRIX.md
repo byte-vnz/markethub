@@ -23,6 +23,7 @@ Version 1.14, 2 December 2026. Captures use isolated fictional data. The Screens
 | v04 lease generation and historical originals | 7, 12 | 13-ready, 76–77 | Generate an unissued DOCX, open its PDF, reuse the same version, and retry PDF conversion without another DOCX. Verify explicit stall selection, private access, recorded rent and preservation of historical originals. |
 | Contract visual review, issuance and closure | 7, 12 | 13-ready, 40-void-history | Earlier training void preserved the original and occupancy. The confirmation names the chosen void or termination action. Source and tests cover review, issue, signed upload, activation and expiration controls. Official review and issuance remain pending. |
 | Monthly billing drafts and posting | 8, 12 | 15-billing, 16-bill, 30-billing-run, 31-bill-posted | Earlier isolated browser exercise generated a draft and explicitly posted PHP 8,364.00 for the assessed November period, with PHP 8,064.00 base rent and PHP 300.00 CUSA. |
+| Stall category inheritance and direct billing | 4, 5, 7, 8 | 05, 27, 36, 82, 86, 87, W04, W06 | Chrome verified parent and daily-rent display, independent stall previews, a saved manual amount, reset to computed, mobile submission and a deposit without dates. Automated coverage includes authorization, legacy overlap, historical amounts, override segments, billing dates and independent collections. |
 | Independent rental payments and receipt lines | 8, 9 | 17-payment-form, 18-payment-draft, 19-payment-posted, 32-post-confirmation, 84-payment-history | Fictional receipt continuation, deposit separation, payment history, independent posting and ledger checks. |
 | Historical payment dates and coverage | 8 | 85-historical-payment-warning, W06 | Exact historical dates saved and posted with the original stall assignment. Amber notices leave both save actions available. |
 | Payment draft, posting and balance | 8, 9, 12 | 17-payment-form, 18-payment-draft, 19-payment-posted, 20-receivables, 32-post-confirmation, 33-balance-after-payment | Browser recorded, reviewed and posted a PHP 2,000.00 allocation. Assessed bill showed Partially paid and PHP 6,364.00 remaining. Payment was pending Treasury reconciliation. |
@@ -67,3 +68,7 @@ Initial lease correction: Chapter 7 and Figure 75 show the material-change revie
 ## End-user documentation scope v1.15
 
 Former requirements Section 1.3 was removed; technical guidance is retained in the separate System Administrator Manual. Introduction numbering, generated contents and exports are refreshed. Existing screenshots and twelve workflow diagrams remain unchanged because no application UI or workflow changed. See VERIFICATION.md for publication and layout evidence.
+
+### Record actions
+
+Chapter 2 covers hover and keyboard labels, the three-dot **More actions** control, and horizontally scrolling narrow tables. Figure 88 shows a fictional assignment card with its action tooltip. Workflow 01 points operators to the shared action controls.

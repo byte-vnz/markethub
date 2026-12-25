@@ -523,6 +523,8 @@ Preserve a snapshot of the applicable rate when generating the rental bill.
 
 # 13. RENTAL BILLING MODULE
 
+The 24 December 2026 stall category and direct billing decision governs new bills entered through **Create Billing**. It uses selected inclusive coverage and current stall-based rent. The monthly generation and posting instructions below describe the retained legacy workflow. See [Stall Category and Direct Billing](operations/STALL_CATEGORY_DIRECT_BILLING.md).
+
 Implement real monthly rental billing.
 
 ## Billing fields

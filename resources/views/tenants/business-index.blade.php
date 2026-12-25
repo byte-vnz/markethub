@@ -26,15 +26,15 @@
                 @if($business->tenant)
                     <a class="text-blue-800 font-semibold underline" href="{{ route('records.show',['tenants',$business->tenant_id,'tab'=>'businesses']) }}">{{ $business->tenant->name }}</a>
                 @else
-                    <details class="max-w-md">
-                        <summary class="cursor-pointer text-blue-800 font-semibold underline">Reconcile unlinked business</summary>
+                    <x-record-actions><details class="max-w-md">
+                        <summary data-action-icon="link" class="cursor-pointer text-blue-800 font-semibold underline">Reconcile unlinked business</summary>
                         <form class="space-y-3 mt-3" method="post" action="{{ route('tenant-businesses.reconcile',$business) }}" data-confirm="Link this record to the verified tenant?">
                             @csrf
                             <div><label for="tenant-reference-{{ $business->id }}">Verified tenant reference</label><input id="tenant-reference-{{ $business->id }}" name="tenant_reference" required maxlength="60"></div>
                             <div><label for="reason-{{ $business->id }}">Reconciliation reason</label><textarea id="reason-{{ $business->id }}" name="reason" required maxlength="2000" rows="2"></textarea></div>
                             <button class="btn secondary" type="submit">Link verified tenant</button>
                         </form>
-                    </details>
+                    </details></x-record-actions>
                 @endif
             </td>
         </tr>

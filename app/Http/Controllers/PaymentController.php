@@ -131,11 +131,11 @@ class PaymentController extends Controller
         $assignments = $tenant ? $tenant->assignments()->with('stall.market', 'business')
             ->orderByDesc('start_date')->orderByDesc('id')->get() : collect();
         abort_if($assignmentId !== null && !$assignments->contains('id', $assignmentId), 404);
-        $bills = $tenant ? Ledger::bills()->where('tenant_id', $tenant->id)
+        $bills = $tenant ? Ledger::bills()->allocatableRent()->where('tenant_id', $tenant->id)
             ->whereRaw(Ledger::balanceSql().'>0')
             ->when($assignmentId, function ($query) use ($assignmentId) {
                 $query->where('stall_assignment_id', $assignmentId);
-            })->with('stall.market')->get() : collect();
+            })->with('stall.market', 'detail')->get() : collect();
         $receiptTotal = $receipt ? $receipt->receiptTotal() : null;
         $tenants = $payableTenants->orderBy('name')->get();
         $types = PaymentDetail::TYPES;
@@ -166,17 +166,8 @@ class PaymentController extends Controller
             if ($payment->payment_date < $assignment->start_date) {
                 $warnings[] = __('payments.paid_before_assignment');
             }
-            if ($detail->payment_type !== 'security_deposit' && !$assignment->bills()
-                ->where(function ($bill) use ($detail) {
-                    $bill->where(function ($fixed) use ($detail) {
-                        $fixed->where('coverage_start', '<=', $detail->period_to)
-                            ->where('coverage_end', '>=', $detail->period_from);
-                    })->orWhere(function ($monthly) use ($detail) {
-                        $monthly->whereNull('coverage_start')->whereBetween('period', [
-                            substr($detail->period_from, 0, 7), substr($detail->period_to, 0, 7),
-                        ]);
-                    });
-                })->exists()) {
+            if ($detail->payment_type !== 'security_deposit' && !$assignment->bills()->rentalObligations()
+                ->overlappingCoverage($detail->period_from, $detail->period_to)->exists()) {
                 $warnings[] = __('payments.no_matching_bill');
             }
             $sameReference = Payment::where('receipt_reference', $payment->receipt_reference)

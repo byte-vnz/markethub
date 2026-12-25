@@ -160,3 +160,11 @@ Rental payments can be recorded against a historical stall assignment without a 
 ## Historical rental payment dates — 2026-12-22
 
 Registered assignment dates do not bound actual rental-payment history. Keep outside-coverage and before-assignment dates advisory. Preserve actual-payment-date backdating permission, the original relationship and exact dates. See [historical payment dates](../operations/HISTORICAL_RENTAL_PAYMENT_DATES.md).
+
+## Stall category hierarchy and direct billing — 2026-12-24
+
+Stalls point to a child category whose parent Business Category owns the existing minimum and maximum rates. When a parent has several rows, designate one inherited rate. New occupancy freezes the stall basis for its agreement. New direct bills use the currently inherited rate and preserve the saved calculation and final amount. Legacy frozen assessments, original leases, payment types and allocations remain historical authorities. See [the rollout runbook](../operations/STALL_CATEGORY_DIRECT_BILLING.md).
+
+## 2026-12-25 — Record actions
+
+Use the shared Blade action group for secondary links, buttons and disclosures. Existing policies and status branches decide which controls Blade renders. The enhancement shows the first three actions directly, exposes the others through a labelled More actions menu, and keeps native text controls available when the asset is absent. See [Record action controls](../operations/RECORD_ACTIONS.md).

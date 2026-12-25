@@ -1,0 +1,17 @@
+{
+  "browser": "Chrome/152.0.7977.83",
+  "viewports": [
+    1500,
+    390
+  ],
+  "data": "Isolated fictional SQLite",
+  "captures": 6,
+  "immediatePosting": true,
+  "manualAmountSurvivesRecalculation": true,
+  "resetToComputed": true,
+  "datedRegularBill": true,
+  "depositWithoutDates": true,
+  "separateStallPreviews": true,
+  "consoleErrors": [],
+  "serverErrors": 0
+}

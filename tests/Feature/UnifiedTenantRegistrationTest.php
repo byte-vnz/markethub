@@ -242,7 +242,10 @@ class UnifiedTenantRegistrationTest extends TestCase
     {
         $market = $market ?: Market::create(['code'=>'FIC','name'=>'Fictional market']);
         $section = MarketSection::firstOrCreate(['market_id'=>$market->id,'code'=>'FIC-S'], ['name'=>'Fictional section']);
-        return Stall::create(['market_id'=>$market->id,'market_section_id'=>$section->id,'code'=>$code,'classification'=>'Fictional','area'=>'5.00','location_type'=>'inner','status'=>$status]);
+        $parent = BusinessCategory::where('code', 'FIXTURE-IT')->first();
+        $child = $parent ? $parent->stallCategories()->firstOrCreate(['name' => 'Fictional registration stall']) : null;
+        return Stall::create(['market_id'=>$market->id,'market_section_id'=>$section->id,'code'=>$code,'classification'=>'Fictional','area'=>'5.00','location_type'=>'inner','status'=>$status,
+            'stall_category_id' => optional($child)->id]);
     }
 
     private function approveRates(BusinessCategory $category, Market $market)

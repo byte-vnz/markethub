@@ -79,10 +79,10 @@
                     @can('contracts.view')
                         <td>@if($contract = $record->contracts->sortByDesc('id')->first())<a class="text-blue-800 underline" href="{{ route('contracts.show',$contract) }}">{{ $contract->control_number }}</a><div class="text-xs text-slate-600">{{ ucfirst($contract->status) }}</div>@else No contract @endif</td>
                     @endcan
-                    <td class="whitespace-nowrap">
-                        <a class="underline text-blue-800 mr-2" href="{{ route('records.show',['tenants',$record->id]) }}">View<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>
-                        @can('update',$record)<a class="underline text-blue-800" href="{{ route('records.edit',['tenants',$record->id]) }}">Edit<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>@endcan
-                    </td>
+                    <td class="whitespace-nowrap"><x-record-actions>
+                        <a data-action-icon="eye" data-action-label="View details" class="underline text-blue-800 mr-2" href="{{ route('records.show',['tenants',$record->id]) }}">View<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>
+                        @can('update',$record)<a data-action-icon="edit" data-action-label="Edit record" class="underline text-blue-800" href="{{ route('records.edit',['tenants',$record->id]) }}">Edit<span class="sr-only"> {{ $record->name }} ({{ $record->reference }})</span></a>@endcan
+                    </x-record-actions></td>
                 </tr>
             @empty
                 <tr><td class="empty" colspan="{{ 4 + (int)auth()->user()->can('billing.view') + (int)auth()->user()->can('payments.view') + (int)auth()->user()->can('contracts.view') }}">No tenants match these filters.</td></tr>

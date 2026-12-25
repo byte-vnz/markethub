@@ -173,8 +173,9 @@ class AssignmentService
                 "Assignment is ended or end date is outside its term.",
             );
             $fixed = optional(optional($a->agreement)->assessment)->isFixedDays();
-            $this->check($fixed ? !$a->bills()->where('coverage_end', '>', $date)->exists()
-                : !$a->bills()->where("period", ">", substr($date, 0, 7))->exists(),
+            $this->check(!$a->bills()->where('coverage_end', '>', $date)->exists()
+                && ($fixed || !$a->bills()->whereNull('coverage_start')->doesntHave('detail')
+                    ->where('period', '>', substr($date, 0, 7))->exists()),
                 "Later bills exist. Resolve billing before ending this assignment.");
             if (!$fixed && $date < \Carbon\Carbon::parse($date)->endOfMonth()->toDateString()) {
                 $this->check(

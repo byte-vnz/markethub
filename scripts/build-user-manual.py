@@ -375,7 +375,9 @@ def make_docx(source, output, title, version, date, revision):
             scale = min(6.96/width,max_height/height)
             p = doc.add_paragraph(); p.paragraph_format.keep_with_next = True
             p.add_run().add_picture(str(b[2]),width=Inches(width*scale),height=Inches(height*scale))
-            doc.add_paragraph(b[1],"Caption")
+            caption = doc.add_paragraph(b[1],"Caption")
+            if b[2].name in {'86-direct-billing.png', '87-direct-bill-saved.png'}:
+                caption.paragraph_format.keep_with_next = True
             detail=print_detail(b[2])
             if detail:
                 target,label=detail
@@ -436,6 +438,21 @@ def diagram_text(draw, text, box, size=29, bold=False, fill="#172232"):
         yy+=line_h
 
 
+def save_png(image, output, **options):
+    staged = output.with_name(output.name + ".tmp")
+    try:
+        image.save(staged, format="PNG", **options)
+        if output.is_file() and output.read_bytes() == staged.read_bytes():
+            return
+        try:
+            os.replace(staged, output)
+        except PermissionError:
+            # Windows can allow writing an existing preview while denying a rename over it.
+            output.write_bytes(staged.read_bytes())
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def make_diagrams():
     folder=MANUAL/"workflows"; folder.mkdir(parents=True,exist_ok=True)
     flows=json.loads((folder/"flows.json").read_text(encoding="utf-8"))
@@ -469,7 +486,7 @@ def make_diagrams():
             if fail:
                 mermaid.append('    N%d -->|Validation fails| F%d["%s"]' % (index,index,fail.replace('"',"'")))
         diagram_text(d,flow["note"],(40,height-125,1520,92),24)
-        image.save(folder/(flow["file"]+".png"),dpi=(240,240),optimize=True)
+        save_png(image, folder/(flow["file"]+".png"), dpi=(240,240), optimize=True)
         (folder/(flow["file"]+".mmd")).write_text("\n".join(mermaid)+"\n",encoding="utf-8")
     return len(flows)
 
@@ -491,14 +508,6 @@ def qa_pdf(path):
 
 def render_pdf(path):
     import pypdfium2 as pdfium
-    def save_png(image, output):
-        staged = output.with_name(output.name + ".tmp")
-        try:
-            image.save(staged, format="PNG")
-            os.replace(staged, output)
-        finally:
-            staged.unlink(missing_ok=True)
-
     folder=MANUAL/"qa"/path.stem; folder.mkdir(parents=True,exist_ok=True)
     pdf=pdfium.PdfDocument(str(path)); thumbs=[]
     for n in range(len(pdf)):

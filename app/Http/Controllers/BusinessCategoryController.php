@@ -56,7 +56,8 @@ class BusinessCategoryController extends Controller
     {
         $this->authorizeView($request);
         $rates = $category->rentalRates()->with('approver:id,name')->latest('id')->paginate(15);
-        return view('business-categories.edit', compact('category', 'rates'));
+        $stallRates = $category->rentalRates()->orderByDesc('id')->get(['id', 'minimum_rate', 'maximum_rate', 'status', 'effective_from']);
+        return view('business-categories.edit', compact('category', 'rates', 'stallRates'));
     }
 
     public function update(BusinessCategoryRequest $request, BusinessCategory $category)

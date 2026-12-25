@@ -311,7 +311,9 @@ class RentalOverrideService
             return $q->where('stall_assignment_id', $a->id)->where('period', '>=', substr($start, 0, 7))
                 ->when($end, fn ($q) => $q->where('period', '<=', substr($end, 0, 7)))->lockForUpdate()->first(['id']);
         };
-        $this->check(!$periods(RentalAssessment::whereIn('purpose', ['billing','contract'])) && !$periods(RentalBill::query()),
+        $bills = RentalBill::where('stall_assignment_id', $a->id)->rentalObligations()
+            ->overlappingCoverage($start, $end ?? '9999-12-31')->lockForUpdate();
+        $this->check(!$periods(RentalAssessment::whereIn('purpose', ['billing','contract'])) && !$bills->first(['id']),
             'period', 'A saved assessment or bill protects this month. Choose a later unassessed period.');
         $contract = LeaseContract::where('stall_assignment_id', $a->id)->whereNotIn('status', ['void', 'terminated'])
             ->where('end_date', '>=', $start)->when($end, fn ($q) => $q->where('start_date', '<=', $end))->lockForUpdate()->first(['id']);

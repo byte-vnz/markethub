@@ -1,5 +1,5 @@
 flowchart TD
-    N0["Administrator: Configure markets and classified stalls. Configure tagged category rates and monthly policies."]
+    N0["Administrator: Configure markets, stall categories, parent rates and applicable policies."]
     N1["Market personnel: Save the tenant and linked businesses in one active registration."]
     N0 --> N1
     N2["Assignment manager: Review the rental preview and confirm eligible occupancy."]
@@ -8,7 +8,7 @@ flowchart TD
     N3["Contract officers: Generate an unissued lease from the available recorded details."]
     N2 --> N3
     N3 -->|Validation fails| F3["Preserve original files for existing legal records."]
-    N4["Billing officer: Generate complete monthly or fixed-day drafts, then review and explicitly post."]
+    N4["Billing officer: Select a stall assignment, review the calculation and save an effective bill."]
     N3 --> N4
     N5["Collection officer: Record and post rental payments, with bill allocation when applicable."]
     N4 --> N5

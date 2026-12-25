@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title','Rental Billing')
-@section('subtitle','Review draft bills before explicit posting. Posted amounts remain immutable.')
-@section('actions')@can('billing.generate')<a class="btn" href="{{ route('billing.create') }}">Generate draft bills</a>@endcan @endsection
+@section('actions')
+    @if($canCreate)<a class="btn" href="{{ route('billing.create', array_filter(['tenant_id' => $tenantId, 'assignment_id' => request('assignment_id')])) }}">Create Billing</a>@endif
+@endsection
 @section('content')
 <section class="panel">
     <form class="toolbar mb-5" method="get" action="{{ route('billing.index') }}" aria-label="Filter rental bills">
@@ -13,11 +14,20 @@
         </div>
         @if($showFixedFilter)
             <div>
-                <label for="period-start">Fixed-day period start</label>
+                <label for="period-start">Period start date</label>
                 <input id="period-start" type="date" name="period_start" value="{{ request('period_start') }}" aria-describedby="filter-period-hint">
                 <p id="filter-period-hint" class="text-sm text-slate-600 mt-1">Exact date takes precedence over the month.</p>
             </div>
         @endif
+        <div>
+            <label for="particulars">Particulars</label>
+            <select id="particulars" name="particulars">
+                <option value="">All particulars</option>
+                @foreach(\App\Models\RentalBillDetail::LABELS as $value => $label)
+                    <option value="{{ $value }}" @if(request('particulars') === $value) selected @endif>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
         <div>
             <label for="status">Posting status</label>
             <select id="status" name="status"><option value="">All</option><option @if(request('status')==='draft')selected @endif>draft</option><option @if(request('status')==='posted')selected @endif>posted</option></select>

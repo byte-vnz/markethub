@@ -2,7 +2,10 @@
 
 Market Stall Management and Monitoring System  
 City Government of San Pedro, Laguna  
-Version 1.18 | Updated 22 December 2026 | Prepared for LGU review
+Version 1.20 | Updated 25 December 2026 | Prepared for LGU review
+
+
+Hover or tab to a record action icon to read its label. Use **More actions** (three dots) for additional choices.
 
 ## Start and finish safely
 
@@ -36,8 +39,8 @@ Role grants do not override record-state checks, approval requirements or LGU au
 
 ## Configure before daily operations
 
-1. In **Management → Markets**, register the active market. Use **Settings → Market Sections** and **Stall Categories** for physical inventory.
-2. In **Management → Stall Management**, register a unique stall code within its market, section, classification, verified area and **Inner** or **Outer** location. Existing unclassified stalls need verified classification before new assessment.
+1. In **Management → Markets**, register the active market. Use **Settings → Market Sections** for physical inventory. In **Stall Categories**, choose a parent business category for each child category.
+2. In **Management → Stall Management**, register a unique stall code within its market, section, stall category, verified area and **Inner** or **Outer** location. Review the derived parent and rate.
 3. In **Settings → Business Categories**, review the rate history. The 21 seeded categories start with undated draft rates. An authorized approver reviews the current minimum, maximum, effective dates and official reference before approval. Reopen and review again if an edit made the approval screen stale.
 4. In **Settings → Rental Policies**, verify effective approvals for monthly calculations and additional occupancy. The monthly policy's Calendar or Fixed days option determines the monthly day multiplier. For optional separate fixed-day periods, MIS follows the fixed-day rollout runbook.
 5. In **Settings → Users and Roles**, assign authorized staff roles. Ask MIS to verify the configured private v04 source and any applicable policy references for existing legal records.
@@ -47,8 +50,8 @@ Role grants do not override record-state checks, approval requirements or LGU au
 1. Search **Management → Tenant Management** by name, business, stall or account number before creating a record.
 2. In **Register tenant**, complete **Personal**, **Identification**, **Businesses**, **Stall selections**, **Rental preview**, **Helpers** and **Review**. Preserve leading zeroes in account numbers and use verified identity/ID details.
 3. Add the business and active category under the tenant. Enter verified permitted goods or services, permit details and registration details if available. The tenant reference is read-only and generated on saving as `SPPMYYYY-MM-DD-####` using the Manila date.
-4. Choose each available stall and linked business. If the category has several tagged rates, choose the intended rate. The occupancy start defaults to today. End date and agreement reference are optional.
-5. Review the preview. Inner uses the tagged category minimum and Outer the maximum. The server multiplies that rate by verified area. When a sole effective monthly policy is unavailable, the configured interval applies, usually seven days. If interval entry is enabled, staff can select 1 to 366 days and record daily CUSA separately.
+4. Choose each available stall and linked business. The occupancy start defaults to today. End date and agreement reference are optional.
+5. Review the inherited rate. Inner uses the parent minimum and Outer the maximum. The server multiplies that rate by verified area. When a sole effective monthly policy is unavailable, the configured interval applies, usually seven days. If interval entry is enabled, staff can select 1 to 366 days and record daily CUSA separately.
 6. Add up to two helpers per selected stall. Select **Save Registration** once. The new account is immediately Active. An assignment officer can assign stalls during registration or afterward through **Stall Assignments → Assign Stall**.
 7. Review the saved assignment, **Rental Information** and authorized helper records. Check occupied status on the map.
 
@@ -74,15 +77,15 @@ For an existing tenant, open **Assigned Stalls → Assign additional stalls**, s
 
 ## Bill, record, post and monitor
 
-1. In **Transactions → Rental Billing**, choose monthly or fixed-day billing where available. Enter the month or aligned interval start and approved due date, and select assignments of that cycle. A past fixed-day start requires the existing backdate permission in addition to billing generation.
-2. For fixed-day bills, start counting at the assignment start and advance by the saved interval. Bill only complete intervals. Review the coverage and base rent payable. CUSA appears separately for reference. Monthly assessed bills retain their existing base rent and CUSA lines. Post each reviewed bill with the appropriate permission.
+1. In **Transactions → Rental Billing → Create Billing**, choose the stall assignment and particulars. Regular and advance rent use inclusive dates within the assignment. Advance Rental starts in the future. A security deposit takes a manual amount and optional dates.
+2. Review the computed rent, including any approved overrides. Enter a different final amount if needed and review any overlap notice. Choose **Save Billing** to make the bill effective. Review the saved result before recording any payment.
 3. **Transactions → Rental Payments** — Choose the tenant and stall assignment. Enter the actual payment date, Treasury reference, payment type, coverage dates for rent, and amount. Dates outside the registered assignment show a notice and can still be saved. Backdating the actual payment date requires the existing backdate permission.
 4. For regular rent linked to a bill, apply the full amount to posted bills for the selected assignment. Leave allocations blank for independent entry. Deposits stay separate from rent collections.
 5. Choose **Save Payment** to review the draft or **Save & Add Another** for another line on the same Treasury receipt. Check the receipt total and warnings.
 6. Review and post each line if authorized. Use **Payment History** to check the type, coverage and status. Only unreversed posted allocations reduce bill balances.
 7. Correct a mistaken draft with **Void draft**; correct a posted payment through authorized reversal and linked replacement. Never overwrite posted amounts or invent an official receipt.
 
-In the fictional November example, an Outer Vegetables stall of 10 sq. m. uses PHP 26.88 per sq. m. per day. The approved 30 calendar days yield PHP 8,064 base rent and PHP 300 CUSA. A PHP 2,000 posted allocation against the PHP 8,364 bill leaves PHP 6,364. The displayed advance and deposit calculation is separate from the posted ledger.
+In the fictional direct billing example, an Inner stall of 4 sq. m. inherits PHP 10.00 per sq. m. per day. A 31-day period suggests PHP 1,240.00. An authorized user can enter PHP 1,000.00 as the final obligation. Both amounts remain visible on the bill.
 
 ## Reports, closure and escalation
 

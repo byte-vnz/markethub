@@ -314,7 +314,7 @@ class RentalOverrideTest extends TestCase
         $this->assertSame(':memory:', $db->getDatabaseName());
         $s = app(BillingService::class);
         $s->post($this->actor, $s->generate($this->actor, $this->assignment, '2030-01', '2030-01-31'));
-        $tables = ['users','markets','market_sections','business_categories','business_category_rental_rates','rental_policies',
+        $tables = ['users','markets','market_sections','business_categories','business_category_rental_rates','rental_policies','stall_categories',
             'stalls','tenants','businesses','stall_assignments','rental_assessments','rental_agreements','rental_bills'];
         $connection = 'overrides_upgrade';
         config(['database.connections.'.$connection => ['driver' => 'sqlite','database' => ':memory:','prefix' => '','foreign_key_constraints' => true]]);

@@ -54,3 +54,27 @@ body:not(.sidebar-enhanced) :is([data-menu],[data-sidebar-compact],[data-sidebar
 }
 @media(prefers-reduced-motion:reduce){.sidebar-shell,.nav-chevron{transition:none!important}}
 #tenant-deactivation::backdrop { overflow: hidden; overscroll-behavior: contain; }
+.record-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.25rem; }
+.record-actions[data-enhanced] { width:max-content; max-width:100%; }
+.record-actions[data-enhanced] > details { margin-top:0; }
+.record-actions[data-enhanced] > details[open] { width:min(23rem, 80vw); }
+.record-actions[data-enhanced] > details > summary { list-style:none; }
+.record-actions[data-enhanced] > details > summary::-webkit-details-marker { display:none; }
+.record-action.record-action { display:inline-flex; align-items:center; justify-content:center; margin:0; gap:.55rem; min-height:44px; min-width:44px; line-height:1.2; border:0; border-radius:.45rem; background:transparent; color:#334155; text-decoration:none; padding:.55rem; cursor:pointer; }
+.record-action.record-action:hover, .record-action.record-action[aria-expanded=true] { background:#e8eff8; color:#123c76; }
+.record-action.record-action:active { background:#dbeafe; }
+.record-action.record-action:focus-visible { outline:2px solid #1d4ed8; outline-offset:-2px; }
+.record-action.record-action:disabled { opacity:.5; cursor:default; }
+.record-action.record-action-danger { color:#a61b29; }
+.record-action.record-action-danger:hover { background:#fef2f2; color:#991b1b; }
+.record-action-icon .record-action-label { display:none; }
+.record-action-overflow, .record-action-tooltip { position:fixed; inset:auto; margin:0; z-index:100; box-sizing:border-box; max-width:calc(100vw - 16px); }
+.record-action-overflow { padding:.3rem; width:max-content; max-height:calc(100vh - 16px); overflow:auto; border:1px solid #cbd5e1; border-radius:.55rem; background:white; box-shadow:0 8px 24px #0f172a30; color:#334155; }
+.record-action-overflow .record-action-text { display:flex; width:100%; justify-content:flex-start; text-align:left; }
+.record-action-overflow .record-action-label { white-space:normal; }
+.record-action-tooltip { padding:.4rem .65rem; border:0; border-radius:.35rem; background:#172b45; color:white; font-size:.8rem; line-height:1.3; white-space:normal; }
+.record-action-overflow[hidden], .record-action-tooltip[hidden] { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+    .record-action-tooltip { animation:record-tooltip-in .12s ease-out; }
+    @keyframes record-tooltip-in { from { opacity:0; } to { opacity:1; } }
+}

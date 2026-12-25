@@ -29,7 +29,7 @@ class AssignmentController extends Controller
         $this->authorize("assignments.manage");
         return view("assignments.form", [
             "stalls" => Stall::availableForAssignment()
-                ->with("market", "section")
+                ->with('market', 'section', 'category')
                 ->orderBy("code")
                 ->get(),
             "businesses" => $this->businesses()->with("tenant")
@@ -78,7 +78,7 @@ class AssignmentController extends Controller
         $stall = Stall::findOrFail($data['stall_id']);
         $amounts = $calculator->resolveAssignment($business, $stall, $data['start_date'] ?? today()->toDateString(), $data);
         return response()->json(Arr::only($amounts, [
-            'business_category_name', 'location_type', 'floor_area', 'rental_rate_sqm', 'daily_rental',
+            'stall_category_name', 'business_category_name', 'location_type', 'floor_area', 'rental_rate_sqm', 'daily_rental',
             'monthly_rental', 'billing_days', 'billing_cycle',
         ]))->header('Cache-Control', 'private, no-store');
     }
@@ -121,7 +121,7 @@ class AssignmentController extends Controller
 
     private function businesses()
     {
-        return Business::with(['businessCategory.rentalRates' => function ($query) { $query->orderBy('id'); }])->where("status", "active")
+        return Business::with('businessCategory')->where("status", "active")
             ->whereHas("tenant", function ($query) {
                 $query->where("status", "active");
             })->whereHas("businessCategory", function ($query) {

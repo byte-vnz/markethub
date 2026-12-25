@@ -6,6 +6,7 @@ use App\Models\{
     Market,
     MarketSection,
     Stall,
+    StallCategory,
     Tenant,
     Business,
     RentalRate,
@@ -37,6 +38,10 @@ class RecordController extends Controller
         if ($type === 'rates') {
             $q->with('market:id,name');
         }
+        if ($type === 'categories') {
+            $request->validate(['status' => 'nullable|in:active,inactive']);
+            $q->with('businessCategory:id,name');
+        }
         $stallSections = collect();
         if ($type === 'stalls') {
             if ($request->filled('business_category_id')) {
@@ -44,7 +49,7 @@ class RecordController extends Controller
             }
             $request->validate(['q'=>'nullable|string|max:100','location_type'=>'nullable|in:inner,outer,unclassified','business_category_id'=>'nullable|integer|exists:business_categories,id',
                 'market_id'=>'nullable|integer|exists:markets,id', 'section_id'=>'nullable|integer|exists:market_sections,id']);
-            $q->with(['market','section','category','currentAssignment.tenant','currentAssignment.business.businessCategory','currentAssignment.agreement.assessment']);
+            $q->with(['market','section','category.businessCategory','currentAssignment.tenant','currentAssignment.business.businessCategory','currentAssignment.agreement.assessment']);
             $stallSections = MarketSection::with('market')->inDisplayOrder()->when($request->filled('market_id'), function ($sections) use ($request) {
                 $sections->where('market_id', $request->input('market_id'));
             })->get();
@@ -123,6 +128,17 @@ class RecordController extends Controller
         return response()->json($market->sections()->where('status', 'active')->inDisplayOrder()->get(['id', 'name', 'code']))
             ->header('Cache-Control', 'private, no-store');
     }
+
+    public function stallRentalPreview(Request $request, \App\Services\RentalCalculationService $calculator)
+    {
+        $this->authorize('stalls.manage');
+        $data = $request->validate([
+            'stall_category_id' => 'required|integer|exists:stall_categories,id',
+            'location_type' => 'required|in:inner,outer',
+            'area' => 'required|regex:/\A\d{1,8}(\.\d{1,2})?\z/',
+        ]);
+        return response()->json($calculator->stallRateBasis(new Stall($data)))->header('Cache-Control', 'private, no-store');
+    }
     public function create($type)
     {
         if ($type === 'tenants') {
@@ -179,6 +195,10 @@ class RecordController extends Controller
                 if ($current && $current->status === 'inactive' && (int) $current->market_id === (int) $record->market_id) {
                     $retainedSection = $current;
                 }
+            } elseif ($type === 'categories' && $field === 'business_category_id') {
+                $options[$field] = $meta[2]::orderBy('name')->get();
+            } elseif ($type === 'stalls' && $field === 'stall_category_id') {
+                $options[$field] = StallCategory::with('businessCategory')->orderBy('name')->get();
             } elseif ($meta[1] === "relation") {
                 $options[$field] = $meta[2]::orderBy("id")->get();
             }
@@ -244,6 +264,12 @@ class RecordController extends Controller
                 if (!$section || ($section->status !== 'active' && !$retainingSection)) {
                     throw ValidationException::withMessages(['market_section_id' => 'Choose an active section in this market.']);
                 }
+                if (isset($d['stall_category_id']) && (int) $d['stall_category_id'] !== (int) $m->stall_category_id) {
+                    $category = StallCategory::whereKey($d['stall_category_id'])->lockForUpdate()->first();
+                    if (!$category || $category->status !== 'active' || !$category->business_category_id) {
+                        throw ValidationException::withMessages(['stall_category_id' => 'Choose an active stall category with a parent business category.']);
+                    }
+                }
                 if ($id && $m->assignments()->exists()) {
                     if (bccomp((string)$m->area,(string)$d['area'],2) !== 0 || (array_key_exists('location_type',$d) && $m->location_type !== $d['location_type'])) {
                         $this->check(is_string($reason) && mb_strlen(trim($reason)) >= 5,'Explain the verified area or location correction. Historical assessments will retain their original values.');
@@ -263,6 +289,13 @@ class RecordController extends Controller
                 }
                 $d["created_by"] = $id ? $m->created_by : $request->user()->id;
                 $d["updated_by"] = $request->user()->id;
+            }
+            if ($type === 'categories') {
+                if ($m->business_category_id && array_key_exists('business_category_id', $d) && !$d['business_category_id']) {
+                    throw ValidationException::withMessages(['business_category_id' => 'Choose a parent business category.']);
+                }
+                $d['created_by'] = $id ? $m->created_by : $request->user()->id;
+                $d['updated_by'] = $request->user()->id;
             }
             if ($type === 'markets' && ($d['status'] ?? '') === 'inactive') {
                 $q = Stall::where('market_id', $id)->where('status', 'occupied');
@@ -336,7 +369,19 @@ class RecordController extends Controller
         $record = $spec["model"]::findOrFail($id);
         $this->authorize("view", $record);
         $details = [];
+        if ($type === 'categories' && request()->user()->can('rates.view')) {
+            $rates = $record->businessCategory ? $record->businessCategory->inheritedRentalRates()->limit(2)->get() : collect();
+            $details['inheritedRate'] = $rates->count() === 1 ? $rates->first() : null;
+        }
         if ($type === 'stalls') {
+            $record->load('category.businessCategory');
+            if (request()->user()->can('rates.view')) {
+                try {
+                    $details['stallRate'] = app(\App\Services\RentalCalculationService::class)->stallRateBasis($record);
+                } catch (ValidationException $error) {
+                    $details['stallRateIssue'] = collect($error->errors())->flatten()->first();
+                }
+            }
             $record->load('currentAssignment.tenant','currentAssignment.business.businessCategory','currentAssignment.agreement.assessment');
             $assignment = $record->currentAssignment;
             $actor = request()->user();
@@ -348,7 +393,7 @@ class RecordController extends Controller
             if ($assignment && $actor->can('billing.view')) {
                 $bills = Ledger::bills()->where('stall_assignment_id', $assignment->id);
                 $details['stallBalance'] = Ledger::sum($bills, Ledger::balanceSql());
-                $details['latestBill'] = (clone $bills)->orderByDesc('period')->orderByDesc('id')->first();
+                $details['latestBill'] = (clone $bills)->orderByRaw('COALESCE(coverage_start, period) DESC')->orderByDesc('id')->first();
                 $details['currentRent'] = $actor->can('rentals.override.view')
                     && !optional(AssignmentRental::initial($assignment))->isFixedDays()
                     ? AssignmentRental::quote($assignment, today()->format('Y-m'))[0] : null;

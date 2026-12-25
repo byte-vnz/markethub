@@ -72,3 +72,8 @@ Updated the 14-chapter manual, 19-step lifecycle, quick guide and diagrams for u
 
 ## Version 1.0 — 2026-11-18
 Initial14-chapter operational manual, six-role40permission matrix, all16reports, tenantfielddictionary, contract workflow and19-step fictional lifecycle. Added45actualscreenshots,10editableworkflow diagrams, editableWord and printablePDF exports, quickPDF and authenticated searchableHelpCenter. Sourcecross-check and publication evidence retained. Wordrendering and approvedlegalcontractvisualreview remain pending; no officialapproval inferred.
+
+## v1.20 — 2026-12-25
+
+- Documented record action icons, keyboard and pointer labels, and **More actions**.
+- Added a fictional assignment screenshot and refreshed the overall workflow and downloadable manual.

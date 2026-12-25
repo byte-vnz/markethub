@@ -88,6 +88,7 @@ class RecordRequest extends FormRequest
             $rules["phone"] = "nullable|string|max:40";
         }
         if ($type === "categories") {
+            $rules['business_category_id'] = [$id ? 'nullable' : 'required', 'integer', 'exists:business_categories,id'];
             $rules["name"] = [
                 "required",
                 "string",

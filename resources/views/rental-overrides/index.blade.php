@@ -87,7 +87,7 @@
             @endif
             <div class="flex flex-wrap gap-3 items-start mt-4">
                 @if(isset($fingerprints[$override->id]))
-                    <a class="btn secondary" href="{{ route('rental-overrides.edit',$rowContext) }}">Edit draft</a>
+                    <x-record-actions><a data-action-icon="edit" class="btn secondary" href="{{ route('rental-overrides.edit',$rowContext) }}">Edit draft</a></x-record-actions>
                     @if($earliest)
                         <form method="post" action="{{ route('rental-overrides.submit',$rowContext) }}" data-confirm="Submit these saved terms for review?">
                             @csrf
@@ -97,7 +97,7 @@
                         </form>
                     @endif
                 @elseif($earliest && $override->status !== 'draft')
-                    <a class="btn secondary" href="{{ route('rental-overrides.create',$context + ['source_override_id'=>$override->id]) }}">Create revised request</a>
+                    <x-record-actions><a data-action-icon="restore" class="btn secondary" href="{{ route('rental-overrides.create',$context + ['source_override_id'=>$override->id]) }}">Create revised request</a></x-record-actions>
                 @endif
                 @if($approval && $policy)
                     <form method="post" action="{{ route('rental-overrides.approve',$rowContext) }}" data-confirm="Approve the displayed request and policy?">

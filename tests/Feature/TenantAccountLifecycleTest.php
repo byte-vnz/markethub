@@ -109,6 +109,9 @@ class TenantAccountLifecycleTest extends TestCase
         $stall = Stall::create(['code'=>'EXISTING-A'] + $stallInfo);
         $available = Stall::create(['code'=>'AVAILABLE-B'] + $stallInfo);
         $category = BusinessCategory::create(['name'=>'Fictional trade','code'=>'ACCOUNT-C','is_active'=>true]);
+        $child = $category->stallCategories()->create(['name' => 'Fictional account stall']);
+        $stall->update(['stall_category_id' => $child->id]);
+        $available->update(['stall_category_id' => $child->id]);
         BusinessCategoryRentalRate::create(['business_category_id'=>$category->id,'minimum_rate'=>'10.00',
             'maximum_rate'=>'12.00','status'=>'draft','created_by'=>$admin->id]);
         $business = Business::create(['tenant_id'=>$tenant->id,'business_category_id'=>$category->id,'status'=>'active']);

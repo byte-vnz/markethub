@@ -18,7 +18,7 @@ class Ledger
     }
     public static function bills($market = null)
     {
-        $q = RentalBill::query()->where("rental_bills.status", "posted");
+        $q = RentalBill::query()->rentalObligations()->where("rental_bills.status", "posted");
         if ($market) {
             $q->whereHas("stall", function ($q) use ($market) {
                 $q->where("market_id", $market);
@@ -86,8 +86,13 @@ class Ledger
             ->selectRaw("m.name AS market, sec.name AS section, COUNT(*) AS total, SUM(CASE WHEN stalls.status = 'occupied' THEN 1 ELSE 0 END) AS occupied")
             ->groupBy('m.id', 'm.name', 'sec.id', 'sec.name')->orderBy('m.name')->orderBy('sec.name')->get();
         $bills = self::bills($market);
-        $range = (clone $bills)->where('period', '>=', substr($from, 0, 7))
-            ->where('period', '<=', substr($to, 0, 7).'-31');
+        $range = (clone $bills)->where(function ($query) use ($from, $to) {
+            $firstMonth = substr($from, 0, 7);
+            $lastMonth = substr($to, 0, 7);
+            $lastDay = \Carbon\CarbonImmutable::parse($lastMonth.'-01')->endOfMonth()->toDateString();
+            $query->whereBetween('coverage_start', [$firstMonth.'-01', $lastDay])
+                ->orWhereBetween('period', [$firstMonth, $lastDay]);
+        });
         $collections = self::effectivePaymentLines()
             ->join('stalls AS s', 's.id', '=', 'pa.stall_id')
             ->whereBetween('p.payment_date', [$from, $to]);

@@ -1,7 +1,7 @@
 flowchart TD
-    N0["Billing officer: Generate a complete month or aligned fixed-day draft."]
-    N0 -->|Validation fails| F0["Check eligibility, cycle, due date and coverage."]
-    N1["Posting officer: Review amount and coverage. Fixed-day CUSA is for reference. Explicitly post."]
+    N0["Billing officer: Choose the stall, particulars and any required period."]
+    N0 -->|Validation fails| F0["Check the inherited rate, coverage and overlap notices."]
+    N1["Billing officer: Review the computed and final amounts, then select Save Billing."]
     N0 --> N1
     N2["Collection officer: Choose the stall assignment, actual date, receipt, payment type, coverage and amount."]
     N1 --> N2

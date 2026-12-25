@@ -14,8 +14,22 @@ class BusinessCategory extends Model
         return $this->hasMany(Business::class);
     }
 
+    public function stallCategories()
+    {
+        return $this->hasMany(StallCategory::class);
+    }
+
     public function rentalRates()
     {
         return $this->hasMany(BusinessCategoryRentalRate::class);
+    }
+
+    public function inheritedRentalRates()
+    {
+        $rates = $this->rentalRates();
+        if ($this->stall_rental_rate_id) {
+            $rates->whereKey($this->stall_rental_rate_id);
+        }
+        return $rates->orderBy('id');
     }
 }

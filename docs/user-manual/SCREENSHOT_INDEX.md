@@ -8,7 +8,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 02 | dashboard / dashboard | [02-dashboard.png](screenshots/dashboard/02-dashboard.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 03 | stalls / directory | [03-directory.png](screenshots/stalls/03-directory.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 04 | stalls / map | [04-map.png](screenshots/stalls/04-map.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
-| 05 | stalls / stall form | [05-stall-form.png](screenshots/stalls/05-stall-form.png) | 1905×1229 | Actual fictional browser capture, unified enhancement |
+| 05 | stalls / stall form | [05-stall-form.png](screenshots/stalls/05-stall-form.png) | 1500×1160 | Fictional stall with inherited parent and daily rent |
 | 06 | tenants / list | [06-list.png](screenshots/tenants/06-list.png) | 1440×1060 | Fictional v1.13 capture with account filters |
 | 07 | tenants / form | [07-form.png](screenshots/tenants/07-form.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 08 | tenants / validation | [08-validation.png](screenshots/tenants/08-validation.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
@@ -30,7 +30,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 24 | administration / settings | [24-settings.png](screenshots/administration/24-settings.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 25 | administration / audit | [25-audit.png](screenshots/administration/25-audit.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 26 | authentication / mobile menu | [26-mobile-menu.png](screenshots/authentication/26-mobile-menu.png) | 390×844 | Actual fictional browser capture, unified enhancement |
-| 27 | stalls / assignment form | [27-assignment-form.png](screenshots/stalls/27-assignment-form.png) | 1440×1060 | Actual fictional v1.12 capture, tagged rate and daily rent |
+| 27 | stalls / assignment form | [27-assignment-form.png](screenshots/stalls/27-assignment-form.png) | 1500×1160 | Fictional stall with its inherited rate and daily rent |
 | 28 | stalls / assignment saved | [28-assignment-saved.png](screenshots/stalls/28-assignment-saved.png) | 1440×1060 | Actual fictional v1.12 capture, saved occupancy and advisory |
 | 29 | contracts / generation confirmation | [29-generation-confirmation.png](screenshots/contracts/29-generation-confirmation.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 30 | payments / billing run | [30-billing-run.png](screenshots/payments/30-billing-run.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
@@ -39,7 +39,7 @@ The first 52 figures are actual isolated fictional application captures. The44 P
 | 33 | payments / balance after payment | [33-balance-after-payment.png](screenshots/payments/33-balance-after-payment.png) | 1905×800 | Actual fictional browser capture, unified enhancement |
 | 34 | administration / markets | [34-markets.png](screenshots/administration/34-markets.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 35 | administration / sections | [35-sections.png](screenshots/administration/35-sections.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
-| 36 | stalls / categories | [36-categories.png](screenshots/stalls/36-categories.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
+| 36 | stalls / categories | [36-categories.png](screenshots/stalls/36-categories.png) | 1500×1160 | Fictional categories with a shared business category parent |
 | 37 | administration / rates | [37-rates.png](screenshots/administration/37-rates.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 38 | tenants / business | [38-business.png](screenshots/tenants/38-business.png) | 1920×806 | Actual fictional browser capture, unified enhancement |
 | 39 | contracts / renew transfer | [39-renew-transfer.png](screenshots/contracts/39-renew-transfer.png) | 1440×1060 | Actual fictional v1.12 capture, tagged rate and preview |
@@ -146,3 +146,12 @@ Figures 17–19 and 32 use the same fictional receipt exercise. Figure 84 shows 
 | Figure | Capture | Dimensions |
 | --- | --- | --- |
 | 85 | [Historical coverage advisory](screenshots/payments/85-historical-payment-warning.png) | 1600 × 1250 |
+
+## Stall categories and direct billing (v1.19)
+
+| Figure | Fictional browser capture | Size |
+| --- | --- | --- |
+| 82 | [Independent inherited rental previews](screenshots/stalls/82-multi-stall-selection.png) | 1500 × 1160 |
+| 86 | [Create Billing and manual amount](screenshots/payments/86-direct-billing.png) | 1500 × 1160 |
+| 87 | [Saved direct bill](screenshots/payments/87-direct-bill-saved.png) | 1500 × 1080 |
+| 88 | [Record action tooltip on a tenant assignment](screenshots/tenants/88-record-actions.png) | 1500 × 900 |

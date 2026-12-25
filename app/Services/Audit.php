@@ -15,7 +15,13 @@ class Audit
         if ($entity instanceof \App\Models\MarketSection) {
             $safeFields += array_flip(['market_id', 'code', 'name', 'color']);
         } elseif ($entity instanceof \App\Models\Stall) {
-            $safeFields += array_flip(['market_id', 'market_section_id']);
+            $safeFields += array_flip(['market_id', 'market_section_id', 'stall_category_id']);
+        } elseif ($entity instanceof \App\Models\StallCategory) {
+            $safeFields += array_flip(['name', 'updated_by']);
+        } elseif ($entity instanceof \App\Models\BusinessCategory) {
+            $safeFields += array_flip(['stall_rental_rate_id']);
+        } elseif ($entity instanceof \App\Models\RentalBill) {
+            $safeFields += array_flip(['computed_amount', 'amount_overridden', 'particulars', 'stall_assignment_id', 'coverage_start', 'coverage_end']);
         } elseif ($entity instanceof \App\Models\RentalOverride || $entity instanceof \App\Models\RentalAssessment) {
             $safeFields += array_flip(['stall_assignment_id','initial_assessment_id','source_override_id','revision',
                 'override_type','override_rate_per_sqm','override_daily_amount','automatic_daily_rental','automatic_rate_per_sqm',
@@ -46,6 +52,7 @@ class Audit
                             "remember_token",
                             "request_hash",
                             "idempotency_key",
+                            "submission_key",
                         ]),
                     ),
                 ] +

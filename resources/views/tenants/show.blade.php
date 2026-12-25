@@ -5,11 +5,13 @@
         <span>Reference No. <strong>{{ $record->reference }}</strong></span>
         <span>Account Status @include('tenants.account-badge')</span>
         @if($canManageAccounts)
+            <x-record-actions>
             @if($record->isActiveAccount())
-                <a class="text-blue-800 underline underline-offset-2" data-tenant-deactivate href="{{ route('records.show', ['tenants',$record->id,'tab'=>$tab,'deactivate'=>1]) }}#tenant-deactivation">Deactivate account</a>
+                <a class="text-blue-800 underline underline-offset-2" data-action-icon="ban" data-action-danger data-tenant-deactivate href="{{ route('records.show', ['tenants',$record->id,'tab'=>$tab,'deactivate'=>1]) }}#tenant-deactivation">Deactivate account</a>
             @else
-                <button form="reactivate-tenant-form" type="submit" class="font-semibold text-blue-800 underline underline-offset-2">Reactivate account</button>
+                <button form="reactivate-tenant-form" type="submit" data-action-icon="restore" class="font-semibold text-blue-800 underline underline-offset-2">Reactivate account</button>
             @endif
+            </x-record-actions>
         @endif
     </span>
 @endsection
@@ -97,13 +99,13 @@
                     <div><h3>{{ $business->name ?: 'Individual stallholder' }}</h3><p class="mt-1 text-sm text-slate-600">{{ optional($business->businessCategory)->name ?: ($business->category ? 'Legacy category · '.$business->category : 'Unclassified') }} · {{ ucfirst($business->status) }}</p></div>
                     @can('update',$record)
                         <div class="flex flex-wrap gap-2">
-                            <a class="btn secondary" href="{{ route('tenant-businesses.edit',[$record,$business]) }}">Edit business</a>
+                            <x-record-actions><a data-action-icon="edit" class="btn secondary" href="{{ route('tenant-businesses.edit',[$record,$business]) }}">Edit business</a>
                             @if($business->status !== 'archived')
                                 <form method="post" action="{{ route('tenant-businesses.archive',[$record,$business]) }}" data-confirm="Archive this business and keep its assignment history?">
-                                    @csrf <button class="btn danger" type="submit">Archive</button>
+                                    @csrf <button data-action-icon="ban" data-action-priority="90" data-action-danger data-action-label="Archive business" class="btn danger" type="submit">Archive</button>
                                 </form>
                             @endif
-                        </div>
+                        </x-record-actions></div>
                     @endcan
                 </div>
                 <dl class="mt-3">
@@ -153,22 +155,22 @@
                     @endcan
                     @if($assignment->source_stall_count!==null || $assignment->registered_stall_count!==null)<div class="detailrow"><dt>Source / registered stalls per category</dt><dd>{{ $assignment->source_stall_count ?? '—' }} / {{ $assignment->registered_stall_count ?? '—' }}</dd></div>@endif
                 </dl>
-                <div class="flex flex-wrap gap-3 mt-3">
-                    @can('stalls.view')<a class="text-sm text-blue-800 underline" href="{{ route('records.show',['stalls',$assignment->stall_id]) }}">View stall</a>@endcan
+                <div class="flex flex-wrap gap-3 mt-3"><x-record-actions>
+                    @can('stalls.view')<a data-action-icon="eye" data-action-priority="10" class="text-sm text-blue-800 underline" href="{{ route('records.show',['stalls',$assignment->stall_id]) }}">View stall</a>@endcan
                     @can('billing.view')
-                        <a class="text-sm text-blue-800 underline" href="{{ route('billing.index',['assignment_id'=>$assignment->id]) }}">Billing history</a>
-                        <a class="text-sm text-blue-800 underline" href="{{ route('records.show',['tenants',$record->id,'tab'=>'rental','assignment_id'=>$assignment->id]) }}">Manage rental rate</a>
+                        <a data-action-icon="receipt" data-action-priority="40" class="text-sm text-blue-800 underline" href="{{ route('billing.index',['assignment_id'=>$assignment->id]) }}">Billing history</a>
+                        <a data-action-icon="settings" data-action-priority="55" class="text-sm text-blue-800 underline" href="{{ route('records.show',['tenants',$record->id,'tab'=>'rental','assignment_id'=>$assignment->id]) }}">Manage rental rate</a>
                     @endcan
-                    @can('payments.view')<a class="text-sm text-blue-800 underline" href="{{ route('payments.index',['assignment_id'=>$assignment->id]) }}">Payment history</a>@endcan
-                    @can('payments.record')<a class="text-sm text-blue-800 underline" href="{{ route('payments.create',['tenant_id'=>$record->id,'assignment_id'=>$assignment->id]) }}">Record payment</a>@endcan
+                    @can('payments.view')<a data-action-icon="history" data-action-priority="45" class="text-sm text-blue-800 underline" href="{{ route('payments.index',['assignment_id'=>$assignment->id]) }}">Payment history</a>@endcan
+                    @can('payments.record')<a data-action-icon="payment" data-action-priority="20" class="text-sm text-blue-800 underline" href="{{ route('payments.create',['tenant_id'=>$record->id,'assignment_id'=>$assignment->id]) }}">Record payment</a>@endcan
                     @if($assignment->status==='active')
-                        @can('assignments.manage')<a class="text-sm text-blue-800 underline" href="{{ route('assignments.index',['assignment_id'=>$assignment->id]) }}">End stall assignment</a>@endcan
+                        @can('assignments.manage')<a data-action-icon="ban" data-action-priority="90" data-action-danger class="text-sm text-blue-800 underline" href="{{ route('assignments.index',['assignment_id'=>$assignment->id]) }}">End stall assignment</a>@endcan
                     @endif
                     @if($assignment->status==='active' && $record->isActiveAccount())
-                        @can('assignments.manage')<a class="text-sm text-blue-800 underline" href="{{ route('assignments.transfer-form',$assignment) }}">Transfer or renew</a>@endcan
+                        @can('assignments.manage')<a data-action-icon="restore" data-action-priority="65" class="text-sm text-blue-800 underline" href="{{ route('assignments.transfer-form',$assignment) }}">Transfer or renew</a>@endcan
                     @endif
-                    @if($record->isActiveAccount())@can('contracts.generate')@can('contracts.download')<a class="text-sm text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$assignment->id]) }}">Generate Lease Contract</a>@endcan @endcan @endif
-                </div>
+                    @if($record->isActiveAccount())@can('contracts.generate')@can('contracts.download')<a data-action-icon="file-plus" data-action-priority="30" class="text-sm text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$assignment->id]) }}">Generate Lease Contract</a>@endcan @endcan @endif
+                </x-record-actions></div>
             </article>
         @empty <p class="text-sm text-slate-600 mt-4">No stall assignments recorded.</p> @endforelse
         <div class="flex flex-wrap gap-3 mt-4">

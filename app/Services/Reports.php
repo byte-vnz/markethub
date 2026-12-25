@@ -108,11 +108,13 @@ class Reports
             in_array($type, ["monthly-billing", "receivables", "overdue", "tenant-statement"])
         ) {
             $q = DB::table("rental_bills AS b")
+                ->leftJoin('rental_bill_details AS details', 'details.rental_bill_id', '=', 'b.id')
                 ->join("stalls AS s", "s.id", "=", "b.stall_id")
                 ->join("tenants AS t", "t.id", "=", "b.tenant_id")
                 ->where("b.status", "posted")
+                ->where(fn ($query) => $query->whereNull('details.particulars')->orWhere('details.particulars', '!=', 'security_deposit'))
                 ->selectRaw(
-                    "b.reference,t.reference AS tenant_reference,t.name AS tenant,s.code AS stall,b.period,b.due_date," .
+                    "b.reference,t.reference AS tenant_reference,t.name AS tenant,s.code AS stall,COALESCE(b.coverage_start, b.period) AS period,b.due_date," .
                         Ledger::totalSql("b") .
                         " AS billed," .
                         Ledger::paidSql("b") .
@@ -120,7 +122,7 @@ class Reports
                         Ledger::balanceSql("b") .
                         " AS outstanding",
                 )
-                ->orderBy("b.period")
+                ->orderBy('period')
                 ->orderBy("b.id");
             if (Schema::hasColumn('rental_bills', 'coverage_start')) {
                 $q->leftJoin('rental_assessments AS ra', 'ra.id', '=', 'b.rental_assessment_id')

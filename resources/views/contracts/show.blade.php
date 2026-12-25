@@ -14,26 +14,26 @@
 <dl>@foreach(['floor_area'=>'Floor area (sq. m.)','rental_rate_sqm'=>'Daily rate / sq. m.','daily_rental'=>'Daily rental','daily_cusa'=>'Daily CUSA','billing_days'=>'Billing days','monthly_rental'=>'Monthly base rental','monthly_cusa'=>'Monthly CUSA','total_monthly_rental_cusa'=>'Monthly total','advance_rental'=>'Two months advance','security_deposit'=>'Security deposit','total_initial_payment'=>'Initial advance and deposit'] as $key=>$label)<div class="detailrow"><dt>{{ $label }}</dt><dd>{{ $contract->$key }}</dd></div>@endforeach</dl></section></div>
 <section class="panel mt-5">
     <h2>Original documents</h2>
-    <div class="flex flex-wrap gap-3 mt-4">
+    <div class="flex flex-wrap gap-3 mt-4"><x-record-actions>
         @can('contracts.download')
             @if($contract->pdf_path || $cachedPreview)
-                <a class="btn secondary" href="{{ route('contracts.preview', $contract) }}" target="_blank" rel="noopener">View PDF <span class="sr-only">(opens in a new tab)</span></a>
+                <a data-action-icon="file" class="btn secondary" href="{{ route('contracts.preview', $contract) }}" target="_blank" rel="noopener">View PDF <span class="sr-only">(opens in a new tab)</span></a>
             @elseif($contract->docx_path)
                 @can('contracts.print')
                     <form method="post" action="{{ route('contracts.preview.prepare', $contract) }}" target="_blank" rel="noopener">
                         @csrf
-                        <button type="submit" class="btn secondary">View PDF <span class="sr-only">(opens in a new tab)</span></button>
+                        <button data-action-icon="file" type="submit" class="btn secondary">View PDF <span class="sr-only">(opens in a new tab)</span></button>
                     </form>
                 @endcan
             @endif
             @if($contract->docx_path)
-                <a class="btn secondary" href="{{ route('contracts.download', [$contract, 'docx']) }}">Download DOCX</a>
+                <a data-action-icon="download" class="btn secondary" href="{{ route('contracts.download', [$contract, 'docx']) }}">Download DOCX</a>
             @endif
             @if($contract->signed_path)
-                <a class="btn secondary" href="{{ route('contracts.download', [$contract, 'signed']) }}">Signed copy</a>
+                <a data-action-icon="download" data-action-label="Download signed copy" class="btn secondary" href="{{ route('contracts.download', [$contract, 'signed']) }}">Signed copy</a>
             @endif
         @endcan
-    </div>
+    </x-record-actions></div>
 </section>
 @if($contract->status==='draft')@can('contracts.generate')@can('contracts.download')
 <p class="notice mt-5"><a class="text-blue-800 underline" href="{{ route('contracts.create',['assignment_id'=>$contract->stall_assignment_id,'start_date'=>$contract->start_date,'end_date'=>$contract->end_date,'execution_date'=>$contract->execution_date]) }}">Generate Lease Contract</a> using the saved draft dates. The generated file is unissued.</p>

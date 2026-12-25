@@ -206,3 +206,11 @@ The independent rental payment source and Help v1.17 are prepared in the develop
 ## Historical rental payment dates — 2026-12-22
 
 The historical payment date fix is application-only. Staff can save and post eligible payments with coverage outside the registered assignment. Amber notices appear for date mismatches. Existing bill allocation and permission controls apply. See [deployment and verification](../operations/HISTORICAL_RENTAL_PAYMENT_DATES.md).
+
+## Stall categories and direct billing — 2026-12-24
+
+The development workspace contains the new hierarchy, stall-based rent, direct billing, mapping preview and Help v1.19. A fictional MySQL 8.4.7 copy preserved counts, totals and row hashes through backup restore, forward migration and explicit backfill. Two parallel direct submissions returned the same bill. Chrome exercised the form and its recalculation on fictional data. An authorized representative production copy and live rollout are pending. See [operations and test evidence](../operations/STALL_CATEGORY_DIRECT_BILLING.md).
+
+## 2026-12-25 — Record action presentation
+
+MarketHub uses the shared record action group on operational lists and detail cards. Blade retains the existing form, authorization, and confirmation markup. Help v1.20 documents the icons, accessible names, and labelled overflow. Deployment remains operator-controlled.

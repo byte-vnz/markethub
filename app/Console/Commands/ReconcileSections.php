@@ -54,16 +54,17 @@ class ReconcileSections extends Command
                 $unchanged[$table] = Schema::hasTable($table) ? DB::table($table)->count() : null;
             }
             $posted = DB::table('payments AS p')->where('p.status', 'posted');
+            $postedBills = DB::table('rental_bills')->where('status', 'posted');
             $withoutReversals = function ($query) {
                 $query->selectRaw('1')->from('payment_reversals AS r')->whereColumn('r.payment_id', 'p.id');
             };
             $unchanged['financial'] = [
-                'posted_bill_amount' => Ledger::sum(Ledger::bills(), 'rental_bills.amount'),
+                'posted_bill_amount' => Ledger::sum($postedBills, 'rental_bills.amount'),
                 'posted_payment_gross_amount' => Ledger::sum($posted, 'p.amount'),
                 'effective_posted_payment_amount' => Ledger::sum((clone $posted)->whereNotExists($withoutReversals), 'p.amount'),
                 'effective_payment_allocation_amount' => Ledger::sum((clone $posted)->join('payment_allocations AS a', 'p.id', '=', 'a.payment_id')
                     ->whereNotExists($withoutReversals), 'a.amount'),
-                'posted_outstanding_balance' => Ledger::sum(Ledger::bills(), Ledger::balanceSql()),
+                'posted_outstanding_balance' => Ledger::sum($postedBills, Ledger::balanceSql()),
             ];
             return [
                 'captured_at' => now()->toIso8601String(),
